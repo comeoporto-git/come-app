@@ -170,8 +170,26 @@ export async function linkThreadToSaleAction(threadRowId: string, saleId: string
 
 // ── Accept / reject ───────────────────────────────────────────────────────────
 
-async function execReply(p: ReplyPayload, sessionUserId: string, threadRowId: string | null, saleId: string | null) {
+/** Removes the "COME Food Tours / comeoporto.com / RNAAT" lines older drafts ended with. */
+function stripOldSignature(html: string): string {
+  // Only whole lines (after a <br>), never a mention inside a sentence.
+  const line = String.raw`<br\s*\/?>\s*(?:<(?:a|span|strong|b|em)\b[^>]*>\s*)*(?:COME Food Tours|(?:https?:\/\/)?(?:www\.)?comeoporto\.com|RNAAT\s*\d+\/\d+)(?:\s*<\/(?:a|span|strong|b|em)>)*(?=\s*(?:<br|<\/p>|$))`;
+  return html
+    .replace(new RegExp(`<p>\\s*(?:COME Food Tours|(?:https?:\\/\\/)?(?:www\\.)?comeoporto\\.com|RNAAT\\s*\\d+\\/\\d+)\\s*<\\/p>`, "gi"), "")
+    .replace(new RegExp(line, "gi"), "")
+    .replace(/(<br\s*\/?>\s*)+<\/p>/gi, "</p>");
+}
+
+async function execReply(p: ReplyPayload, sessionUserId: string, threadRowId: string | null, saleId: string | null, senderName?: string | null) {
   if (!p.to?.trim()) throw new Error("Falta o destinatário");
+  // Sign with the name of the person approving when the draft didn't know who replies.
+  const first = (senderName ?? "").trim();
+  // Older drafts carried our signature lines; Gmail's own signature replaces them.
+  p = { ...p, body_html: stripOldSignature(p.body_html) };
+  if (p.body_html?.includes("{{NOME}}")) {
+    if (!first) throw new Error("A resposta ainda tem o marcador {{NOME}} — escreve o teu nome no fim");
+    p = { ...p, body_html: p.body_html.replace(/\{\{NOME\}\}/g, first) };
+  }
   if (!p.body_html?.trim()) throw new Error("A resposta está vazia");
   if (p.body_html.includes("{{TABELA_PRECOS}}")) throw new Error("A resposta ainda tem o marcador {{TABELA_PRECOS}}");
   const token = await gmailToken(sessionUserId);
@@ -348,7 +366,7 @@ export async function acceptSuggestionAction(
     let result: unknown;
     switch (s.kind as SuggestionKind) {
       case "reply": {
-        result = await execReply(payload, session.user.id, s.thread_id, s.sale_id);
+        result = await execReply(payload, session.user.id, s.thread_id, s.sale_id, session.user.name);
         const threadId = (payload as ReplyPayload).gmail_thread_id;
         const uid = await ownerUserId(session.user.id);
         after(async () => {

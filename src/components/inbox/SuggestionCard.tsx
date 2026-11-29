@@ -73,8 +73,9 @@ function ReplyView({ p, editing, set, bodyRef }: { p: AnyPayload; editing: boole
         contentEditable={editing}
         suppressContentEditableWarning
         className={`email-body [&_p]:mb-2 [&_p:last-child]:mb-0 text-[13px] leading-relaxed rounded-xl border p-3 overflow-x-auto ${editing ? "border-blue-300 bg-white ring-2 ring-blue-100 outline-none" : "border-gray-100 bg-gray-50/60"}`}
-        dangerouslySetInnerHTML={{ __html: sanitizeHtml(String(p.body_html ?? "")) }}
+        dangerouslySetInnerHTML={{ __html: editing ? sanitizeHtml(String(p.body_html ?? "")) : sanitizeHtml(String(p.body_html ?? "")).replace(/\{\{NOME\}\}/g, '<span class="text-gray-400 italic">(o seu nome)</span>') }}
       />
+      <p className="text-[11px] text-gray-400">A assinatura do Gmail é acrescentada automaticamente no envio.</p>
       {replyWarnings(p).length > 0 && (
         <ul className="text-[12px] text-red-700 bg-red-50 rounded-lg px-3 py-2 space-y-0.5">
           {replyWarnings(p).map((w, i) => <li key={i}>⚠ {w}</li>)}

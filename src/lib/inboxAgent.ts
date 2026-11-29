@@ -661,7 +661,8 @@ Hoje é ${today()}.
 
 Regras:
 - Escreve na língua do cliente (${opts.language}). Segue o tom e as regras do guia e das regras de negócio abaixo.
-- Usa a assinatura e o estilo das nossas mensagens anteriores nesta conversa, se existirem.
+- Usa o estilo das nossas mensagens anteriores nesta conversa, se existirem.
+- Fecho e assinatura: termina com o fecho ("Obrigado,"/"Kind regards,"…) e, na linha seguinte, SÓ o nome de quem responde (nome completo, como no guia) — o nome que assinou as nossas mensagens anteriores nesta conversa; se não houver, escreve exatamente {{NOME}} (a app põe o nome de quem aprova). Nunca escrevas "COME Food Tours", site, telefone, RNAAT nem outra assinatura: a assinatura do Gmail é acrescentada automaticamente no envio.
 - body_html: só o corpo em HTML simples (<p>, <br>, <ul>, <li>, <strong>). Sem <html>/<body>, sem citar a mensagem anterior.
 - Preços: NUNCA escrevas valores tu próprio. Se há linhas de preço abaixo, coloca SEMPRE o marcador {{TABELA_PRECOS}} exatamente uma vez, num parágrafo próprio antes do fecho, onde a tabela com o preço proposto deve aparecer. Restrições alimentares, alergias ou pedidos de menu não alteram o preço: não prometas "proposta personalizada" por causa disso — apresenta o preço da tabela. Se não há preços calculados para o serviço pedido (serviço à medida/sem tabela), diz que enviamos uma proposta personalizada em breve, ou pede o que falta para orçamentar (nº de pessoas, data).
 - Disponibilidade: usa apenas a verificação abaixo. Se uma data não está disponível, propõe as alternativas disponíveis. Se o Bernardo está fora mas há outros guias livres, a data ESTÁ disponível (não mencionar o Bernardo ao cliente).${opts.calendarChecked ? "" : " (Atenção: o calendário Google não foi verificado — não confirmes datas de forma definitiva.)"}

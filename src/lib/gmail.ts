@@ -292,7 +292,25 @@ export type OutgoingReply = {
 };
 
 /** Sends a reply in the same Gmail thread. Only ever called after a person accepts it. */
+/**
+ * The signature set in Gmail for the default "send as" address. The Gmail API
+ * doesn't add it to messages sent through it, so the app appends it itself.
+ */
+export async function gmailSignature(token: string): Promise<string> {
+  try {
+    const r = await gmail<{ sendAs?: { isDefault?: boolean; isPrimary?: boolean; signature?: string }[] }>(token, "/settings/sendAs");
+    const list = r.sendAs ?? [];
+    const pick = list.find((a) => a.isDefault) ?? list.find((a) => a.isPrimary);
+    return (pick?.signature ?? "").trim();
+  } catch (e) {
+    console.error("[gmail] signature lookup failed:", e);
+    return "";
+  }
+}
+
 export async function sendReply(token: string, r: OutgoingReply): Promise<{ id: string; threadId: string }> {
+  const signature = await gmailSignature(token);
+  if (signature) r = { ...r, html: `${r.html}\n<br><div class="gmail_signature">${signature}</div>` };
   const boundary = `come_${crypto.randomUUID().replace(/-/g, "")}`;
   const subject = /^re:/i.test(r.subject.trim()) ? r.subject.trim() : `Re: ${r.subject.trim()}`;
   const text = htmlToText(r.html);
