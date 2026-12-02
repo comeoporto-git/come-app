@@ -302,6 +302,9 @@ async function TourPageContent({
                   phoneNumber={tour.phoneNumber}
                   notes={tour.notes}
                   meetingPoint={tour.meetingPoint}
+                  dietaryRestrictions={tour.dietaryRestrictions}
+                  mobilityRestrictions={tour.mobilityRestrictions}
+                  emergencyContact={tour.emergencyContact}
                   notionId={tour.saleId}
                   date={tour.date}
                   startTime={tour.startTime}
@@ -361,6 +364,8 @@ async function TourPageContent({
                       <p className="text-xs text-gray-500 mb-1">Notas</p>
                       <p className="text-sm font-bold text-red-600 whitespace-pre-line">{tour.notes || "—"}</p>
                     </div>
+                    <InfoField label="Restrições Alimentares" value={tour.dietaryRestrictions || "—"} />
+                    <InfoField label="Restrições de Mobilidade" value={tour.mobilityRestrictions || "—"} />
                   </div>
                 </>
               )}

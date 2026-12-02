@@ -31,6 +31,9 @@ interface Props {
   phoneNumber: string;
   notes: string;
   meetingPoint: string;
+  dietaryRestrictions?: string;
+  mobilityRestrictions?: string;
+  emergencyContact?: string;
   notionId?: string;
   date?: string | null;
   startTime?: string | null;
@@ -58,6 +61,9 @@ export function ServiceInfoEditor({
   phoneNumber,
   notes,
   meetingPoint,
+  dietaryRestrictions = "",
+  mobilityRestrictions = "",
+  emergencyContact = "",
   notionId,
   date,
   startTime,
@@ -86,6 +92,9 @@ export function ServiceInfoEditor({
   const [draftPhone,     setDraftPhone]     = useState(phoneNumber);
   const [draftNotes,     setDraftNotes]     = useState(notes);
   const [draftMeeting,   setDraftMeeting]   = useState(meetingPoint);
+  const [draftDietary,   setDraftDietary]   = useState(dietaryRestrictions);
+  const [draftMobility,  setDraftMobility]  = useState(mobilityRestrictions);
+  const [draftEmergency, setDraftEmergency] = useState(emergencyContact);
   const [draftTransport, setDraftTransport] = useState(transportVehicle ?? "");
   const [draftChildren,  setDraftChildren]  = useState<Children>(children);
   const currentTransportHours = services.find((s) => s.id === serviceId)?.transportHours ?? null;
@@ -106,6 +115,9 @@ export function ServiceInfoEditor({
         phoneNumber: draftPhone,
         notes:       draftNotes,
         meetingPoint: draftMeeting,
+        dietaryRestrictions:  draftDietary,
+        mobilityRestrictions: draftMobility,
+        emergencyContact:     draftEmergency,
         status:      draftStatus,
         notionId:    draftNotionId || undefined,
         serviceId:   draftServiceId || undefined,
@@ -142,6 +154,9 @@ export function ServiceInfoEditor({
     setDraftPhone(phoneNumber);
     setDraftNotes(notes);
     setDraftMeeting(meetingPoint);
+    setDraftDietary(dietaryRestrictions);
+    setDraftMobility(mobilityRestrictions);
+    setDraftEmergency(emergencyContact);
     setDraftTransport(transportVehicle ?? "");
     setDraftChildren(children);
     setNewClient(false);
@@ -216,6 +231,12 @@ export function ServiceInfoEditor({
           <div>
             <p className="text-xs text-gray-500 mb-1">Notas</p>
             <p className="text-sm font-bold text-red-600 whitespace-pre-line">{notes || "—"}</p>
+          </div>
+          <ReadField label="Restrições Alimentares" value={dietaryRestrictions || "—"} />
+          <ReadField label="Restrições de Mobilidade" value={mobilityRestrictions || "—"} />
+          <div>
+            <p className="text-xs text-gray-500 mb-1">Contacto de Emergência</p>
+            {emergencyContact ? <EmergencyContact value={emergencyContact} /> : <p className="text-sm text-gray-800 font-medium">—</p>}
           </div>
           {(date || startTime) && (
             <ReadField label="Horário" value={[date, startTime && endTime ? `${startTime} – ${endTime}` : startTime].filter(Boolean).join(" | ")} />
@@ -328,6 +349,24 @@ export function ServiceInfoEditor({
             <textarea value={draftNotes} onChange={(e) => setDraftNotes(e.target.value)} rows={3} placeholder="Notas adicionais..." className="input resize-none" />
           </div>
 
+          {/* Dietary restrictions */}
+          <div>
+            <label className="text-xs text-gray-500 mb-1 block">Restrições Alimentares</label>
+            <textarea value={draftDietary} onChange={(e) => setDraftDietary(e.target.value)} rows={2} placeholder="Alergias, vegetariano, sem glúten…" className="input resize-none" />
+          </div>
+
+          {/* Mobility restrictions */}
+          <div>
+            <label className="text-xs text-gray-500 mb-1 block">Restrições de Mobilidade</label>
+            <textarea value={draftMobility} onChange={(e) => setDraftMobility(e.target.value)} rows={2} placeholder="Cadeira de rodas, dificuldade em escadas…" className="input resize-none" />
+          </div>
+
+          {/* Emergency contact */}
+          <div>
+            <label className="text-xs text-gray-500 mb-1 block">Contacto de Emergência</label>
+            <input type="text" value={draftEmergency} onChange={(e) => setDraftEmergency(e.target.value)} placeholder="Nome e telefone" className="input" />
+          </div>
+
           {error && <p className="text-xs text-red-500 font-medium px-1">{error}</p>}
 
           <div className="flex gap-2 pt-1">
@@ -351,5 +390,16 @@ function ReadField({ label, value }: { label: string; value: string }) {
       <p className="text-xs text-gray-500 mb-1">{label}</p>
       <p className="text-sm text-gray-800 font-medium whitespace-pre-line">{value}</p>
     </div>
+  );
+}
+
+/** Emergency contact as text, with any phone number in it made tappable. */
+export function EmergencyContact({ value }: { value: string }) {
+  const phone = value.match(/\+?\d[\d\s().-]{6,}\d/)?.[0];
+  if (!phone) return <p className="text-sm text-gray-800 font-medium whitespace-pre-line">{value}</p>;
+  return (
+    <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-sm text-[#667470] font-medium hover:underline whitespace-pre-line">
+      {value}
+    </a>
   );
 }
