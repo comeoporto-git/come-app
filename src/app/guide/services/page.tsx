@@ -13,6 +13,7 @@ import { signOut } from "@/lib/auth";
 import Image from "next/image";
 import { TourTabs } from "@/components/TourTabs";
 import { TodayServiceCard } from "@/components/TodayServiceCard";
+import { getMemberPayments } from "@/lib/teamPay";
 
 function isToday(iso: string | null): boolean {
   if (!iso) return false;
@@ -45,7 +46,14 @@ export default async function GuideDashboard() {
   const todays   = tours.filter((t) => isToday(t.date));
   const upcoming = tours.filter((t) => !isToday(t.date));
 
-  const taskCounts = await getTaskCountsForSales([...tours, ...pastTours].map((t) => t.id), role);
+  const [taskCounts, pay] = await Promise.all([
+    getTaskCountsForSales([...tours, ...pastTours].map((t) => t.id), role),
+    // What this person is paid per service — shown on their own service cards.
+    isSuperGuide ? Promise.resolve(null) : getMemberPayments(currentNotionId),
+  ]);
+  const myRates = pay
+    ? Object.fromEntries(Object.values(pay.bySale).filter((l) => l.expected != null).map((l) => [l.saleId, l.expected as number]))
+    : undefined;
 
   return (
     <div className="min-h-screen bg-[#667470] text-[#32373c]">
@@ -118,6 +126,7 @@ export default async function GuideDashboard() {
             currentUserId={isSuperGuide ? currentNotionId : undefined}
             taskCounts={taskCounts}
             canManageTasks={canManageTasks}
+            myRates={myRates}
           />
         </section>
       </main>

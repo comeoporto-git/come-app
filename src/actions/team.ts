@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTeamMemberRole, updateTeamMemberProfile, adminUpdateTeamMemberContact, createTeamMember } from "@/lib/notion";
+import { updateTeamMemberRole, updateTeamMemberProfile, adminUpdateTeamMemberContact, createTeamMember, setTeamMemberCompany } from "@/lib/notion";
 import type { TeamMember } from "@/lib/notion";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { auth } from "@/lib/auth";
@@ -38,6 +38,23 @@ export async function updateTeamMemberRoleAction(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     return { error: msg };
+  }
+}
+
+/** Marks a team member as a company (no honorários / per-service pay). */
+export async function setTeamMemberCompanyAction(memberId: string, isCompany: boolean): Promise<{ error?: string }> {
+  const session = await auth();
+  if (!session || session.user.role !== "Admin") {
+    return { error: "Forbidden: apenas Admin pode alterar membros" };
+  }
+  try {
+    await setTeamMemberCompany(memberId, isCompany);
+    revalidateTag("team-members", "max");
+    revalidatePath("/admin/users");
+    revalidatePath("/admin/honorarios");
+    return {};
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : String(err) };
   }
 }
 

@@ -46,6 +46,9 @@ export type TeamMember = {
   nif: string;
   iban: string;
   role: "Admin" | "Guide" | "Super Guide" | "Accountant" | "Chef" | "Driver" | "Logistics" | "Decorador";
+  /** A company booked in a role (e.g. a transport company as Driver): sends normal
+   *  invoices, never honorários, so it has no per-service pay. */
+  isCompany: boolean;
 };
 
 export type Tour = {
@@ -169,6 +172,7 @@ function mapTeamRow(row: any): TeamMember {
     nif:   row.numero_contribuinte ?? "",
     iban:  row.iban    ?? "",
     role:  (row.role ?? "Guide") as TeamMember["role"],
+    isCompany: row.is_company === true,
   };
 }
 
@@ -344,6 +348,11 @@ export async function updateTeamMemberProfile(
     numero_contribuinte: data.nif          || null,
     iban:                data.iban         || null,
   }).eq("id", memberId);
+}
+
+export async function setTeamMemberCompany(memberId: string, isCompany: boolean): Promise<void> {
+  const { error } = await supabase.from("team").update({ is_company: isCompany }).eq("id", memberId);
+  if (error) throw new Error(`setTeamMemberCompany: ${error.message}`);
 }
 
 export async function updateTeamMemberRole(

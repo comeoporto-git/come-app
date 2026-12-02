@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { updateTourTeamAction } from "@/actions/transactions";
 import type { ExtraTeamMember, TeamMember, TeamSlotRole } from "@/lib/notion";
+import { NO_HONORARIOS_ROLES } from "@/lib/constants";
 
 const ROLE_LABELS: { role: TeamSlotRole; label: string }[] = [
   { role: "Guide",     label: "Guia" },
@@ -34,6 +35,8 @@ export function TeamPicker({
   decoradorPhone,
   extraTeam,
   teamMembers,
+  defaultRates,
+  agreedRates = {},
 }: {
   tourId: string;
   guideId: string | null;
@@ -53,7 +56,13 @@ export function TeamPicker({
   decoradorPhone?: string;
   extraTeam: ExtraTeamMember[];
   teamMembers: TeamMember[];
+  /** Default pay per role from Produtos & Serviços, for the 1st, 2nd, … person in it.
+   *  When given, the editor asks how much each person is paid on this service. */
+  defaultRates?: Record<TeamSlotRole, (number | null)[]>;
+  /** Pay already agreed on this service, keyed `${teamId}|${role}`. */
+  agreedRates?: Record<string, number>;
 }) {
+  const showRates = !!defaultRates;
   const initialExtras = (): ExtraRow[] =>
     extraTeam.map((m, i) => ({ key: i, teamId: m.teamId, role: m.role }));
 
@@ -69,10 +78,48 @@ export function TeamPicker({
   const [nextKey, setNextKey] = useState(extraTeam.length);
   const [pickingRole, setPickingRole] = useState(false);
 
+  // Pay per slot ("p:Chef" for a primary slot, "e:3" for an extra row) as typed.
+  // A slot with no entry shows the agreed value for that person, else the default.
+  const initialRates = (): Record<string, string> => {
+    const out: Record<string, string> = {};
+    const primaryIds: Record<TeamSlotRole, string | null> = {
+      Guide: guideId, Chef: chefId, Driver: driverId, Logistics: logisticsId, Decorador: decoradorId,
+    };
+    for (const { role } of ROLE_LABELS) {
+      const id = primaryIds[role];
+      if (id && agreedRates[`${id}|${role}`] != null) out[`p:${role}`] = String(agreedRates[`${id}|${role}`]);
+    }
+    extraTeam.forEach((m, i) => {
+      if (agreedRates[`${m.teamId}|${m.role}`] != null) out[`e:${i}`] = String(agreedRates[`${m.teamId}|${m.role}`]);
+    });
+    return out;
+  };
+  const [rates, setRates] = useState<Record<string, string>>(initialRates);
+  const clearRate = (slot: string) => setRates((prev) => {
+    const next = { ...prev };
+    delete next[slot];
+    return next;
+  });
+
+  const isPaid = (teamId: string) => {
+    const member = teamMembers.find((m) => m.id === teamId);
+    return !!member && !member.isCompany && !NO_HONORARIOS_ROLES.includes(member.role);
+  };
   async function handleSave() {
     setSaving(true);
     setError(null);
     try {
+      const slotRates = showRates
+        ? currentSlots().filter((s) => isPaid(s.teamId)).map((s) => {
+            const raw = rateValue(s).trim().replace(",", ".");
+            return { teamId: s.teamId, role: s.role, amount: raw === "" ? null : Number(raw) };
+          })
+        : undefined;
+      if (slotRates?.some((r) => r.amount != null && (!Number.isFinite(r.amount) || r.amount < 0))) {
+        setError("Valor a pagar inválido");
+        setSaving(false);
+        return;
+      }
       const result = await updateTourTeamAction(
         tourId,
         selectedGuide      || null,
@@ -81,6 +128,7 @@ export function TeamPicker({
         selectedLogistics  || null,
         selectedDecorador  || null,
         extras.filter((e) => e.teamId).map(({ teamId, role }) => ({ teamId, role })),
+        slotRates,
       );
       if (result.error) {
         setError(result.error);
@@ -101,6 +149,7 @@ export function TeamPicker({
     setSelectedLogistics(logisticsId  ?? "");
     setSelectedDecorador(decoradorId  ?? "");
     setExtras(initialExtras());
+    setRates(initialRates());
     setPickingRole(false);
     setEditing(false);
   }
@@ -113,6 +162,7 @@ export function TeamPicker({
 
   function updateExtra(key: number, teamId: string) {
     setExtras((prev) => prev.map((e) => (e.key === key ? { ...e, teamId } : e)));
+    clearRate(`e:${key}`);
   }
 
   function removeExtra(key: number) {
@@ -122,13 +172,84 @@ export function TeamPicker({
   const phoneFor = (id: string) =>
     teamMembers.find((m) => m.id === id)?.phone ?? undefined;
 
-  const primaries: Record<TeamSlotRole, { value: string; onChange: (id: string) => void; name: string; phone?: string }> = {
-    Guide:     { value: selectedGuide,     onChange: setSelectedGuide,     name: guideName,     phone: guidePhone },
-    Chef:      { value: selectedChef,      onChange: setSelectedChef,      name: chefName,      phone: chefPhone },
-    Driver:    { value: selectedDriver,    onChange: setSelectedDriver,    name: driverName,    phone: driverPhone },
-    Logistics: { value: selectedLogistics, onChange: setSelectedLogistics, name: logisticsName, phone: logisticsPhone },
-    Decorador: { value: selectedDecorador, onChange: setSelectedDecorador, name: decoradorName, phone: decoradorPhone },
+  // Picking someone else for a slot resets its pay to that person's agreed value or the default.
+  const pickPrimary = (role: TeamSlotRole, set: (id: string) => void) => (id: string) => {
+    set(id);
+    clearRate(`p:${role}`);
   };
+  const primaries: Record<TeamSlotRole, { value: string; onChange: (id: string) => void; name: string; phone?: string; savedId: string | null }> = {
+    Guide:     { value: selectedGuide,     onChange: pickPrimary("Guide", setSelectedGuide),         name: guideName,     phone: guidePhone,     savedId: guideId },
+    Chef:      { value: selectedChef,      onChange: pickPrimary("Chef", setSelectedChef),           name: chefName,      phone: chefPhone,      savedId: chefId },
+    Driver:    { value: selectedDriver,    onChange: pickPrimary("Driver", setSelectedDriver),       name: driverName,    phone: driverPhone,    savedId: driverId },
+    Logistics: { value: selectedLogistics, onChange: pickPrimary("Logistics", setSelectedLogistics), name: logisticsName, phone: logisticsPhone, savedId: logisticsId },
+    Decorador: { value: selectedDecorador, onChange: pickPrimary("Decorador", setSelectedDecorador), name: decoradorName, phone: decoradorPhone, savedId: decoradorId },
+  };
+
+  // Everyone currently picked, with their position in the role (1st chef, 2nd chef…) —
+  // the position picks the default rate, as a second chef can be paid differently.
+  type Slot = { slot: string; teamId: string; role: TeamSlotRole; idx: number };
+  function currentSlots(): Slot[] {
+    const out: Slot[] = [];
+    for (const { role } of ROLE_LABELS) {
+      let idx = 0;
+      if (primaries[role].value) out.push({ slot: `p:${role}`, teamId: primaries[role].value, role, idx: idx++ });
+      for (const e of extras) {
+        if (e.role === role && e.teamId) out.push({ slot: `e:${e.key}`, teamId: e.teamId, role, idx: idx++ });
+      }
+    }
+    return out;
+  }
+  function defaultFor(s: Pick<Slot, "role" | "idx">): number | null {
+    const list = defaultRates?.[s.role] ?? [];
+    return list[s.idx] ?? list[0] ?? null;
+  }
+  function rateValue(s: Slot): string {
+    if (rates[s.slot] != null) return rates[s.slot];
+    const agreed = agreedRates[`${s.teamId}|${s.role}`];
+    if (agreed != null) return String(agreed);
+    const d = defaultFor(s);
+    return d != null ? String(d) : "";
+  }
+  function rateInput(slot: string) {
+    if (!showRates) return null;
+    const s = currentSlots().find((x) => x.slot === slot);
+    if (!s || !isPaid(s.teamId)) return null;
+    const value = rateValue(s);
+    const d = defaultFor(s);
+    const isDefault = d != null && Number(value.replace(",", ".")) === d;
+    return (
+      <div className="flex items-center gap-2 pl-1">
+        <label className="text-[11px] text-gray-500 shrink-0" htmlFor={`rate-${slot}`}>A pagar €</label>
+        <input
+          id={`rate-${slot}`}
+          inputMode="decimal"
+          value={value}
+          onChange={(ev) => setRates((prev) => ({ ...prev, [slot]: ev.target.value }))}
+          placeholder="sem valor"
+          className="w-24 rounded-lg border border-gray-200 px-2 py-1 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+        />
+        {d != null && (isDefault ? (
+          <span className="text-[11px] text-gray-400">valor padrão</span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setRates((prev) => ({ ...prev, [slot]: String(d) }))}
+            className="text-[11px] text-[#667470] font-semibold hover:underline"
+          >
+            Usar padrão €{d}
+          </button>
+        ))}
+        {d == null && <span className="text-[11px] text-amber-600">sem valor padrão no produto</span>}
+      </div>
+    );
+  }
+
+  /** Pay shown next to a saved person when not editing. */
+  function savedRate(teamId: string | null, role: TeamSlotRole, idx: number): string | null {
+    if (!showRates || !teamId || !isPaid(teamId)) return null;
+    const v = agreedRates[`${teamId}|${role}`] ?? defaultFor({ role, idx });
+    return v != null ? `€${v}` : null;
+  }
 
   if (!editing) {
     return (
@@ -137,14 +258,14 @@ export function TeamPicker({
           const extrasForRole = extraTeam.filter((m) => m.role === role);
           const primary = primaries[role];
           const people = [
-            ...(primary.name ? [{ key: "primary", name: primary.name, phone: primary.phone }] : []),
-            ...extrasForRole.map((m) => ({ key: m.teamId, name: m.name || "—", phone: phoneFor(m.teamId) })),
+            ...(primary.name ? [{ key: "primary", name: primary.name, phone: primary.phone, teamId: primary.savedId }] : []),
+            ...extrasForRole.map((m) => ({ key: m.teamId, name: m.name || "—", phone: phoneFor(m.teamId), teamId: m.teamId as string | null })),
           ];
           if (people.length === 0) return <TeamRow key={role} label={label} value="—" />;
           return (
             <div key={role}>
               {people.map((p, i) => (
-                <TeamRow key={p.key} label={i === 0 ? label : undefined} value={p.name} phone={p.phone} />
+                <TeamRow key={p.key} label={i === 0 ? label : undefined} value={p.name} phone={p.phone} rate={savedRate(p.teamId, role, i)} />
               ))}
             </div>
           );
@@ -169,8 +290,10 @@ export function TeamPicker({
             onChange={primaries[role].onChange}
             members={teamMembers}
           />
+          {rateInput(`p:${role}`)}
           {extras.filter((e) => e.role === role).map((e) => (
-            <div key={e.key} className="flex items-center gap-2">
+            <div key={e.key} className="space-y-2">
+            <div className="flex items-center gap-2">
               <div className="flex-1">
                 <TeamSelect
                   value={e.teamId}
@@ -188,6 +311,8 @@ export function TeamPicker({
               >
                 ×
               </button>
+            </div>
+            {rateInput(`e:${e.key}`)}
             </div>
           ))}
         </div>
@@ -265,12 +390,17 @@ function PhoneIcon() {
   );
 }
 
-function TeamRow({ label, value, phone }: { label?: string; value: string; phone?: string }) {
+function TeamRow({ label, value, phone, rate }: { label?: string; value: string; phone?: string; rate?: string | null }) {
   return (
     <div className={label ? undefined : "mt-1"}>
       {label && <p className="text-xs text-gray-500 mb-1">{label}</p>}
       <div className="flex items-center gap-2">
         <p className="text-sm text-gray-800 font-medium flex-1">{value}</p>
+        {rate && (
+          <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full" title="Valor a pagar neste serviço">
+            {rate}
+          </span>
+        )}
         {phone && value !== "—" && (
           <a
             href={`tel:${phone}`}

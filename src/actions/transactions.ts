@@ -24,6 +24,7 @@ import { auth } from "@/lib/auth";
 import { notifyInvoiceAdded } from "@/lib/notifications";
 import { analyzeInvoice } from "@/actions/invoice";
 import { TEAM_PAYMENT_METHOD_ROLE, isMemberFeeMethod } from "@/lib/constants";
+import { saveSaleTeamRates, type AgreedRateInput } from "@/lib/teamPay";
 
 async function requireAuth() {
   const session = await auth();
@@ -39,17 +40,29 @@ export async function updateTourTeamAction(
   logisticsId: string | null,
   decoradorId: string | null,
   extraTeam: { teamId: string; role: TeamSlotRole }[] = [],
+  rates?: AgreedRateInput[],
 ): Promise<{ error?: string }> {
   const session = await requireAuth();
   if (session.user.role !== "Super Guide" && session.user.role !== "Admin") {
     return { error: "Forbidden: apenas Super Guide ou Admin podem editar a equipa" };
   }
   const validRoles: TeamSlotRole[] = ["Guide", "Chef", "Driver", "Logistics", "Decorador"];
-  if (extraTeam.some((m) => !validRoles.includes(m.role))) {
+  if (extraTeam.some((m) => !validRoles.includes(m.role)) || rates?.some((r) => !validRoles.includes(r.role))) {
     return { error: "Função inválida" };
   }
   try {
     await updateTourTeam(tourId, guideId, chefId, driverId, logisticsId, decoradorId, extraTeam);
+    if (rates) {
+      // Only people still on the service keep an agreed value.
+      const onService = new Set([
+        ...([["Guide", guideId], ["Chef", chefId], ["Driver", driverId], ["Logistics", logisticsId], ["Decorador", decoradorId]] as const)
+          .filter(([, id]) => id).map(([role, id]) => `${id}|${role}`),
+        ...extraTeam.map((m) => `${m.teamId}|${m.role}`),
+      ]);
+      await saveSaleTeamRates(tourId, rates.filter((r) => onService.has(`${r.teamId}|${r.role}`)));
+      revalidatePath("/guide/pagamentos");
+      revalidatePath("/admin/honorarios");
+    }
     revalidatePath(`/guide/tours/${tourId}`);
     return {};
   } catch (err) {

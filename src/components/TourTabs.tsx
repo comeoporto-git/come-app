@@ -79,8 +79,10 @@ function TourCard({
   hasDuplicate,
   taskCount,
   canManageTasks,
+  myRate,
 }: {
   tour: Tour;
+  myRate?: number;
   past?: boolean;
   guideName?: string;
   isMyTour?: boolean;
@@ -156,6 +158,11 @@ function TourCard({
             {tour.status && (
               <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[tour.status] ?? "bg-gray-100 text-gray-500"}`}>
                 {tour.status}
+              </span>
+            )}
+            {myRate != null && (
+              <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700" title="O teu valor neste serviço">
+                €{myRate.toFixed(2).replace(/\.00$/, "")}
               </span>
             )}
             {count.total > 0 && (
@@ -366,6 +373,7 @@ export function TourTabs({
   showFilters = false,
   taskCounts,
   canManageTasks = false,
+  myRates,
 }: {
   /** Today's services — rendered separately above the list, but included in the calendar. */
   today?: Tour[];
@@ -376,6 +384,8 @@ export function TourTabs({
   showFilters?: boolean;
   taskCounts?: Record<string, TaskCount>;
   canManageTasks?: boolean;
+  /** The viewer's own pay per service id — shown as a badge on their cards. */
+  myRates?: Record<string, number>;
 }) {
   const [tab, setTab]       = useState<Tab>("upcoming");
   const [query, setQuery]   = useState("");
@@ -540,6 +550,7 @@ export function TourTabs({
             <TourCard
               key={tour.id}
               tour={tour}
+              myRate={myRates?.[tour.id]}
               past={!!tour.date && lisbonDayKey(tour.date) < lisbonDayKey(new Date().toISOString())}
               guideName={teamMap?.[tour.teamId ?? ""]}
               isMyTour={!!currentUserId && tour.teamId === currentUserId}
@@ -560,6 +571,7 @@ export function TourTabs({
               <TourCard
                 key={tour.id}
                 tour={tour}
+                myRate={myRates?.[tour.id]}
                 guideName={teamMap?.[tour.teamId ?? ""]}
                 isMyTour={!!currentUserId && tour.teamId === currentUserId}
                 hasDuplicate={duplicateUpcoming.has(dateKey(tour.date))}
@@ -579,6 +591,7 @@ export function TourTabs({
             <TourCard
               key={tour.id}
               tour={tour}
+              myRate={myRates?.[tour.id]}
               past
               guideName={teamMap?.[tour.teamId ?? ""]}
               isMyTour={!!currentUserId && tour.teamId === currentUserId}
