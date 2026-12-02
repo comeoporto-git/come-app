@@ -252,7 +252,7 @@ export function quote(args: {
 }
 
 /** Does a cost line apply to a group of `guests`? NULL tier = every group. */
-export function costApplies(c: ServiceCost, guests: number): boolean {
+export function costApplies(c: Pick<ServiceCost, "tierMin" | "tierMax">, guests: number): boolean {
   if (c.tierMin === null && c.tierMax === null) return true;
   return guests >= (c.tierMin ?? 0) && guests <= (c.tierMax ?? Number.MAX_SAFE_INTEGER);
 }
@@ -264,6 +264,14 @@ export function costFor(costs: ServiceCost[], year: number, guests: number) {
   const variablePerPax = lines.filter((c) => c.costType === "Variable").reduce((s, c) => s + c.amount, 0);
   const total = fixed + variablePerPax * guests;
   return { fixed, variablePerPax, total, perPax: guests > 0 ? total / guests : 0 };
+}
+
+/** Team pay for `guests` people in `year`: every Pagamento à Equipa line that applies
+ *  (e.g. "Guia todos" + "Guia 11-20" = two guides for 11-20 people). */
+export function teamPayFor(payments: TeamPayment[], year: number, guests: number): number {
+  return payments
+    .filter((p) => p.year === year && costApplies(p, guests))
+    .reduce((s, p) => s + p.amount, 0);
 }
 
 export function costTierLabel(c: Pick<ServiceCost, "tierMin" | "tierMax">): string {
