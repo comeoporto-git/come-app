@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   VAT_RATE,
   costFor,
+  teamPayFor,
   costTierLabel,
   eur,
   pct,
@@ -107,7 +108,7 @@ export function ServicePricingSection({ serviceId, tiers, costs, transportHours,
           <TiersBlock key={`t-${year}`} serviceId={serviceId} year={year} tiers={seedTiers} startEditing={isNewYear} canEdit={canEdit} />
           <CostsBlock key={`c-${year}`} serviceId={serviceId} year={year} costs={seedCosts} tiers={isNewYear ? seedTiers : yearTiers} startEditing={isNewYear} canEdit={canEdit} />
           <TeamPaymentsBlock key={`p-${year}`} serviceId={serviceId} year={year} payments={seedPayments} tiers={isNewYear ? seedTiers : yearTiers} startEditing={isNewYear} canEdit={canEdit} />
-          {!isNewYear && yearTiers.length > 0 && <MarginBlock tiers={yearTiers} costs={yearCosts} year={year} />}
+          {!isNewYear && yearTiers.length > 0 && <MarginBlock tiers={yearTiers} costs={yearCosts} payments={yearPayments} year={year} />}
           <TransportHoursBlock serviceId={serviceId} hours={transportHours} canEdit={canEdit} />
           <AvailableUntilBlock serviceId={serviceId} year={availableUntil} canEdit={canEdit} />
         </div>
@@ -492,8 +493,9 @@ function TeamPaymentsBlock({ serviceId, year, payments, tiers, startEditing, can
 
 // ── Margin per tier ──────────────────────────────────────────────────────────
 
-function MarginBlock({ tiers, costs, year }: { tiers: PriceTier[]; costs: ServiceCost[]; year: number }) {
-  if (!costs.length) return null;
+// Cost = Custos Estimados + Pagamento à Equipa (team pay lives only in the latter).
+function MarginBlock({ tiers, costs, payments, year }: { tiers: PriceTier[]; costs: ServiceCost[]; payments: TeamPayment[]; year: number }) {
+  if (!costs.length && !payments.length) return null;
   return (
     <div>
       <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Margem {year}</p>
@@ -512,7 +514,9 @@ function MarginBlock({ tiers, costs, year }: { tiers: PriceTier[]; costs: Servic
               const pax = t.minPax;
               const charged = Math.max(pax, t.minChargedPax ?? 0);
               const revenue = t.pricePerPax * charged;
-              const cost = costFor(costs, year, pax);
+              const base = costFor(costs, year, pax);
+              const total = base.total + teamPayFor(payments, year, pax);
+              const cost = { total, perPax: pax > 0 ? total / pax : 0 };
               const margin = revenue > 0 ? (revenue - cost.total) / revenue : 0;
               const color = margin < 0 ? "text-red-600" : margin < 0.35 ? "text-amber-600" : "text-green-700";
               return (
@@ -527,7 +531,7 @@ function MarginBlock({ tiers, costs, year }: { tiers: PriceTier[]; costs: Servic
           </tbody>
         </table>
       </div>
-      <p className="text-[11px] text-gray-400 mt-1">Calculada com o número mínimo de pessoas de cada escalão. Abaixo de 35% fica a laranja.</p>
+      <p className="text-[11px] text-gray-400 mt-1">Custos estimados + pagamento à equipa, com o número mínimo de pessoas de cada escalão. Abaixo de 35% fica a laranja.</p>
     </div>
   );
 }
