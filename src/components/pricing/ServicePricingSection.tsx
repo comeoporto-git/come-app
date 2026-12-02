@@ -6,6 +6,7 @@ import {
   VAT_RATE,
   costFor,
   teamPayFor,
+  isTeamRoleCost,
   costTierLabel,
   eur,
   pct,
@@ -245,6 +246,9 @@ const toCostDraft = (c: ServiceCost): CostDraft => ({
   amount: String(c.amount),
 });
 
+const TEAM_COST_WARNING =
+  "O pagamento à equipa (Guia, Chef, Driver…) deve ficar em Pagamento à Equipa: aqui é contado duas vezes na margem e não é sugerido como valor a pagar no serviço.";
+
 function CostsBlock({ serviceId, year, costs, tiers, startEditing, canEdit }: {
   serviceId: string; year: number; costs: ServiceCost[]; tiers: PriceTier[]; startEditing: boolean; canEdit: boolean;
 }) {
@@ -306,7 +310,14 @@ function CostsBlock({ serviceId, year, costs, tiers, startEditing, canEdit }: {
               <tbody className="divide-y divide-gray-50">
                 {costs.map((c, i) => (
                   <tr key={c.id ?? i}>
-                    <td className="py-1.5 pr-3 font-medium text-[#32373c]">{c.item}</td>
+                    <td className="py-1.5 pr-3 font-medium text-[#32373c]">
+                      {c.item}
+                      {isTeamRoleCost(c.item) && (
+                        <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold" title={TEAM_COST_WARNING}>
+                          ⚠ equipa
+                        </span>
+                      )}
+                    </td>
                     <td className="py-1.5 pr-3 text-gray-500">{costTierLabel(c)}</td>
                     <td className="py-1.5 pr-3 text-gray-500">{c.costType === "Fixed" ? "Fixo / serviço" : "Por pessoa"}</td>
                     <td className="py-1.5 text-right font-semibold text-[#32373c]">{eur(c.amount)}</td>
@@ -314,6 +325,9 @@ function CostsBlock({ serviceId, year, costs, tiers, startEditing, canEdit }: {
                 ))}
               </tbody>
             </table>
+            {costs.some((c) => isTeamRoleCost(c.item)) && (
+              <p className="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2 mt-2">{TEAM_COST_WARNING}</p>
+            )}
           </div>
         )
       ) : (
@@ -323,7 +337,7 @@ function CostsBlock({ serviceId, year, costs, tiers, startEditing, canEdit }: {
           </div>
           {rows.map((r, i) => (
             <div key={i} className="grid grid-cols-[1.6fr_1fr_1.1fr_1fr_auto] gap-2 items-center">
-              <input aria-label="Custo" value={r.item} onChange={(e) => update(i, { item: e.target.value })} className={inputCls} placeholder="Guia" />
+              <input aria-label="Custo" value={r.item} onChange={(e) => update(i, { item: e.target.value })} className={inputCls} placeholder="Food" />
               <select
                 aria-label="Escalão"
                 value={tierKey(r)}
@@ -350,6 +364,9 @@ function CostsBlock({ serviceId, year, costs, tiers, startEditing, canEdit }: {
           <button type="button" onClick={() => setRows((rs) => [...rs, { item: "", tierMin: "", tierMax: "", costType: "Fixed", amount: "" }])} className={linkBtn}>
             + Custo
           </button>
+          {rows.some((r) => isTeamRoleCost(r.item)) && (
+            <p className="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">{TEAM_COST_WARNING}</p>
+          )}
           {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
           <div className="flex gap-2">
             <button type="button" onClick={save} disabled={saving} className={btnPrimary}>{saving ? "A guardar…" : "Guardar custos"}</button>
