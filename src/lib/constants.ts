@@ -25,6 +25,19 @@ export function isMemberFeeMethod(method: string | null | undefined): boolean {
   return method === "Honorários" || (FEE_PAYMENT_METHODS as readonly string[]).includes(method ?? "");
 }
 
+/**
+ * The status to show for an expense, from what's actually attached rather than the
+ * stored value, which can lag behind (e.g. an invoice attached without the status
+ * moving on). Has an invoice number or file but still "Pending Receipt" → it's
+ * waiting for payment; "Pending Payment" with nothing attached → still waiting for it.
+ */
+export function displayExpenseStatus(tx: { status: string; invoiceId?: string; invoiceImageUrl?: string }): string {
+  const hasInvoice = !!(tx.invoiceId || tx.invoiceImageUrl);
+  if (tx.status === "Pending Receipt" && hasInvoice) return "Pending Payment";
+  if (tx.status === "Pending Payment" && !hasInvoice) return "Pending Receipt";
+  return tx.status;
+}
+
 export function partnerPaymentByMethod(method: string | null | undefined) {
   return PARTNER_PAYMENT_METHODS.find((p) => p.method === method);
 }

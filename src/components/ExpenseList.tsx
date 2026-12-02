@@ -8,7 +8,7 @@ import { removeSplitPartAction } from "@/actions/splits";
 import Link from "next/link";
 import { EditExpenseModal } from "./EditExpenseModal";
 import type { ServicePerson } from "./WhoPaidPicker";
-import { partnerPaymentByWhoPaid } from "@/lib/constants";
+import { partnerPaymentByWhoPaid, displayExpenseStatus, isMemberFeeMethod } from "@/lib/constants";
 import { convertExpenseToHonorarioAction } from "@/actions/transactions";
 import { useRouter } from "next/navigation";
 
@@ -17,6 +17,7 @@ const STATUS_COLORS: Record<string, string> = {
   "Awaiting Reimbursement": "bg-yellow-100 text-yellow-700",
   Reimbursed: "bg-blue-100 text-blue-700",
   "Pending Receipt": "bg-orange-100 text-orange-700",
+  "Pending Payment": "bg-yellow-100 text-yellow-700",
   "Unmatched Bank Entry": "bg-purple-100 text-purple-700",
   "Flag: Missing Bank Entry": "bg-red-100 text-red-700",
 };
@@ -119,14 +120,13 @@ export function ExpenseList({
                 <p className="text-sm font-semibold text-gray-900">€{Math.abs(tx.totalCost).toFixed(2)}</p>
                 {(() => {
                   const isGuideEtc = tx.whoPaid === "Guide" || tx.whoPaid === "Chef" || tx.whoPaid === "Driver" || tx.whoPaid === "Logistics" || tx.whoPaid === "Decorador" || !!partnerPaymentByWhoPaid(tx.whoPaid);
-                  // "Pending Payment" with no receipt yet = receipt still needed first
-                  const noReceipt = !tx.invoiceId && !tx.invoiceImageUrl;
-                  const displayStatus = (tx.status === "Pending Payment" && noReceipt)
-                    ? "Pending Receipt"
-                    : tx.status;
+                  // From what's attached: invoice in → waiting for payment; none → waiting for the invoice.
+                  const displayStatus = displayExpenseStatus(tx);
                   // Only show "Aguarda Reembolso" if transfer hasn't been done yet
                   const awaitingReimbursement = isGuideEtc && tx.status === "Paid" && !tx.transferenciaFeita;
-                  const label = awaitingReimbursement ? "Aguarda Reembolso" : displayStatus;
+                  const label = awaitingReimbursement ? "Aguarda Reembolso"
+                    : displayStatus === "Pending Payment" && isMemberFeeMethod(tx.paymentMethod) ? "Fatura recebida · por pagar"
+                    : displayStatus;
                   const colorClass = awaitingReimbursement
                     ? "bg-yellow-100 text-yellow-700"
                     : STATUS_COLORS[displayStatus] ?? "bg-gray-100 text-gray-500";
