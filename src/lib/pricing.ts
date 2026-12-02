@@ -274,6 +274,15 @@ export function teamPayFor(payments: TeamPayment[], year: number, guests: number
     .reduce((s, p) => s + p.amount, 0);
 }
 
+// Team pay belongs in Pagamento à Equipa; a cost line with a team role's name
+// would be counted twice in the margin and never suggested as anyone's pay.
+const TEAM_ROLE_WORDS = ["guia", "guide", "chef", "driver", "motorista", "condutor", "logistics", "logistica", "decorador", "decoracao", "decor", "copa"];
+
+export function isTeamRoleCost(item: string): boolean {
+  const words = item.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z]+/);
+  return words.some((w) => TEAM_ROLE_WORDS.includes(w));
+}
+
 export function costTierLabel(c: Pick<ServiceCost, "tierMin" | "tierMax">): string {
   if (c.tierMin === null && c.tierMax === null) return "Todos";
   return tierLabel({ minPax: c.tierMin ?? 1, maxPax: c.tierMax });
