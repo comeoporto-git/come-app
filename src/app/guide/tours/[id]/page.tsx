@@ -36,6 +36,8 @@ import { getTransportOptions } from "@/lib/pricingData";
 import { getSaleEmails } from "@/lib/integration";
 import { getQuoteList } from "@/lib/eventQuotesData";
 import { SaleQuotes } from "@/components/quotes/SaleQuotes";
+import { getHonorariosForSale, getAgreedRatesForSale, getDefaultRatesForService } from "@/lib/teamPay";
+import { HonorariosPanel, MyPayCard } from "@/components/HonorariosPanel";
 
 function formatDate(iso: string | null, startTime: string | null): string {
   if (!iso) return "—";
@@ -235,6 +237,18 @@ async function TourPageContent({
     : [[], []];
   const tourDate = tour.date ? new Date(`${tour.date}T12:00:00`) : null;
 
+  // Pay per team member: Admin/Super Guide see everyone (and set it in the team
+  // editor); a team member sees their own value and invoice status.
+  const [honorarios, defaultRates, agreedRates] = await Promise.all([
+    canSeeFinancials || me ? getHonorariosForSale(id) : Promise.resolve([]),
+    canEditTeam ? getDefaultRatesForService(tour.service || null, tour.date, tour.numGuests) : Promise.resolve(undefined),
+    canEditTeam ? getAgreedRatesForSale(id) : Promise.resolve({} as Record<string, number>),
+  ]);
+  const agreedByMember = Object.fromEntries(
+    Object.entries(agreedRates).map(([k, v]) => [k.split("|").slice(1).join("|"), v]),
+  );
+  const myPay = me ? honorarios.find((l) => l.teamId === me.id) : undefined;
+
   const totalSpent = transactions.reduce((s, t) => s + t.totalCost, 0); // negative values
   const faturacao  = earnings.reduce((s, t) => s + t.totalCost, 0);
   const lucro      = faturacao + totalSpent; // totalSpent is negative, so this subtracts
@@ -375,6 +389,8 @@ async function TourPageContent({
                     decoradorPhone={teamMembers.find(m => m.id === tour.decoradorId)?.phone}
                     extraTeam={tour.extraTeam}
                     teamMembers={teamMembers}
+                    defaultRates={defaultRates}
+                    agreedRates={agreedByMember}
                   />
                 ) : (
                   <div className="space-y-3">
@@ -511,6 +527,9 @@ async function TourPageContent({
 
           {/* Right column: KPIs + Earnings + Expenses + Actions */}
           <div className="space-y-5">
+            {/* Team member's own pay for this service */}
+            {myPay && <MyPayCard line={myPay} />}
+
             {/* Financial KPIs — Super Guide / Admin only */}
             {canSeeFinancials && (
               <section className="grid grid-cols-2 gap-3">
@@ -564,6 +583,9 @@ async function TourPageContent({
                 </ul>
               </section>
             )}
+
+            {/* Honorários per team member — Super Guide / Admin only */}
+            {canSeeFinancials && <HonorariosPanel lines={honorarios} />}
 
             {/* Earning transactions — Super Guide / Admin only */}
             {canSeeFinancials && (

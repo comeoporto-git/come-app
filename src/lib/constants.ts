@@ -76,3 +76,7 @@ export const TEAM_PAYMENT_METHOD_ROLE: Record<string, "Guide" | "Chef" | "Driver
   "Pelo Logistics": "Logistics",
   "Pelo Decorador": "Decorador",
 };
+
+// Team roles that are never paid honorários per service (the partners) — no
+// rate is asked for or expected from them.
+export const NO_HONORARIOS_ROLES: ReadonlyArray<string> = ["Admin", "Super Guide", "Accountant"];

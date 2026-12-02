@@ -3,16 +3,18 @@ import { redirect } from "next/navigation";
 import { getGuideExpenses, getFinalisedSalesCount, getAiScanFailedTransactions, getFornecedores } from "@/lib/notion";
 import Link from "next/link";
 import { AiScanFailedSection } from "@/components/AiScanFailedSection";
+import { countMissingHonorarios } from "@/lib/teamPay";
 
 export default async function EmFaltaPage() {
   const session = await auth();
   if (!session || session.user.role !== "Admin") redirect("/");
 
-  const [guideExpenses, finalisedCount, aiScanFailed, fornecedores] = await Promise.all([
+  const [guideExpenses, finalisedCount, aiScanFailed, fornecedores, missingHonorarios] = await Promise.all([
     getGuideExpenses(),
     getFinalisedSalesCount(),
     getAiScanFailedTransactions(),
     getFornecedores(),
+    countMissingHonorarios(),
   ]);
 
   return (
@@ -46,6 +48,23 @@ export default async function EmFaltaPage() {
               <p className="text-sm text-gray-400">Despesas sem fatura associada</p>
             </div>
             <span className="ml-auto text-gray-300 text-lg">→</span>
+          </div>
+        </Link>
+
+        {/* Honorários em Falta */}
+        <Link href="/admin/honorarios">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 hover:border-[#667470]/30 active:scale-[0.98] transition-all cursor-pointer">
+            <div className="w-12 h-12 rounded-2xl bg-purple-50 flex items-center justify-center text-2xl shrink-0">💼</div>
+            <div className="flex-1">
+              <p className="font-bold text-[#32373c]">Honorários em Falta</p>
+              <p className="text-sm text-gray-400">Serviços realizados · equipa ainda sem fatura de honorários</p>
+            </div>
+            {missingHonorarios > 0 && (
+              <span className="text-xs bg-purple-500 text-white font-bold px-2.5 py-1 rounded-full flex-shrink-0">
+                {missingHonorarios}
+              </span>
+            )}
+            <span className="text-gray-300 text-lg flex-shrink-0">→</span>
           </div>
         </Link>
 
