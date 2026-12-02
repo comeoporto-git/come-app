@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Transaction, Fornecedor } from "@/lib/notion";
 import { EditExpenseModal } from "./EditExpenseModal";
 import { EditEarningModal } from "./EditEarningModal";
+import { displayExpenseStatus } from "@/lib/constants";
 
 // ── Date helpers ──────────────────────────────────────────────────────────────
 
@@ -361,8 +362,9 @@ export function TransactionsList({
               const displayName = isEarning
                 ? tx.supplier.replace(/^IN\s*-\s*/i, "") || "Receita"
                 : tx.supplier || "—";
-              const statusLabel = STATUS_LABELS[tx.status] ?? tx.status;
-              const statusColor = STATUS_COLORS[tx.status] ?? "bg-gray-100 text-gray-500";
+              const shownStatus = tx.txType === "Earning" ? tx.status : displayExpenseStatus(tx);
+              const statusLabel = STATUS_LABELS[shownStatus] ?? shownStatus;
+              const statusColor = STATUS_COLORS[shownStatus] ?? "bg-gray-100 text-gray-500";
 
               return (
                 <li
