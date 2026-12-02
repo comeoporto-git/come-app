@@ -66,6 +66,10 @@ export type Tour = {
   phoneNumber: string;
   notes: string;
   meetingPoint: string;
+  dietaryRestrictions: string;
+  mobilityRestrictions: string;
+  /** Only shown to Admin / Super Guide. */
+  emergencyContact: string;
   status: string;
   guideId: string | null;
   guideName: string;
@@ -197,6 +201,9 @@ function mapSaleRow(row: any): Tour {
     phoneNumber:   row.phone_number  ?? "",
     notes:         row.notes         ?? "",
     meetingPoint:  row.meeting_point ?? "",
+    dietaryRestrictions:  row.dietary_restrictions  ?? "",
+    mobilityRestrictions: row.mobility_restrictions ?? "",
+    emergencyContact:     row.emergency_contact     ?? "",
     status:        row.status        ?? "",
     guideId:       row.guide_id      ?? null,
     guideName:     row.guide?.name   ?? "",
@@ -1481,6 +1488,9 @@ export async function updateTourServiceInfo(
     phoneNumber: string;
     notes: string;
     meetingPoint: string;
+    dietaryRestrictions?: string;
+    mobilityRestrictions?: string;
+    emergencyContact?: string;
     status?: string;
     type?: string;
     notionId?: string;
@@ -1503,6 +1513,9 @@ export async function updateTourServiceInfo(
     notes:            data.notes        || null,
     meeting_point:    data.meetingPoint || null,
   };
+  if (data.dietaryRestrictions  !== undefined) updates.dietary_restrictions  = data.dietaryRestrictions.trim()  || null;
+  if (data.mobilityRestrictions !== undefined) updates.mobility_restrictions = data.mobilityRestrictions.trim() || null;
+  if (data.emergencyContact     !== undefined) updates.emergency_contact     = data.emergencyContact.trim()     || null;
   if (data.status    !== undefined) updates.status      = data.status    || null;
   if (data.type      !== undefined) updates.type        = data.type      || null;
   if (data.notionId  !== undefined) updates.notion_id   = data.notionId  || null;
