@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { editExpenseAction, deleteExpenseAction, createFornecedorAction } from "@/actions/transactions";
-import type { Transaction, Fornecedor } from "@/lib/notion";
+import type { Transaction, Fornecedor, SplitSummary } from "@/lib/notion";
 import { useRouter } from "next/navigation";
 import { PARTNERS, PARTNER_PAYMENT_METHODS, ownershipForDate, partnerPaymentByMethod } from "@/lib/constants";
 import { WhoPaidPicker, peopleForMethod, type ServicePerson } from "./WhoPaidPicker";
@@ -26,6 +26,7 @@ type FormState = {
 };
 
 export function EditExpenseModal({
+  split,
   transaction,
   tourId,
   fornecedores: initialFornecedores = [],
@@ -34,6 +35,8 @@ export function EditExpenseModal({
   onClose,
 }: {
   transaction: Transaction;
+  /** The split invoice this expense is a part of, if any. */
+  split?: SplitSummary;
   tourId: string;
   fornecedores?: Fornecedor[];
   userRole?: string;
@@ -238,6 +241,7 @@ export function EditExpenseModal({
       );
 
       await editExpenseAction(transaction.id, tourId, {
+        keepAmounts: !!transaction.splitPartCount,
         supplier: form.supplier,
         // Renamed to a supplier not in the list → send null so the server links
         // (or creates) the right fornecedor instead of keeping the old one.
@@ -285,7 +289,7 @@ export function EditExpenseModal({
         <div className="px-5 pb-8 pt-2">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-gray-900">Editar Despesa</h2>
-            {!confirmDelete ? (
+            {(split || transaction.splitPartCount) && userRole !== "Admin" && userRole !== "Super Guide" ? null : !confirmDelete ? (
               <button
                 onClick={() => setConfirmDelete(true)}
                 className="text-xs text-red-400 hover:text-red-600 font-medium"
@@ -294,7 +298,11 @@ export function EditExpenseModal({
               </button>
             ) : (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-gray-500">Tens a certeza?</span>
+                <span className="text-xs text-gray-500">
+                  {split || transaction.splitPartCount
+                    ? `Eliminar a fatura inteira (${split?.parts.length ?? transaction.splitPartCount} serviços)?`
+                    : "Tens a certeza?"}
+                </span>
                 <button
                   onClick={handleDelete}
                   disabled={deleting}
@@ -311,6 +319,23 @@ export function EditExpenseModal({
               </div>
             )}
           </div>
+
+          {!split && !!transaction.splitPartCount && (
+            <div className="bg-indigo-50 text-indigo-800 rounded-xl p-3 text-xs mb-4">
+              <p className="font-semibold">Fatura dividida por {transaction.splitPartCount} serviços — valores da fatura inteira.</p>
+              <p className="mt-0.5">As alterações aos valores aqui não são guardadas; muda o valor de cada parte no respetivo serviço.</p>
+            </div>
+          )}
+
+          {split && (
+            <div className="bg-indigo-50 text-indigo-800 rounded-xl p-3 text-xs mb-4">
+              <p className="font-semibold">Parte de uma fatura dividida por {split.parts.length} serviços (total €{split.total.toFixed(2)}).</p>
+              <p className="mt-0.5">
+                Fornecedor, nº, data, ficheiro e forma de pagamento mudam em todas as partes. Os valores são só desta parte.
+                Para tirar só este serviço, usa &quot;Retirar este serviço da divisão&quot; na lista.
+              </p>
+            </div>
+          )}
 
           {error && (
             <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-600 mb-4">

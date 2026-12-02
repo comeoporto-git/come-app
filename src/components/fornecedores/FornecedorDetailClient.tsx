@@ -195,6 +195,11 @@ export function FornecedorDetailClient({
                     {t.tourName && (
                       <span className="text-xs text-gray-400 truncate max-w-[180px]">· {t.tourName}</span>
                     )}
+                    {t.splitGroupId && (
+                      <span className="text-[10px] px-1.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold" title="Parte de uma fatura dividida por vários serviços">
+                        ⇄ parte
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">

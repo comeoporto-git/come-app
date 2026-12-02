@@ -383,6 +383,11 @@ export function TransactionsList({
                       {tx.tourName && (
                         <span className="text-xs text-[#667470] truncate max-w-[120px]">{tx.tourName}</span>
                       )}
+                      {tx.splitGroupId && (
+                        <span className="text-[10px] px-1.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold" title="Parte de uma fatura dividida por vários serviços">
+                          ⇄ parte
+                        </span>
+                      )}
                       {tx.invoiceId && (
                         <span className="text-xs text-gray-400">Fatura: {tx.invoiceId}</span>
                       )}

@@ -145,6 +145,7 @@ function GuideExpenseRow({
               >
                 {expense.tourName}
               </Link>
+              {expense.splitPartCount ? ` + ${expense.splitPartCount - 1} serviço(s) · fatura dividida` : ""}
             </p>
           )}
           {expense.invoiceId && (
