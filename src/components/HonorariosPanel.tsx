@@ -46,7 +46,7 @@ export function HonorariosPanel({ lines }: { lines: HonorariosLine[] }) {
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-gray-800">{l.memberName}</p>
                 <p className="text-xs text-gray-400">
-                  {l.roles.map((r) => ROLE_LABEL[r]).join(", ")}
+                  {l.roles.length ? l.roles.map((r) => ROLE_LABEL[r]).join(", ") : "Já não está na equipa"}
                   {" · "}
                   {l.expected != null ? `${euro(l.expected)}${l.agreed ? "" : " (padrão)"}` : "sem valor definido"}
                 </p>

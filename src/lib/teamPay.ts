@@ -264,6 +264,16 @@ async function buildLines(sales: SaleRow[], onlyMemberId?: string): Promise<Hono
       if (agreed != null) entry.agreed = true;
       byMember.set(a.teamId, entry);
     }
+    // Honorários logged for someone no longer on the team still count (e.g. paid
+    // totals) — they just have no role or rate on the service.
+    for (const key of txsBySaleMember.keys()) {
+      const [saleId, teamId] = key.split("|");
+      if (saleId !== sale.id || byMember.has(teamId)) continue;
+      if (onlyMemberId && teamId !== onlyMemberId) continue;
+      const role = team.get(teamId)?.role;
+      if (role && NO_HONORARIOS.has(role)) continue;
+      byMember.set(teamId, { roles: [], expected: null, agreed: false });
+    }
 
     for (const [teamId, { roles, expected, agreed }] of byMember) {
       const invoices = txsBySaleMember.get(`${sale.id}|${teamId}`) ?? [];
@@ -357,8 +367,18 @@ export type MemberPayments = {
 };
 
 async function getMemberSales(memberId: string): Promise<SaleRow[]> {
-  const { data: extra } = await supabase.from("sale_team_members").select("sale_id").eq("team_id", memberId);
-  const extraIds = [...new Set((extra ?? []).map((r) => r.sale_id as string))];
+  // Services they're on (any slot or as an extra member), plus any service with
+  // honorários in their name.
+  const [{ data: extra }, { data: fees }] = await Promise.all([
+    supabase.from("sale_team_members").select("sale_id").eq("team_id", memberId),
+    supabase.from("transactions").select("sale_id, metodo_pagamento")
+      .or(`team_id.eq.${memberId},paid_by_team_id.eq.${memberId}`)
+      .not("sale_id", "is", null),
+  ]);
+  const extraIds = [...new Set([
+    ...(extra ?? []).map((r) => r.sale_id as string),
+    ...(fees ?? []).filter((r) => isMemberFeeMethod(r.metodo_pagamento)).map((r) => r.sale_id as string),
+  ])];
   const slots = SLOT_ROLES.map((r) => `${SLOT_COLUMN[r]}.eq.${memberId}`);
   if (extraIds.length) slots.push(`id.in.(${extraIds.join(",")})`);
   const { data } = await supabase.from("sales")
@@ -369,11 +389,14 @@ async function getMemberSales(memberId: string): Promise<SaleRow[]> {
 }
 
 /** A member's own pay: rates, honorários invoices and despesas reimbursements. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function getMemberPayments(memberId: string): Promise<MemberPayments> {
   const empty: MemberPayments = {
     upcoming: [], toInvoice: [], invoicedUnpaid: [], paidHonorarios: [], despesasUnpaid: [], despesasPaid: [], bySale: {},
   };
-  if (!memberId) return empty;
+  // The id goes into PostgREST filter strings — only ever a team uuid.
+  if (!memberId || !UUID_RE.test(memberId)) return empty;
   try {
     const sales = await getMemberSales(memberId);
     const lines = await buildLines(sales, memberId);
