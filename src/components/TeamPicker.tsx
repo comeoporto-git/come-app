@@ -240,6 +240,9 @@ export function TeamPicker({
           </button>
         ))}
         {d == null && <span className="text-[11px] text-amber-600">sem valor padrão no produto</span>}
+        {value.trim() !== "" && Number(value.replace(",", ".")) === 0 && (
+          <span className="text-[11px] text-gray-500">€0 = sem honorários neste serviço</span>
+        )}
       </div>
     );
   }

@@ -75,7 +75,7 @@ export async function getSplitSetupAction(transactionId: string): Promise<SplitS
       const { data: member } = await supabase.from("team").select("name").eq("id", owner).maybeSingle();
       personName = member?.name ?? null;
       const NOTE: Record<string, string> = {
-        missing: "Fatura em falta", upcoming: "Por realizar", invoiced: "Já faturado", paid: "Já pago",
+        missing: "Fatura em falta", upcoming: "Por realizar", invoiced: "Já faturado", paid: "Já pago", none: "Sem honorários",
       };
       candidates = Object.values(pay.bySale)
         .filter((l) => !l.date || (l.date >= isoShift(anchor, -180) && l.date <= isoShift(anchor, 90)))
