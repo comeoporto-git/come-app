@@ -81,7 +81,12 @@ export default async function TodaEquipaPage() {
                       {initials}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-[#32373c]">{m.name}</p>
+                      <p className="text-sm font-medium text-[#32373c]">
+                        {m.name}
+                        {m.isCompany && (
+                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-indigo-100 text-indigo-700 align-middle">🏢 Empresa</span>
+                        )}
+                      </p>
                       <p className="text-xs text-gray-400 truncate">
                         {m.email || <span className="italic text-gray-300">sem email</span>}
                       </p>

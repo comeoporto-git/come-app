@@ -67,7 +67,7 @@ export default async function PagamentosPage({
               aria-label="Membro da equipa"
             >
               <option value="">— Escolher membro —</option>
-              {team.filter((m) => !NO_HONORARIOS_ROLES.includes(m.role)).map((m) => (
+              {team.filter((m) => !m.isCompany && !NO_HONORARIOS_ROLES.includes(m.role)).map((m) => (
                 <option key={m.id} value={m.id}>{m.name}</option>
               ))}
             </select>

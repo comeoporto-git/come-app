@@ -103,7 +103,7 @@ export function TeamPicker({
 
   const isPaid = (teamId: string) => {
     const member = teamMembers.find((m) => m.id === teamId);
-    return !!member && !NO_HONORARIOS_ROLES.includes(member.role);
+    return !!member && !member.isCompany && !NO_HONORARIOS_ROLES.includes(member.role);
   };
   async function handleSave() {
     setSaving(true);

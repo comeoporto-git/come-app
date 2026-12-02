@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { updateTeamMemberRoleAction, adminUpdateTeamMemberContactAction, createTeamMemberAction } from "@/actions/team";
+import { updateTeamMemberRoleAction, adminUpdateTeamMemberContactAction, createTeamMemberAction, setTeamMemberCompanyAction } from "@/actions/team";
 import type { TeamMember } from "@/lib/notion";
 
 const ALL_ROLES: TeamMember["role"][] = [
@@ -85,6 +85,21 @@ function UserRow({
   const [email, setEmail] = useState(member.email);
   const [phone, setPhone] = useState(member.phone);
   const [iban, setIban] = useState(member.iban);
+  const [isCompany, setIsCompany] = useState(member.isCompany);
+  const [savingCompany, setSavingCompany] = useState(false);
+
+  async function handleCompanyToggle() {
+    setSavingCompany(true);
+    const next = !isCompany;
+    const result = await setTeamMemberCompanyAction(member.id, next);
+    if (result.error) {
+      alert(result.error);
+    } else {
+      setIsCompany(next);
+      onUpdated({ id: member.id, isCompany: next });
+    }
+    setSavingCompany(false);
+  }
 
   async function handleRoleChange(newRole: TeamMember["role"]) {
     if (newRole === role) { setEditingRole(false); return; }
@@ -151,6 +166,18 @@ function UserRow({
           title="Editar contacto"
         >
           ✏️
+        </button>
+
+        {/* Company flag — companies send normal invoices, not honorários */}
+        <button
+          onClick={handleCompanyToggle}
+          disabled={savingCompany}
+          className={`text-xs px-2.5 py-1 rounded-full font-semibold flex-shrink-0 transition-colors disabled:opacity-50 ${
+            isCompany ? "bg-indigo-100 text-indigo-700" : "border border-dashed border-gray-200 text-gray-300 hover:text-gray-500"
+          }`}
+          title={isCompany ? "Empresa: não emite honorários. Clica para marcar como pessoa." : "Marcar como empresa (não emite honorários)"}
+        >
+          🏢 {isCompany ? "Empresa" : "Empresa?"}
         </button>
 
         {/* Role badge / editor */}
@@ -275,6 +302,7 @@ function AddMemberForm({
       id: Date.now().toString(),
       name, email, phone, iban, role,
       nif: "",
+      isCompany: false,
     });
   }
 

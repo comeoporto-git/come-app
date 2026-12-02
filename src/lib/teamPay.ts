@@ -218,9 +218,21 @@ export async function getDefaultRatesForService(
   ) as Record<TeamSlotRole, (number | null)[]>;
 }
 
-async function fetchTeam(): Promise<Map<string, { name: string; role: string | null }>> {
-  const { data } = await supabase.from("team").select("id, name, role");
-  return new Map((data ?? []).map((m) => [m.id as string, { name: (m.name as string) ?? "", role: (m.role as string) ?? null }]));
+type TeamInfo = { name: string; role: string | null; isCompany: boolean };
+
+// select("*") rather than naming is_company, so this still works before that column exists.
+async function fetchTeam(): Promise<Map<string, TeamInfo>> {
+  const { data } = await supabase.from("team").select("*");
+  return new Map((data ?? []).map((m) => [m.id as string, {
+    name: (m.name as string) ?? "",
+    role: (m.role as string) ?? null,
+    isCompany: m.is_company === true,
+  }]));
+}
+
+/** Partners and companies aren't paid honorários per service. */
+function noHonorarios(m: TeamInfo | undefined): boolean {
+  return !!m && (m.isCompany || (!!m.role && NO_HONORARIOS.has(m.role)));
 }
 
 /** One line per (service, team member) — the member's roles on it are combined. */
@@ -253,8 +265,7 @@ async function buildLines(sales: SaleRow[], onlyMemberId?: string): Promise<Hono
     const byMember = new Map<string, { roles: TeamSlotRole[]; expected: number | null; agreed: boolean }>();
     for (const a of assignments(sale)) {
       if (onlyMemberId && a.teamId !== onlyMemberId) continue;
-      const member = team.get(a.teamId);
-      if (member?.role && NO_HONORARIOS.has(member.role)) continue;
+      if (noHonorarios(team.get(a.teamId))) continue;
       const agreed = agreedRates.get(`${sale.id}|${a.teamId}|${a.role}`);
       const rate = agreed ?? rateFor(salePayments, date, guests, a.role, a.idx);
       const entry = byMember.get(a.teamId) ?? { roles: [], expected: null, agreed: false };
@@ -270,8 +281,7 @@ async function buildLines(sales: SaleRow[], onlyMemberId?: string): Promise<Hono
       const [saleId, teamId] = key.split("|");
       if (saleId !== sale.id || byMember.has(teamId)) continue;
       if (onlyMemberId && teamId !== onlyMemberId) continue;
-      const role = team.get(teamId)?.role;
-      if (role && NO_HONORARIOS.has(role)) continue;
+      if (noHonorarios(team.get(teamId))) continue;
       byMember.set(teamId, { roles: [], expected: null, agreed: false });
     }
 
