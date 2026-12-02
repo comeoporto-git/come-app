@@ -121,7 +121,7 @@ function ExpensePicker({
                 <p className="text-[10px] text-gray-400 truncate">
                   {e.date ? fmtDate(e.date) : ""}
                   {e.invoiceId ? ` · Fatura ${e.invoiceId}` : ""}
-                  {e.tourName ? ` · ${e.tourName}` : ""}
+                  {e.splitPartCount ? ` · fatura dividida por ${e.splitPartCount} serviços` : e.tourName ? ` · ${e.tourName}` : ""}
                   {e.paymentMethod ? ` · ${e.paymentMethod}` : ""}
                 </p>
                 {(e.iva6 > 0 || e.iva13 > 0 || e.iva23 > 0) && (

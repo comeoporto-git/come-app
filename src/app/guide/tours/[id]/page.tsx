@@ -11,6 +11,7 @@ import {
   getServiceSteps,
   getServiceRestaurants,
   getRegistrationsForSale,
+  getSplitSummaries,
   deleteSale,
 } from "@/lib/notion";
 import type { Fornecedor, TeamSlotRole, Transaction } from "@/lib/notion";
@@ -248,6 +249,8 @@ async function TourPageContent({
     Object.entries(agreedRates).map(([k, v]) => [k.split("|").slice(1).join("|"), v]),
   );
   const myPay = me ? honorarios.find((l) => l.teamId === me.id) : undefined;
+  // Invoices split across services: the other parts, for the label on each expense.
+  const splits = await getSplitSummaries(transactions.map((t) => t.splitGroupId));
 
   const totalSpent = transactions.reduce((s, t) => s + t.totalCost, 0); // negative values
   const faturacao  = earnings.reduce((s, t) => s + t.totalCost, 0);
@@ -629,7 +632,7 @@ async function TourPageContent({
                   />
                 )}
               </div>
-              <ExpenseList transactions={transactions} tourId={id} isClosed={isClosed} fornecedores={fornecedores} guideName={tour.guideName} chefName={tour.chefName} driverName={tour.driverName} logisticsName={tour.logisticsName} decoradorName={tour.decoradorName} memberNames={memberNames} extraTeam={extraTeamForExpenses} roster={roster} userRole={role} />
+              <ExpenseList transactions={transactions} tourId={id} isClosed={isClosed} fornecedores={fornecedores} guideName={tour.guideName} chefName={tour.chefName} driverName={tour.driverName} logisticsName={tour.logisticsName} decoradorName={tour.decoradorName} memberNames={memberNames} extraTeam={extraTeamForExpenses} roster={roster} userRole={role} splits={splits} />
             </section>
 
             {/* Close Tour — only admins */}

@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { Transaction, Fornecedor } from "@/lib/notion";
+import type { Transaction, Fornecedor, SplitSummary } from "@/lib/notion";
 import { AddExpenseModal } from "./AddExpenseModal";
+import { SplitExpenseModal } from "./SplitExpenseModal";
+import { removeSplitPartAction } from "@/actions/splits";
+import Link from "next/link";
 import { EditExpenseModal } from "./EditExpenseModal";
 import type { ServicePerson } from "./WhoPaidPicker";
 import { partnerPaymentByWhoPaid } from "@/lib/constants";
@@ -32,6 +35,7 @@ export function ExpenseList({
   extraTeam = [],
   roster = [],
   userRole = "Guide",
+  splits = {},
 }: {
   transactions: Transaction[];
   tourId: string;
@@ -49,11 +53,23 @@ export function ExpenseList({
   /** Everyone on the service by role, for the Admin "Quem pagou?" picker when editing. */
   roster?: ServicePerson[];
   userRole?: string;
+  /** Split invoices these expenses belong to, by split_group_id. */
+  splits?: Record<string, SplitSummary>;
 }) {
   const [pendingToFinish, setPendingToFinish] = useState<Transaction | null>(null);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [converting, setConverting] = useState<Transaction | null>(null);
+  const [splitting, setSplitting] = useState<Transaction | null>(null);
   const isAdmin = userRole === "Admin";
+  const canSplit = userRole === "Admin" || userRole === "Super Guide";
+  const router = useRouter();
+
+  async function removeFromSplit(tx: Transaction) {
+    if (!confirm("Retirar este serviço da fatura dividida? O valor desta parte passa para outro serviço da mesma fatura.")) return;
+    const res = await removeSplitPartAction(tx.id);
+    if (res.error) alert(res.error);
+    else router.refresh();
+  }
 
   const payerName = (tx: Transaction): string | undefined => {
     const isTeamPaid = tx.whoPaid === "Guide" || tx.whoPaid === "Chef" || tx.whoPaid === "Driver" || tx.whoPaid === "Logistics" || tx.whoPaid === "Decorador";
@@ -132,6 +148,34 @@ export function ExpenseList({
               </div>
             )}
 
+            {/* Part of an invoice split across services */}
+            {tx.splitGroupId && splits[tx.splitGroupId] && (() => {
+              const g = splits[tx.splitGroupId!];
+              const others = g.parts.filter((p) => p.id !== tx.id);
+              return (
+                <div className="text-xs bg-indigo-50 text-indigo-800 rounded-lg px-2.5 py-1.5" onClick={(e) => e.stopPropagation()}>
+                  <p className="font-semibold">
+                    ⇄ Fatura dividida · esta parte €{Math.abs(tx.totalCost).toFixed(2)} de €{g.total.toFixed(2)}
+                  </p>
+                  <p className="text-indigo-700/80">
+                    Também em:{" "}
+                    {others.map((p, i) => (
+                      <span key={p.id}>
+                        {i > 0 && ", "}
+                        {p.saleId ? <Link href={`/guide/tours/${p.saleId}`} className="underline">{p.saleRef || "serviço"}</Link> : "—"}
+                        {" "}€{p.amount.toFixed(2)}
+                      </span>
+                    ))}
+                  </p>
+                  {canSplit && !isClosed && (
+                    <button onClick={() => removeFromSplit(tx)} className="mt-0.5 text-indigo-700 font-semibold hover:underline">
+                      Retirar este serviço da divisão
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* Finish pending */}
             {(tx.status === "Pending Receipt" || tx.status === "Pending Payment") && !isClosed && (
               <button
@@ -148,6 +192,15 @@ export function ExpenseList({
                 className="mt-1 block text-xs text-[#667470] font-semibold hover:underline"
               >
                 ⇄ Converter em Honorário
+              </button>
+            )}
+
+            {canSplit && (
+              <button
+                onClick={(e) => { e.stopPropagation(); setSplitting(tx); }}
+                className="mt-1 block text-xs text-[#667470] font-semibold hover:underline"
+              >
+                ⇄ Dividir por serviços
               </button>
             )}
 
@@ -188,8 +241,11 @@ export function ExpenseList({
         />
       )}
 
+      {splitting && <SplitExpenseModal transaction={splitting} onClose={() => setSplitting(null)} />}
+
       {editing && (
         <EditExpenseModal
+          split={editing.splitGroupId ? splits[editing.splitGroupId] : undefined}
           transaction={editing}
           tourId={tourId}
           fornecedores={fornecedores}

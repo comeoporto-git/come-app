@@ -148,6 +148,10 @@ export type Transaction = {
   createdByTeamId?: string | null;
   /** Membro da equipa a quem a transação pertence (team_id) — p.ex. o destinatário de Honorários. */
   memberTeamId?: string | null;
+  /** Set when this is one part of an invoice split across several services. */
+  splitGroupId?: string | null;
+  /** Bank matching only: this row stands for a whole split invoice of N parts (totalCost = invoice total). */
+  splitPartCount?: number;
 };
 
 export type Fornecedor = {
@@ -257,6 +261,7 @@ function mapTransactionRow(row: any): Transaction {
     paidByTeamId:            row.paid_by_team_id ?? null,
     createdByTeamId:         row.created_by_team_id ?? null,
     memberTeamId:            row.team_id ?? null,
+    splitGroupId:            row.split_group_id ?? null,
   };
 }
 
@@ -1314,6 +1319,12 @@ export async function createSale(data: {
 }
 
 export async function deleteSale(id: string): Promise<void> {
+  // A part of a split invoice gives its amount back to another part, so the
+  // invoice still adds up on the services that remain.
+  const { data: parts, error: partsError } = await supabase.from("transactions")
+    .select("id").eq("sale_id", id).not("split_group_id", "is", null);
+  if (!partsError) for (const p of parts ?? []) await removeSplitPart(p.id);
+
   // Delete transactions first (no cascade defined in schema)
   const { error: txError } = await supabase.from("transactions").delete().eq("sale_id", id);
   if (txError) throw new Error(`deleteSale transactions: ${txError.message}`);
@@ -1724,7 +1735,7 @@ export async function getTransactionsForMatching(): Promise<Transaction[]> {
     .eq("metodo_pagamento", "Cartão COME")
     .neq("status", "Archived")
     .limit(100);
-  return (data ?? []).map(mapTransactionRow).filter((t) => !t.supplier.startsWith("IN -"));
+  return collapseSplitParts((data ?? []).map(mapTransactionRow).filter((t) => !t.supplier.startsWith("IN -")));
 }
 
 export async function getAccountantTransactions(): Promise<Transaction[]> {
@@ -1733,7 +1744,8 @@ export async function getAccountantTransactions(): Promise<Transaction[]> {
     .neq("status", "Archived")
     .order("data", { ascending: false })
     .limit(100);
-  return (data ?? []).map(mapTransactionRow).filter((t) => !t.supplier.startsWith("IN -"));
+  // The accountant works with invoices: a split invoice is one line with its total.
+  return collapseSplitParts((data ?? []).map(mapTransactionRow).filter((t) => !t.supplier.startsWith("IN -")));
 }
 
 export async function getAllTransactionsAdmin(from: string, to: string): Promise<Transaction[]> {
@@ -1807,7 +1819,7 @@ export async function getTransactionsNeedingInvoice(): Promise<Transaction[]> {
     .or("precisa_fatura.eq.Sim,status.eq.Pending Payment,status.eq.Pending Receipt")
     .order("data", { ascending: false })
     .limit(100);
-  return (data ?? [])
+  return collapseSplitParts((data ?? [])
     .map(mapTransactionRow)
     .filter((t) =>
       t.precisaDeFatura !== "Não" &&
@@ -1815,7 +1827,7 @@ export async function getTransactionsNeedingInvoice(): Promise<Transaction[]> {
         (!t.supplier.startsWith("IN -") &&
           (t.status === "Pending Payment" || t.status === "Pending Receipt") &&
           !t.invoiceId && !t.invoiceImageUrl))
-    );
+    ));
 }
 
 export async function getAiScanFailedTransactions(): Promise<Transaction[]> {
@@ -1825,7 +1837,7 @@ export async function getAiScanFailedTransactions(): Promise<Transaction[]> {
       .eq("precisa_fatura", "AI Scan Falhou")
       .order("data", { ascending: false })
       .limit(100);
-    return (data ?? []).map(mapTransactionRow);
+    return collapseSplitParts((data ?? []).map(mapTransactionRow));
   } catch { return []; }
 }
 
@@ -1837,7 +1849,7 @@ export async function getPeloGuiaTransactionsForMatching(): Promise<Transaction[
       .eq("status", "Paid")
       .order("data", { ascending: false })
       .limit(200);
-    return (data ?? []).map(mapTransactionRow).filter((t) => !t.bankReference);
+    return collapseSplitParts((data ?? []).map(mapTransactionRow).filter((t) => !t.bankReference));
   } catch { return []; }
 }
 
@@ -1866,14 +1878,16 @@ export async function getMatchedTransactionMap(): Promise<Record<string, Transac
     // the company pays the fee, so it resolves to "Empresa" like any other Company row.
     const resolvePaidByName = await buildPaidByNameResolver();
 
-    const map: Record<string, Transaction[]> = {};
+    const linked: Transaction[] = [];
     for (const row of rows) {
       const tx = mapTransactionRow(row);
       if (!tx.bankReference || tx.status === "Unmatched Bank Entry") continue;
-
-      const paidByName = resolvePaidByName(tx, row.sales as SaleRef);
-      if (!map[tx.bankReference]) map[tx.bankReference] = [];
-      map[tx.bankReference].push({ ...tx, paidByName });
+      linked.push({ ...tx, paidByName: resolvePaidByName(tx, row.sales as SaleRef) });
+    }
+    // A split invoice paid by one bank movement is one entry with its total.
+    const map: Record<string, Transaction[]> = {};
+    for (const tx of await collapseSplitParts(linked)) {
+      (map[tx.bankReference] ??= []).push(tx);
     }
     return map;
   } catch (err) {
@@ -1900,7 +1914,7 @@ export async function getFlaggedTransactions(): Promise<Transaction[]> {
       .in("status", ["Flag: Missing Bank Entry", "Flag: Missing Reimbursement"])
       .order("data", { ascending: false })
       .limit(100);
-    return (data ?? []).map(mapTransactionRow);
+    return collapseSplitParts((data ?? []).map(mapTransactionRow));
   } catch { return []; }
 }
 
@@ -1937,11 +1951,12 @@ export async function getLinkableEarnings(): Promise<Transaction[]> {
 }
 
 export async function getLinkableExpenses(): Promise<Transaction[]> {
-  return (await fetchAllLinkable()).expenses;
+  return collapseSplitParts((await fetchAllLinkable()).expenses);
 }
 
 export async function getLinkableTransactions(): Promise<{ expenses: Transaction[]; earnings: Transaction[] }> {
-  return fetchAllLinkable();
+  const all = await fetchAllLinkable();
+  return { ...all, expenses: await collapseSplitParts(all.expenses) };
 }
 
 export async function getTransactionsTreated(): Promise<Transaction[]> {
@@ -1950,7 +1965,7 @@ export async function getTransactionsTreated(): Promise<Transaction[]> {
     .eq("precisa_fatura", "Sim tratado")
     .order("data", { ascending: false })
     .limit(100);
-  return (data ?? []).map(mapTransactionRow);
+  return collapseSplitParts((data ?? []).map(mapTransactionRow));
 }
 
 export async function getAnalyticsTransactions(): Promise<Transaction[]> {
@@ -2004,7 +2019,8 @@ export async function getGuideExpenses(): Promise<Transaction[]> {
     const fornecedorById = Object.fromEntries((fornecedorRows ?? []).map((f) => [f.id, f]));
     const ibanByFornecedorName = Object.fromEntries((fornecedorRows ?? []).map((f) => [f.name.toLowerCase(), f.iban ?? ""]));
 
-    return data.map((row) => {
+    // One row per invoice: a split invoice is paid (and transferred) once, for its total.
+    return collapseSplitParts(data.map((row) => {
       const t = mapTransactionRow(row);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const sale = (row as any).sales;
@@ -2039,7 +2055,7 @@ export async function getGuideExpenses(): Promise<Transaction[]> {
                        : sale.guide_id);
       const member = memberId ? memberById[memberId] : undefined;
       return { ...t, tourName, paidByName: member?.name ?? "", payeeIban: member?.iban ?? "" };
-    });
+    }));
   } catch { return []; }
 }
 
@@ -2106,7 +2122,206 @@ export async function updateTransaction(
   if (data.socioPessoal      !== undefined) updates.socio_pessoal       = data.socioPessoal || null;
   if (data.paidByTeamId      !== undefined) updates.paid_by_team_id     = data.paidByTeamId || null;
   if (data.memberTeamId      !== undefined) updates.team_id             = data.memberTeamId || null;
-  await supabase.from("transactions").update(updates).eq("id", pageId);
+  await updateTransactionRow(pageId, updates);
+}
+
+// ── Split invoices ────────────────────────────────────────────────────────────
+// One invoice split across services is stored as one transaction per service
+// ("part"), all sharing split_group_id. Amounts and the service are per part;
+// every other field describes the invoice itself and is kept the same on all parts.
+
+const PER_PART_COLUMNS = new Set(["valor", "valor_sem_iva", "iva_6", "iva_13", "iva_23", "sale_id"]);
+
+/** The split group of a transaction, or null (also when the column doesn't exist yet). */
+async function splitGroupOf(id: string): Promise<string | null> {
+  const { data, error } = await supabase.from("transactions").select("split_group_id").eq("id", id).maybeSingle();
+  if (error) return null;
+  return (data?.split_group_id as string | null) ?? null;
+}
+
+export async function isSplitPart(id: string): Promise<boolean> {
+  return !!(await splitGroupOf(id));
+}
+
+/** Ids of every part of the invoice this transaction belongs to (just itself when not split). */
+export async function splitPartIds(id: string): Promise<string[]> {
+  const group = await splitGroupOf(id);
+  if (!group) return [id];
+  const { data } = await supabase.from("transactions").select("id").eq("split_group_id", group);
+  const ids = (data ?? []).map((r) => r.id as string);
+  return ids.includes(id) ? ids : [id, ...ids];
+}
+
+/** Updates one transaction; invoice-level fields also go to the other parts of a split invoice.
+ *  Returns the error message, if any (logged, not thrown, as updates always were). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function updateTransactionRow(id: string, updates: Record<string, any>): Promise<string | null> {
+  if (!Object.keys(updates).length) return null;
+  const { error } = await supabase.from("transactions").update(updates).eq("id", id);
+  if (error) { console.error("[updateTransaction]", id, error.message); return error.message; }
+  const shared = Object.fromEntries(Object.entries(updates).filter(([k]) => !PER_PART_COLUMNS.has(k)));
+  if (!Object.keys(shared).length) return null;
+  const group = await splitGroupOf(id);
+  if (!group) return null;
+  const { error: groupError } = await supabase.from("transactions").update(shared).eq("split_group_id", group).neq("id", id);
+  if (groupError) { console.error("[updateTransaction] parts", group, groupError.message); return groupError.message; }
+  return null;
+}
+
+export type SplitPart = { id: string; saleId: string | null; saleRef: string; amount: number };
+export type SplitSummary = {
+  groupId: string;
+  total: number;
+  /** The whole invoice's VAT breakdown (sum of the parts). */
+  vat: { taxFree: number; iva6: number; iva13: number; iva23: number };
+  parts: SplitPart[];
+};
+
+/** Every part of the given split groups, with the service each sits on. */
+export async function getSplitSummaries(groupIds: (string | null | undefined)[]): Promise<Record<string, SplitSummary>> {
+  const ids = [...new Set(groupIds.filter((g): g is string => !!g))];
+  if (!ids.length) return {};
+  const { data, error } = await supabase.from("transactions")
+    .select("id, split_group_id, sale_id, valor, valor_sem_iva, iva_6, iva_13, iva_23, sales!transactions_sale_id_fkey(notion_id, date)")
+    .in("split_group_id", ids);
+  if (error) return {};
+  const out: Record<string, SplitSummary> = {};
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const r of (data ?? []) as any[]) {
+    const g = (out[r.split_group_id] ??= {
+      groupId: r.split_group_id, total: 0, vat: { taxFree: 0, iva6: 0, iva13: 0, iva23: 0 }, parts: [],
+    });
+    const amount = Math.abs(Number(r.valor ?? 0));
+    const add = (a: number, b: unknown) => Math.round((a + Number(b ?? 0)) * 100) / 100;
+    g.total = add(g.total, amount);
+    g.vat = {
+      taxFree: add(g.vat.taxFree, r.valor_sem_iva), iva6: add(g.vat.iva6, r.iva_6),
+      iva13: add(g.vat.iva13, r.iva_13), iva23: add(g.vat.iva23, r.iva_23),
+    };
+    g.parts.push({ id: r.id, saleId: r.sale_id ?? null, saleRef: r.sales?.notion_id ?? "", amount });
+  }
+  return out;
+}
+
+/**
+ * For bank matching and linking, a split invoice is one payment: keeps one part per
+ * split group with the invoice's total amount. Linking that part links every part
+ * (bankReference and status are shared across parts).
+ */
+export async function collapseSplitParts(list: Transaction[]): Promise<Transaction[]> {
+  const groups = await getSplitSummaries(list.map((t) => t.splitGroupId));
+  const seen = new Set<string>();
+  const out: Transaction[] = [];
+  for (const t of list) {
+    const g = t.splitGroupId ? groups[t.splitGroupId] : undefined;
+    if (!g) { out.push(t); continue; }
+    if (seen.has(g.groupId)) continue;
+    seen.add(g.groupId);
+    out.push({ ...t, ...g.vat, totalCost: Math.sign(t.totalCost || -1) * g.total, splitPartCount: g.parts.length });
+  }
+  return out;
+}
+
+export type SplitInput = { saleId: string; amount: number };
+
+/**
+ * Splits an expense (despesa or honorários) across services: the original row keeps
+ * the part for its own service (or the first one) and a copy is created for every
+ * other service. Amounts must add up to the original; VAT is shared proportionally,
+ * with rounding left on the last part. Splitting a part again splits just that part.
+ */
+export async function splitTransaction(id: string, parts: SplitInput[]): Promise<void> {
+  const { data: row, error } = await supabase.from("transactions").select("*").eq("id", id).maybeSingle();
+  if (error || !row) throw new Error("Despesa não encontrada");
+  if (row.type === "Earning" || String(row.notion_id ?? "").startsWith("IN -")) {
+    throw new Error("Só despesas e honorários podem ser divididos");
+  }
+  const cents = (n: number) => Math.round(n * 100);
+  const total = Math.abs(Number(row.valor ?? 0));
+  if (parts.length < 2) throw new Error("Escolhe pelo menos dois serviços");
+  if (new Set(parts.map((p) => p.saleId)).size !== parts.length) throw new Error("Cada serviço só pode aparecer uma vez");
+  if (parts.some((p) => !p.saleId || !(p.amount > 0))) throw new Error("Cada parte precisa de um serviço e de um valor");
+  if (cents(parts.reduce((s, p) => s + p.amount, 0)) !== cents(total)) {
+    throw new Error(`As partes têm de somar €${total.toFixed(2)}`);
+  }
+
+  // Two parts of one invoice can't sit on the same service.
+  if (row.split_group_id) {
+    const { data: siblings } = await supabase.from("transactions")
+      .select("sale_id").eq("split_group_id", row.split_group_id).neq("id", id);
+    const taken = new Set((siblings ?? []).map((r) => r.sale_id));
+    if (parts.some((p) => taken.has(p.saleId))) throw new Error("Um dos serviços já tem outra parte desta fatura");
+  }
+
+  // The original row stays on its own service if it's one of the parts.
+  const ordered = [...parts].sort((a, b) => Number(b.saleId === row.sale_id) - Number(a.saleId === row.sale_id));
+  const sign = Number(row.valor ?? 0) < 0 ? -1 : 1;
+  const shareCols = ["valor_sem_iva", "iva_6", "iva_13", "iva_23"] as const;
+  const remaining: Record<string, number> = Object.fromEntries(shareCols.map((c) => [c, cents(Number(row[c] ?? 0))]));
+  type PartAmounts = { saleId: string; valor: number; valor_sem_iva: number; iva_6: number; iva_13: number; iva_23: number };
+  const amounts: PartAmounts[] = ordered.map((p, i) => {
+    const isLast = i === ordered.length - 1;
+    const shares = {} as Record<(typeof shareCols)[number], number>;
+    for (const c of shareCols) {
+      const full = cents(Number(row[c] ?? 0));
+      const share = isLast ? remaining[c] : Math.round(full * p.amount / total);
+      remaining[c] -= share;
+      shares[c] = share / 100;
+    }
+    return { saleId: p.saleId, valor: sign * Math.abs(p.amount), ...shares };
+  });
+
+  const groupId = row.split_group_id ?? row.id;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { id: _id, created_at: _createdAt, ...invoiceFields } = row;
+  const copies = amounts.slice(1).map((a) => ({
+    ...invoiceFields,
+    sale_id: a.saleId,
+    valor: a.valor, valor_sem_iva: a.valor_sem_iva, iva_6: a.iva_6, iva_13: a.iva_13, iva_23: a.iva_23,
+    split_group_id: groupId,
+  }));
+  const { data: inserted, error: insError } = await supabase.from("transactions").insert(copies).select("id");
+  if (insError) throw new Error(`Não foi possível dividir: ${insError.message}`);
+
+  const first = amounts[0];
+  const { error: updError } = await supabase.from("transactions").update({
+    sale_id: first.saleId,
+    valor: first.valor, valor_sem_iva: first.valor_sem_iva, iva_6: first.iva_6, iva_13: first.iva_13, iva_23: first.iva_23,
+    split_group_id: groupId,
+  }).eq("id", id);
+  if (updError) {
+    // Undo the copies so the invoice isn't counted twice.
+    await supabase.from("transactions").delete().in("id", (inserted ?? []).map((r) => r.id));
+    throw new Error(`Não foi possível dividir: ${updError.message}`);
+  }
+}
+
+/**
+ * Removes one part of a split invoice and gives its amount (and VAT) back to another
+ * part, so the parts still add up to the invoice. With a single part left, it stops
+ * being a split.
+ */
+export async function removeSplitPart(id: string, giveToId?: string): Promise<void> {
+  const group = await splitGroupOf(id);
+  if (!group) throw new Error("Esta despesa não está dividida");
+  const { data: rows } = await supabase.from("transactions")
+    .select("id, valor, valor_sem_iva, iva_6, iva_13, iva_23")
+    .eq("split_group_id", group);
+  const part = (rows ?? []).find((r) => r.id === id);
+  const others = (rows ?? []).filter((r) => r.id !== id);
+  const target = others.find((r) => r.id === giveToId) ?? others[0];
+  if (!part || !target) throw new Error("Parte não encontrada");
+  const add = (a: unknown, b: unknown) => Math.round((Number(a ?? 0) + Number(b ?? 0)) * 100) / 100;
+  const { error } = await supabase.from("transactions").update({
+    valor: add(target.valor, part.valor),
+    valor_sem_iva: add(target.valor_sem_iva, part.valor_sem_iva),
+    iva_6: add(target.iva_6, part.iva_6),
+    iva_13: add(target.iva_13, part.iva_13),
+    iva_23: add(target.iva_23, part.iva_23),
+    ...(others.length === 1 ? { split_group_id: null } : {}),
+  }).eq("id", target.id);
+  if (error) throw new Error(`removeSplitPart: ${error.message}`);
+  await supabase.from("transactions").delete().eq("id", id);
 }
 
 export type PartnerBalance = {
@@ -2156,28 +2371,26 @@ export async function getSocioPersonalExpenses(): Promise<Transaction[]> {
 }
 
 export async function verifyTransaction(pageId: string, verified: boolean): Promise<void> {
-  await supabase.from("transactions").update({ validado_contabilidade: verified }).eq("id", pageId);
+  await updateTransactionRow(pageId, { validado_contabilidade: verified });
 }
 
+/** Deletes a transaction — every part of it when it's a split invoice. */
 export async function archiveTransaction(pageId: string): Promise<void> {
-  await supabase.from("transactions").delete().eq("id", pageId);
+  await supabase.from("transactions").delete().in("id", await splitPartIds(pageId));
 }
 
 export async function markTransferenciaFeita(pageId: string): Promise<void> {
-  await supabase.from("transactions").update({
-    transferencia_feita: true,
-    status: "Paid",
-  }).eq("id", pageId);
+  await updateTransactionRow(pageId, { transferencia_feita: true, status: "Paid" });
 }
 
 export async function setSocioTransferenciaFeita(pageId: string, done: boolean): Promise<void> {
-  await supabase.from("transactions").update({ socio_transferencia_feita: done }).eq("id", pageId);
+  await updateTransactionRow(pageId, { socio_transferencia_feita: done });
 }
 
 export async function setComprovativoUrl(pageId: string, url: string, transferDate?: string): Promise<void> {
   const updates: { comprovativo_url: string; data_transferencia?: string } = { comprovativo_url: url };
   if (transferDate) updates.data_transferencia = transferDate;
-  await supabase.from("transactions").update(updates).eq("id", pageId);
+  await updateTransactionRow(pageId, updates);
 }
 
 // ── Fornecedores ──────────────────────────────────────────────────────────────
@@ -2217,13 +2430,18 @@ export async function getTotalDespesas(): Promise<number> {
 export async function getFornecedorStats(): Promise<Map<string, { count: number; total: number }>> {
   const { data } = await supabase
     .from("transactions")
-    .select("fornecedor_id, valor")
+    .select("fornecedor_id, valor, split_group_id")
     .not("fornecedor_id", "is", null);
   const map = new Map<string, { count: number; total: number }>();
+  // count = invoices: the parts of a split invoice count once.
+  const counted = new Set<string>();
   for (const row of data ?? []) {
     const id = row.fornecedor_id as string;
     const prev = map.get(id) ?? { count: 0, total: 0 };
-    map.set(id, { count: prev.count + 1, total: prev.total + (row.valor ?? 0) });
+    const group = row.split_group_id as string | null | undefined;
+    const isNew = !group || !counted.has(group);
+    if (group) counted.add(group);
+    map.set(id, { count: prev.count + (isNew ? 1 : 0), total: prev.total + (row.valor ?? 0) });
   }
   return map;
 }
@@ -2794,7 +3012,7 @@ export async function findDuplicateInvoices(params: {
 }): Promise<DuplicateInvoiceMatch[]> {
   const { kind, supplier = "", date, totalCost = 0, excludeId } = params;
   const invoiceId = normalizeInvoiceId(params.invoiceId ?? "");
-  const select = "id, notion_id, data, id_fatura, valor, sale_id, sales!transactions_sale_id_fkey(notion_id)";
+  const select = "id, notion_id, data, id_fatura, valor, sale_id, split_group_id, sales!transactions_sale_id_fkey(notion_id)";
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let rows: any[] = [];
@@ -2821,8 +3039,18 @@ export async function findDuplicateInvoices(params: {
     rows = (data ?? []).filter((r) => sameAmount(r.valor ?? 0, totalCost));
   }
 
+  // Other parts of the same split invoice aren't duplicates of it; and a real
+  // duplicate that was split shows once.
+  const excluded = new Set(excludeId ? await splitPartIds(excludeId) : []);
+  const seenGroups = new Set<string>();
   return rows
-    .filter((r) => r.id !== excludeId)
+    .filter((r) => r.id !== excludeId && !excluded.has(r.id))
+    .filter((r) => {
+      if (!r.split_group_id) return true;
+      if (seenGroups.has(r.split_group_id)) return false;
+      seenGroups.add(r.split_group_id);
+      return true;
+    })
     .slice(0, 5)
     .map((r) => ({
       id:        r.id,

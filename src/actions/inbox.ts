@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { runInboxSync, rememberAppUrl } from "@/lib/inboxSyncRunner";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
-import { supabase, createTransaction, findOrCreateFornecedor } from "@/lib/notion";
+import { supabase, createTransaction, findOrCreateFornecedor, isSplitPart, updateTransactionRow } from "@/lib/notion";
 import { getGoogleToken, GMAIL_SCOPE } from "@/lib/google-token";
 import { sendReply, markThreadRead, trashThread } from "@/lib/gmail";
 import { learnFromDecision, GUIDE_SECTIONS, detectGuideConflicts, resolveGuideConflict } from "@/lib/companyGuide";
@@ -291,13 +291,16 @@ async function execAddExpense(p: AddExpensePayload, createdBy: string | null) {
     // The expense already exists (from the bank or card): just add the invoice.
     const { data: tx } = await supabase.from("transactions").select("id, fatura_url, id_fatura").eq("id", p.attach_to_transaction_id).maybeSingle();
     if (!tx) throw new Error("A despesa existente já não foi encontrada");
-    const { error } = await supabase.from("transactions").update({
+    // On a split invoice the file and number go to every part; the VAT read from
+    // the invoice is the whole invoice's, so a part keeps its own share.
+    const keepAmounts = await isSplitPart(tx.id);
+    const error = await updateTransactionRow(tx.id, {
       fatura_url: p.file_url,
       ...(tx.id_fatura ? {} : { id_fatura: p.invoice_id || null }),
-      ...(p.tax_free ? { valor_sem_iva: p.tax_free, iva_6: p.iva6, iva_13: p.iva13, iva_23: p.iva23 } : {}),
+      ...(p.tax_free && !keepAmounts ? { valor_sem_iva: p.tax_free, iva_6: p.iva6, iva_13: p.iva13, iva_23: p.iva23 } : {}),
       ...(p.socio_pessoal ? { socio_pessoal: p.socio_pessoal } : {}),
-    }).eq("id", tx.id);
-    if (error) throw new Error(error.message);
+    });
+    if (error) throw new Error(error);
     revalidatePath("/admin/transacoes");
     return { transaction_id: tx.id, attached: true };
   }

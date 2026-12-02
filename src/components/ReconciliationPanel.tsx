@@ -200,7 +200,7 @@ function FlaggedCard({
           <p className="text-sm font-semibold text-gray-900 truncate">{t.supplier}</p>
           <p className="text-xs text-gray-400 mt-0.5">
             {t.date ?? "—"}
-            {t.tourName ? ` · ${t.tourName}` : ""}
+            {t.splitPartCount ? ` · fatura dividida por ${t.splitPartCount} serviços` : t.tourName ? ` · ${t.tourName}` : ""}
           </p>
           {t.invoiceId && (
             <p className="text-xs text-gray-400">Fatura: {t.invoiceId}</p>

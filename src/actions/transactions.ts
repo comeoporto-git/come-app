@@ -16,6 +16,7 @@ import {
   getFornecedores,
   findTeamMemberIdByName,
   findDuplicateInvoices,
+  isSplitPart,
   supabase,
 } from "@/lib/notion";
 import type { Transaction, Fornecedor, TeamSlotRole, DuplicateInvoiceMatch } from "@/lib/notion";
@@ -149,8 +150,13 @@ export async function markInvoiceCollectedAction(
     throw new Error("Forbidden");
   }
   const { fornecedorId, supplier, ...rest } = data;
+  // A split invoice shows here as one line with its total: each part keeps its own share.
+  const keepAmounts = await isSplitPart(transactionId);
+  const { invoiceId, invoiceImageUrl, ...amounts } = rest;
   await updateTransaction(transactionId, {
-    ...rest,
+    invoiceId,
+    ...(invoiceImageUrl ? { invoiceImageUrl } : {}),
+    ...(keepAmounts ? {} : amounts),
     ...(fornecedorId !== undefined ? { fornecedorId } : {}),
     ...(supplier ? { supplier } : {}),
     precisaDeFatura: "Sim tratado",
@@ -298,13 +304,11 @@ export async function finishPendingExpenseAction(
         : originalStatus === "Pending Payment"
         ? "Pending Payment"
         : "Paid";
+    // A split part keeps its own share: the scanned totals are the whole invoice's.
+    const keepAmounts = await isSplitPart(transactionId);
     await updateTransaction(transactionId, {
       invoiceId,
-      taxFree,
-      iva6,
-      iva13,
-      iva23,
-      totalCost,
+      ...(keepAmounts ? {} : { taxFree, iva6, iva13, iva23, totalCost }),
       status: newStatus,
       ...(invoiceImageUrl ? { invoiceImageUrl } : {}),
     });
@@ -346,6 +350,9 @@ export async function editExpenseAction(
     paidByTeamId?: string | null;
     invoiceImageUrl?: string;
     originalStatus?: string;
+    /** Edited from a list showing a split invoice as one line (amounts = invoice total):
+     *  each part keeps its own amounts. */
+    keepAmounts?: boolean;
   }
 ): Promise<void> {
   const session = await requireAuth();
@@ -374,16 +381,19 @@ export async function editExpenseAction(
     data.originalStatus === "Pending Receipt" && data.invoiceId
       ? (isMemberFeeMethod(data.paymentMethod) ? "Pending Payment" : "Paid")
       : undefined;
+  const keepAmounts = !!data.keepAmounts && await isSplitPart(transactionId);
   await updateTransaction(transactionId, {
     supplier: data.supplier,
     fornecedorId: await resolveFornecedorId(data.supplier, data.paymentMethod, data.fornecedorId),
     date: data.date,
     invoiceId: data.invoiceId,
-    taxFree: data.taxFree,
-    iva6: data.iva6,
-    iva13: data.iva13,
-    iva23: data.iva23,
-    totalCost: data.totalCost,
+    ...(keepAmounts ? {} : {
+      taxFree: data.taxFree,
+      iva6: data.iva6,
+      iva13: data.iva13,
+      iva23: data.iva23,
+      totalCost: data.totalCost,
+    }),
     whoPaid: data.whoPaid,
     paymentMethod: data.paymentMethod,
     socioPessoal: data.socioPessoal,
@@ -532,9 +542,14 @@ export async function deleteExpenseAction(
   ) {
     throw new Error("Forbidden");
   }
+  // Deleting a split invoice removes it from every service it's on: managers only.
+  if (session.user.role !== "Admin" && session.user.role !== "Super Guide" && await isSplitPart(transactionId)) {
+    throw new Error("Esta fatura está dividida por vários serviços — pede a um Admin para a eliminar.");
+  }
   await archiveTransaction(transactionId);
   revalidatePath(`/guide/tours/${tourId}`);
   revalidatePath("/accountant");
+  revalidatePath("/admin/transacoes");
 }
 
 // ── Earning actions ───────────────────────────────────────────────────────────
@@ -704,14 +719,17 @@ export async function retryAiScanAction(
   try {
     const fornecedores = await getFornecedores();
     const result = await analyzeInvoice(base64, mediaType, fornecedores.map((f: Fornecedor) => f.name));
+    const keepAmounts = await isSplitPart(transactionId);
     await updateTransaction(transactionId, {
       supplier: result.supplier || undefined,
       invoiceId: result.invoiceId || "",
-      taxFree: result.taxFree,
-      iva6: result.iva6,
-      iva13: result.iva13,
-      iva23: result.iva23,
-      totalCost: result.totalCost,
+      ...(keepAmounts ? {} : {
+        taxFree: result.taxFree,
+        iva6: result.iva6,
+        iva13: result.iva13,
+        iva23: result.iva23,
+        totalCost: result.totalCost,
+      }),
       precisaDeFatura: "Sim",
     });
     revalidatePath("/admin/invoices");
