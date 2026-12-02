@@ -6,6 +6,7 @@ import Link from "next/link";
 import { entityDef, urlFor } from "@/lib/comeAi/entities";
 import { acceptSuggestionAction, rejectSuggestionAction } from "@/actions/inbox";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
+import { PARTNER_PAYMENT_METHODS } from "@/lib/constants";
 import type { InboxSuggestion } from "./InboxClient";
 
 type AnyPayload = Record<string, unknown>;
@@ -237,7 +238,7 @@ function ExpenseView({ p, editing, set, saleOptions }: { p: AnyPayload; editing:
                 </select>
               ) : f.k === "payment_method" ? (
                 <select className={input} value={String(p.payment_method ?? "")} onChange={(e) => set("payment_method", e.target.value)}>
-                  {["Transferência Bancária COME", "Cartão COME", "Pago pelo Bernardo Providência", "Pago pelo Manuel Antunes"].map((s) => <option key={s}>{s}</option>)}
+                  {["Transferência Bancária COME", "Cartão COME", ...PARTNER_PAYMENT_METHODS.map((m) => m.method)].map((s) => <option key={s}>{s}</option>)}
                 </select>
               ) : (
                 <input
