@@ -58,7 +58,9 @@ export type HonorariosStatus =
   /** Invoice received, COME hasn't paid it yet. */
   | "invoiced"
   /** Paid. */
-  | "paid";
+  | "paid"
+  /** Agreed at €0 on the service ("A pagar €0"): nothing to invoice. */
+  | "none";
 
 export type PayTx = {
   id: string;
@@ -87,7 +89,8 @@ export type HonorariosLine = {
   /** True when `expected` was agreed on the service itself, not taken from the default rates. */
   agreed: boolean;
   status: HonorariosStatus;
-  /** Before HONORARIOS_TRACKING_START — not counted as missing. */
+  /** Before HONORARIOS_TRACKING_START with nothing logged — not counted as missing.
+   *  A honorário logged and still waiting for its invoice always counts. */
   untracked: boolean;
   /** Honorários already logged for this member on this service. */
   invoices: PayTx[];
@@ -262,17 +265,18 @@ async function buildLines(sales: SaleRow[], onlyMemberId?: string): Promise<Hono
     const date = sale.date ? String(sale.date).slice(0, 10) : null;
     const guests = Number(sale.number_of_guests ?? 0);
     const salePayments = payments.get(sale.service_id) ?? [];
-    const byMember = new Map<string, { roles: TeamSlotRole[]; expected: number | null; agreed: boolean }>();
+    const byMember = new Map<string, { roles: TeamSlotRole[]; expected: number | null; agreed: boolean; allZero: boolean }>();
     for (const a of assignments(sale)) {
       if (onlyMemberId && a.teamId !== onlyMemberId) continue;
       if (noHonorarios(team.get(a.teamId))) continue;
       const agreed = agreedRates.get(`${sale.id}|${a.teamId}|${a.role}`);
       const rate = agreed ?? rateFor(salePayments, date, guests, a.role, a.idx);
-      const entry = byMember.get(a.teamId) ?? { roles: [], expected: null, agreed: false };
+      const entry = byMember.get(a.teamId) ?? { roles: [], expected: null, agreed: false, allZero: true };
       if (entry.roles.includes(a.role)) continue;
       entry.roles.push(a.role);
       if (rate != null) entry.expected = (entry.expected ?? 0) + rate;
       if (agreed != null) entry.agreed = true;
+      if (agreed !== 0) entry.allZero = false;
       byMember.set(a.teamId, entry);
     }
     // Honorários logged for someone no longer on the team still count (e.g. paid
@@ -282,15 +286,16 @@ async function buildLines(sales: SaleRow[], onlyMemberId?: string): Promise<Hono
       if (saleId !== sale.id || byMember.has(teamId)) continue;
       if (onlyMemberId && teamId !== onlyMemberId) continue;
       if (noHonorarios(team.get(teamId))) continue;
-      byMember.set(teamId, { roles: [], expected: null, agreed: false });
+      byMember.set(teamId, { roles: [], expected: null, agreed: false, allZero: false });
     }
 
-    for (const [teamId, { roles, expected, agreed }] of byMember) {
+    for (const [teamId, { roles, expected, agreed, allZero }] of byMember) {
       const invoices = txsBySaleMember.get(`${sale.id}|${teamId}`) ?? [];
       const unpaid = invoices.filter((t) => !t.paid);
       const hasPlaceholder = unpaid.some((t) => !t.hasInvoice);
       const status: HonorariosStatus =
-        invoices.length > 0 && unpaid.length === 0 ? "paid"
+        invoices.length === 0 && allZero ? "none"
+        : invoices.length > 0 && unpaid.length === 0 ? "paid"
         : hasPlaceholder ? (date && date >= today ? "upcoming" : "missing")
         : unpaid.length > 0 ? "invoiced"
         : date && date >= today ? "upcoming"
@@ -307,7 +312,7 @@ async function buildLines(sales: SaleRow[], onlyMemberId?: string): Promise<Hono
         expected,
         agreed,
         status,
-        untracked: !!date && date < HONORARIOS_TRACKING_START && status === "missing",
+        untracked: !!date && date < HONORARIOS_TRACKING_START && status === "missing" && !hasPlaceholder,
         invoices,
         hasPlaceholder,
         invoicedAmount: invoices.reduce((s, t) => s + t.amount, 0),
@@ -345,8 +350,25 @@ export async function getMissingHonorarios(): Promise<HonorariosLine[]> {
       rows.push(...(data ?? []));
       if (!data || data.length < PAGE) break;
     }
+    // Older services still count when a honorário was logged for them and its
+    // invoice hasn't arrived.
+    const { data: open } = await supabase.from("transactions")
+      .select("sale_id, metodo_pagamento, id_fatura, fatura_url, sales!transactions_sale_id_fkey(date)")
+      .eq("transferencia_feita", false)
+      .not("sale_id", "is", null)
+      .or("status.is.null,status.neq.Archived");
+    const known = new Set(rows.map((r) => r.id as string));
+    const olderIds = [...new Set((open ?? [])
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .filter((t: any) => isMemberFeeMethod(t.metodo_pagamento) && !t.id_fatura && !t.fatura_url
+        && t.sales?.date && String(t.sales.date) < HONORARIOS_TRACKING_START)
+      .map((t) => t.sale_id as string))].filter((id) => !known.has(id));
+    if (olderIds.length) {
+      const { data } = await supabase.from("sales").select(SALE_COLUMNS).in("id", olderIds);
+      rows.push(...(data ?? []));
+    }
     const lines = await buildLines(rows);
-    return lines.filter((l) => l.status === "missing");
+    return lines.filter((l) => l.status === "missing" && !l.untracked);
   } catch (err) {
     console.error("[getMissingHonorarios] failed:", err);
     return [];

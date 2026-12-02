@@ -6,6 +6,7 @@ export const HONORARIOS_STATUS: Record<HonorariosStatus, { label: string; classN
   missing:  { label: "Fatura em falta",      className: "bg-red-100 text-red-700" },
   invoiced: { label: "Fatura recebida · por pagar", className: "bg-amber-100 text-amber-700" },
   paid:     { label: "Pago",                 className: "bg-emerald-100 text-emerald-700" },
+  none:     { label: "Sem honorários",       className: "bg-gray-100 text-gray-500" },
 };
 
 export function euro(n: number | null | undefined): string {
