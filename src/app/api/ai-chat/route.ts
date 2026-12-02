@@ -6,7 +6,7 @@ import { guidePrompt } from "@/lib/companyGuide";
 import { CHAT_TOOLS, runChatTool, type ChatContext } from "@/lib/chatTools";
 import { entitiesForPrompt } from "@/lib/comeAi/records";
 import { getSocialSnapshot } from "@/lib/social-snapshot";
-import { AGENT_MODEL } from "@/lib/claude";
+import { chatModelFor } from "@/lib/claude";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -354,10 +354,6 @@ When asked about availability for a date + service:
 ## Guia da empresa (escrito pela equipa e aprendido com as decisões na Caixa de Entrada — segue-o)
 ${guide}
 
-## Onde o utilizador está
-${page.text}
-When they say "this", "este email", "esta venda", "aqui" they mean what is open above.
-
 ## Tools and actions — you can do anything the app can do, always with confirmation
 - Read: find_records / get_record for any area of the app — see "Editable areas" below (sales and their team/registrations, services with price tiers, costs, team payments, steps, task templates and restaurants with hours, transport options, tasks, clients, team, suppliers and their price catalogue, expenses/earnings incl. invoices, transfers, partner expenses and accounting checks, event quotes and their lines, company guide, business rules, CRM accounts/contacts/activities/weekly actions, social posts/photos/planner, uniforms stock; bank movements and sale profitability are read-only). User accounts and role permissions are not changed by AI — point to Utilizadores / Permissões. check_availability for availability (reads Google Calendar too: events starting with "OUT" = Bernardo away). quote_price for every price — never compute prices yourself.
 - Change anything: propose_change (create / update / delete). The person sees a card with the before → after of each field and a Confirmar button; nothing is written until they press it. After proposing, say in one sentence what the card changes. Propose one card per record; several cards are fine.
@@ -376,7 +372,16 @@ ${entitiesForPrompt()}
 - Respond in the same language the user writes in (Portuguese if they write Portuguese, English if English).
 
 Current business data (today: ${snapshot.today}, data covers: ${snapshot.lastYear.year} full year + ${snapshot.thisYear.year} full year + upcoming window until ${snapshot.upcomingWindowEnd}):
-${JSON.stringify(snapshot, null, 2)}`;
+${JSON.stringify(snapshot)}`;
+
+  // Where the person is changes with every page: kept after the cached part.
+  const pagePrompt = `## Onde o utilizador está
+${page.text}
+When they say "this", "este email", "esta venda", "aqui" they mean what is open above.`;
+
+  // The cheapest model that does the job: Opus only for writing/reworking emails.
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const model = chatModelFor(typeof lastUser?.content === "string" ? lastUser.content : "", !!page.ctx.threadRowId);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -387,10 +392,17 @@ ${JSON.stringify(snapshot, null, 2)}`;
         // pending suggestions that a person approves in the Caixa de Entrada.
         for (let turn = 0; turn < 8; turn++) {
           const response = anthropic.messages.stream({
-            model: AGENT_MODEL,
+            model,
             max_tokens: 16000,
             output_config: { effort: "medium" },
-            system: systemPrompt,
+            // Instructions, guide and business data are the same for every step
+            // of the tool loop and for the next questions: cached. The
+            // conversation so far is cached too (top-level marker).
+            system: [
+              { type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } },
+              { type: "text", text: pagePrompt },
+            ],
+            cache_control: { type: "ephemeral" },
             tools: CHAT_TOOLS,
             messages: convo,
           });

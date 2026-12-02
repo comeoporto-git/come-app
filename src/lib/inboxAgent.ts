@@ -1,6 +1,6 @@
 import { put } from "@vercel/blob";
 import { supabase, getFornecedores, createSaleTask, updateTaskStatus } from "@/lib/notion";
-import { structured, obj, arr, str, int, bool, nullable } from "@/lib/claude";
+import { structured, obj, arr, str, int, bool, nullable, TASK_MODEL } from "@/lib/claude";
 import { guidePrompt } from "@/lib/companyGuide";
 import { getAvailability, type DayAvailability } from "@/lib/availability";
 import { priceLines, priceTableHtml, priceLinesText, type PricedLine } from "@/lib/priceTable";
@@ -418,10 +418,13 @@ async function candidateSales(apiThreadId: string, senderEmails: string[], refs:
 function threadForPrompt(thread: GmailThread, myEmail: string): string {
   const msgs = thread.messages.slice(-8);
   return msgs
-    .map((m) => {
+    .map((m, i) => {
+      // The last 3 messages in full; older ones shortened — keeps long
+      // threads cheap (email bodies usually quote the earlier messages anyway).
+      const limit = i >= msgs.length - 3 ? 5000 : 1200;
       const who = m.fromEmail === myEmail || m.labelIds.includes("SENT") ? "COME (nós)" : m.from;
       const atts = m.attachments.length ? `\nAnexos: ${m.attachments.map((a) => `${a.filename} (${a.mimeType})`).join(", ")}` : "";
-      return `--- Mensagem ${m.id} | De: ${who} | Para: ${m.to}${m.cc ? ` | Cc: ${m.cc}` : ""} | Data: ${m.date}\nAssunto: ${m.subject}\n\n${m.body.slice(0, 5000)}${atts}`;
+      return `--- Mensagem ${m.id} | De: ${who} | Para: ${m.to}${m.cc ? ` | Cc: ${m.cc}` : ""} | Data: ${m.date}\nAssunto: ${m.subject}\n\n${m.body.slice(0, limit)}${m.body.length > limit ? " […]" : ""}${atts}`;
     })
     .join("\n\n");
 }
@@ -576,9 +579,10 @@ async function extract(opts: {
   const linkedIds = new Set(cands.linked.map((s) => s.id));
   const clientSales = cands.clientSales.filter((s) => !linkedIds.has(s.id));
   const ex = await structured<Extraction>({
+    model: TASK_MODEL.inboxExtract,
     effort: "medium",
-    system: `És o assistente de gestão da caixa de entrada da COME Porto (food tours, cooking classes, chef em casa e eventos no Porto/Douro).
-Hoje é ${today()}. O nosso email é ${opts.myEmail}.
+    // Same for every email (rules + guide): cached. Today's date goes after it.
+    cachedSystem: `És o assistente de gestão da caixa de entrada da COME Porto (food tours, cooking classes, chef em casa e eventos no Porto/Douro).
 Lê a conversa de email e extrai a informação estruturada. Não inventes: deixa a null o que não está escrito.
 
 Regras:
@@ -598,6 +602,7 @@ Regras:
 - summary: 1-2 frases em português.
 
 ${opts.guide}`,
+    system: `Hoje é ${today()}. O nosso email é ${opts.myEmail}.`,
     content: `## Serviços (id | nome | tipo | tem tabela de preços)
 ${opts.services.map((s) => `${s.id} | ${s.name} | ${s.type ?? ""} | ${s.has_price_table ? "sim" : "não"}`).join("\n")}
 
@@ -655,7 +660,10 @@ export async function draftReply(opts: {
     `${d.date} (${d.weekday}): ${d.available ? "DISPONÍVEL" : "NÃO DISPONÍVEL"}${d.reasons.length ? ` — ${d.reasons.join("; ")}` : ""} | ${d.totalBookings} serviço(s) marcados | guias livres: ${d.freeGuides.join(", ") || "nenhum"}`,
   ).join("\n");
   return structured<Draft>({
+    model: TASK_MODEL.replyDraft,
     effort: "medium",
+    // The guide is the same for every reply: cached, sent first.
+    cachedSystem: `## Guia da empresa\n${opts.guide}`,
     system: `Escreves rascunhos de resposta de email em nome da COME Porto. O rascunho será revisto e aprovado por um administrador antes de ser enviado.
 Hoje é ${today()}.
 
@@ -677,7 +685,7 @@ Regras:
 - internal_note: nota curta em português para o administrador (o que verificar antes de enviar). Pode ser "".
 - warnings: lista de alertas para o administrador (em português), por exemplo: data/nº de pessoas/serviço do rascunho diferente do pedido; variante com/sem chef ambígua ou contrária à regra da agência; pedido à tarde; pergunta do cliente que ficou sem resposta; texto refere um anexo. Lista vazia se não houver.
 
-${opts.guide}`,
+Segue o guia da empresa (acima).`,
     content: `## Objetivo
 ${opts.purpose ?? "Responder à última mensagem do cliente."}
 
@@ -1341,7 +1349,7 @@ export async function syncInbox(opts: { userId: string; maxAnalyses?: number; th
   for (const id of ids) {
     result.checked++;
     try {
-      const { data: row } = await supabase.from("inbox_threads").select("id, analyzed_message_id, last_message_id, status, error_message_id, error_attempts, situation").eq("gmail_thread_id", id).maybeSingle();
+      const { data: row } = await supabase.from("inbox_threads").select("id, analyzed_message_id, last_message_id, status, error_message_id, error_attempts, situation, category").eq("gmail_thread_id", id).maybeSingle();
       let lastMessageId: string | null = null;
       if (!opts.threadIds) {
         const meta = await getThreadMeta(tok.token, id);
@@ -1349,7 +1357,11 @@ export async function syncInbox(opts: { userId: string; maxAnalyses?: number; th
         // From the history: only inbox conversations, not promotions/social.
         if (!fullScan && (!meta.labelIds.includes("INBOX") || meta.labelIds.some((l) => l === "CATEGORY_PROMOTIONS" || l === "CATEGORY_SOCIAL"))) continue;
         if (row) {
-          if ((row.analyzed_message_id === meta.lastMessageId && row.situation) || (row.last_message_id === meta.lastMessageId && row.status === "done")) continue;
+          // Nothing new since the last analysis: no AI. (Label changes — starring,
+          // reading, archiving — also show up in Gmail's history.) Notifications
+          // have no "ponto de situação", so they count as analysed on their own.
+          const analysed = row.analyzed_message_id === meta.lastMessageId && (row.situation || row.category === "notification");
+          if (analysed || (row.last_message_id === meta.lastMessageId && row.status === "done")) continue;
           // Same message failed 3 times: wait for a new message or a manual "Reanalisar".
           if (row.error_message_id === meta.lastMessageId && (row.error_attempts ?? 0) >= 3) continue;
         }

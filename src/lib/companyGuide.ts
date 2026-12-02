@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/notion";
-import { structured, obj, arr, str, nullable } from "@/lib/claude";
+import { structured, obj, arr, str, nullable, TASK_MODEL } from "@/lib/claude";
 
 /**
  * The company guide ("Guia da empresa") — the ONE place for every instruction
@@ -81,6 +81,7 @@ export async function learnFromDecision(opts: {
   const guideText = entries.map((e) => `[${e.id}] (${e.section}) ${e.title}: ${e.content}`).join("\n") || "(vazio)";
 
   const result = await structured<{ lessons: Lesson[] }>({
+    model: TASK_MODEL.guideLessons,
     effort: "medium",
     system: `És o editor do "Guia da empresa" da COME Porto (food tours e eventos no Porto).
 Um administrador acabou de ${opts.decision === "rejected" ? "REJEITAR" : opts.decision === "modified" ? "ALTERAR antes de aceitar" : "ACEITAR"} uma sugestão do assistente AI.
@@ -155,6 +156,7 @@ export async function detectGuideConflicts(): Promise<number> {
   const known = new Set((open ?? []).map((c) => [...((c.entry_ids as string[]) ?? [])].sort().join(",")));
 
   const res = await structured<{ conflicts: FoundConflict[] }>({
+    model: TASK_MODEL.guideConflicts,
     effort: "medium",
     system: `És o editor do "Guia da empresa" da COME Porto — o único sítio com as instruções que a AI segue.
 Encontra regras que se CONTRADIZEM (dizem coisas incompatíveis sobre o mesmo assunto: valores, horários, preços, mínimos, tom, emojis, línguas, procedimentos). Não contam: regras complementares, uma mais detalhada que a outra sem contradição, ou exceções explícitas.
