@@ -17,7 +17,7 @@ function checkGuideLater() {
 }
 import { applyRecordChange, type RecordChangePayload } from "@/lib/comeAi/records";
 import {
-  syncInbox, toAddonThreadId, linkThreadToSale, SALE_FIELDS,
+  syncInbox, closeExpenseTasks, toAddonThreadId, linkThreadToSale, SALE_FIELDS,
   type SyncResult, type ReplyPayload, type CreateSalePayload, type UpdateSalePayload,
   type AddExpensePayload, type GuideEntryPayload, type SuggestionKind, type SaleField,
 } from "@/lib/inboxAgent";
@@ -383,7 +383,19 @@ export async function acceptSuggestionAction(
       }
       case "create_sale": result = await execCreateSale(payload, s.thread_id); break;
       case "update_sale": result = await execUpdateSale(payload); break;
-      case "add_expense": result = await execAddExpense(payload, session.user.notionId || null); break;
+      case "add_expense": {
+        result = await execAddExpense(payload, session.user.notionId || null);
+        if (s.thread_id) {
+          // The expense is registered: the "register the invoice" task is done (and "pay" too if it's paid).
+          try {
+            await closeExpenseTasks(s.thread_id, (payload as AddExpensePayload).status === "Paid");
+          } catch (e) {
+            console.error("[inbox] closing expense tasks failed:", e);
+          }
+          revalidatePath("/admin/tarefas");
+        }
+        break;
+      }
       case "guide_entry": result = await execGuideEntry(payload, s.id); break;
       case "record_change": {
         result = await applyRecordChange(payload as RecordChangePayload);
