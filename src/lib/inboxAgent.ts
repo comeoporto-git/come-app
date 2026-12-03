@@ -804,6 +804,17 @@ function sameValue(a: unknown, b: unknown): boolean {
   return n(a) === n(b);
 }
 
+/** Invoice file type from the MIME type, or from the extension when the MIME type is generic. "" if not an invoice file. */
+function invoiceMime(mimeType: string, filename: string): string {
+  const m = mimeType.toLowerCase();
+  if (/pdf|jpe?g|png|webp/.test(m)) return m;
+  const ext = filename.toLowerCase().split(".").pop() ?? "";
+  return ext === "pdf" ? "application/pdf"
+    : ext === "jpg" || ext === "jpeg" ? "image/jpeg"
+    : ext === "png" ? "image/png"
+    : ext === "webp" ? "image/webp" : "";
+}
+
 async function invoiceSuggestions(opts: {
   token: string;
   thread: GmailThread;
@@ -815,7 +826,10 @@ async function invoiceSuggestions(opts: {
   const atts = opts.thread.messages
     .flatMap((m) => m.attachments)
     .filter((a) => wanted.has(a.filename.trim().toLowerCase()))
-    .filter((a) => /pdf|jpe?g|png|webp/.test(a.mimeType) && a.size < 10_000_000)
+    // Some senders (e.g. accountants' billing software) send PDFs as
+    // application/octet-stream: fall back to the file extension.
+    .map((a) => ({ ...a, mimeType: invoiceMime(a.mimeType, a.filename) }))
+    .filter((a) => a.mimeType && a.size < 10_000_000)
     .slice(0, 3);
   if (!atts.length) return 0;
 
