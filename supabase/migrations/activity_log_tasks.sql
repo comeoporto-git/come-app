@@ -1,8 +1,8 @@
 -- Tarefas concluídas automaticamente: cada alteração nas tabelas onde o
 -- trabalho acontece (despesas, vendas, equipa, clientes, CRM, orçamentos,
 -- posts…) fica registada em activity_log, venha de onde vier (ecrãs da app,
--- COME AI, sincronização do banco, Caixa de Entrada). A cada 2 minutos a app
--- (/api/cron/inbox-sync) lê o que mudou e marca como feitas as tarefas abertas
+-- COME AI, sincronização do banco, Caixa de Entrada). A app (/api/cron/inbox-sync,
+-- a cada 2 minutos) junta as alterações durante 10 minutos, lê o que mudou e marca como feitas as tarefas abertas
 -- que essas alterações concluíram.
 
 CREATE TABLE IF NOT EXISTS activity_log (

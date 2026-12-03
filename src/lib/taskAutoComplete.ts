@@ -4,7 +4,7 @@
  * Every change to the tables where work happens (expenses, sales, team,
  * clients, CRM, quotes, posts…) is recorded in activity_log by a database
  * trigger, whoever made it: a screen of the app, the COME AI, the bank sync or
- * the inbox. Every few minutes this reads what changed and asks the AI which
+ * the inbox. About every 10 minutes this reads what changed and asks the AI which
  * open tasks those changes did; those are marked Done with a note saying why.
  */
 
@@ -15,6 +15,8 @@ type LogRow = { id: number; at: string; tbl: string; row_id: string | null; op: 
 type OpenTask = { id: string; name: string | null; task_description: string | null; sale_id: string | null; role: string | null; created_at: string };
 
 const MAX_ROWS = 150;
+/** Changes are checked in batches: once the oldest unchecked one is this old. */
+const BATCH_AFTER_MS = 10 * 60_000;
 
 /** What each table holds, so the model reads the changes right. */
 const TABLE_NAMES: Record<string, string> = {
@@ -94,10 +96,43 @@ ${open.map((t) => `${t.id} | ${t.role ?? ""} | ${t.name ?? ""} | ${(t.task_descr
 }
 
 /**
+ * Open tasks these changes could have completed: the general ones (not tied to
+ * a sale) and those tied to a sale, expense, post or pipeline entry that changed.
+ */
+async function relevantOpenTasks(todo: LogRow[]): Promise<OpenTask[]> {
+  const ids = (tbls: string[]) => [...new Set(todo.filter((r) => tbls.includes(r.tbl) && r.row_id).map((r) => r.row_id as string))];
+  const saleIds = [...new Set(todo.map((r) => r.sale_id).filter((x): x is string => !!x))];
+  const txIds = ids(["transactions"]);
+  const postIds = ids(["social_posts"]);
+  const pipelineIds = [...new Set([
+    ...ids(["sales_pipeline"]),
+    ...todo.filter((r) => r.tbl === "sales_activities").map((r) => r.changes.sales_pipeline_id).filter((x): x is string => typeof x === "string"),
+  ])];
+  const cols = "id, name, task_description, sale_id, role, created_at";
+  const queries = [
+    supabase.from("tasks").select(cols).neq("status", "Done").is("sale_id", null).limit(150),
+    saleIds.length ? supabase.from("tasks").select(cols).neq("status", "Done").in("sale_id", saleIds).limit(150) : null,
+    txIds.length ? supabase.from("tasks").select(cols).neq("status", "Done").in("transaction_id", txIds).limit(50) : null,
+    postIds.length ? supabase.from("tasks").select(cols).neq("status", "Done").in("social_media_id", postIds).limit(50) : null,
+    pipelineIds.length ? supabase.from("tasks").select(cols).neq("status", "Done").in("sales_pipeline_id", pipelineIds).limit(50) : null,
+  ].filter((q) => q !== null);
+  const results = await Promise.all(queries);
+  const byId = new Map<string, OpenTask>();
+  for (const r of results) for (const t of (r.data ?? []) as OpenTask[]) byId.set(t.id, t);
+  return [...byId.values()];
+}
+
+/**
  * Reads the activity not yet checked and closes the tasks it completed.
- * Cheap when nothing changed (one query, no AI call).
+ * Cheap when nothing changed (one query, no AI call). Changes are batched:
+ * the check runs once the oldest unchecked change is 10 minutes old.
  */
 export async function completeTasksFromActivity(): Promise<{ checked: number; closed: string[] }> {
+  // Wait until changes have piled up for a while: one AI call for many changes.
+  const { data: oldest } = await supabase
+    .from("activity_log").select("at").is("checked_at", null).order("id", { ascending: true }).limit(1).maybeSingle();
+  if (!oldest || Date.now() - new Date(oldest.at as string).getTime() < BATCH_AFTER_MS) return { checked: 0, closed: [] };
+
   const { data: logData } = await supabase
     .from("activity_log")
     .select("id, at, tbl, row_id, op, sale_id, changes")
@@ -119,13 +154,7 @@ export async function completeTasksFromActivity(): Promise<{ checked: number; cl
   const todo = rows.filter((r) => mine.has(r.id));
   if (!todo.length) return { checked: 0, closed: [] };
 
-  const { data: taskData } = await supabase
-    .from("tasks")
-    .select("id, name, task_description, sale_id, role, created_at")
-    .neq("status", "Done")
-    .order("created_at", { ascending: false })
-    .limit(200);
-  const open = (taskData ?? []) as OpenTask[];
+  const open = await relevantOpenTasks(todo);
   if (!open.length) return { checked: todo.length, closed: [] };
 
   const saleIds = [...new Set([...todo.map((r) => r.sale_id), ...open.map((t) => t.sale_id)].filter((x): x is string => !!x))];
