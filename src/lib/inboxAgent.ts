@@ -951,24 +951,86 @@ async function threadTasks(threadRowId: string): Promise<{ key: string; task_id:
   });
 }
 
-/**
- * An expense suggestion was accepted: close this conversation's tasks to
- * register the invoice and, when the expense is already paid, to pay it.
- */
-export async function closeExpenseTasks(threadRowId: string, paid: boolean): Promise<number> {
-  const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  let n = 0;
-  for (const t of await threadTasks(threadRowId)) {
-    if (t.status === "Done") continue;
-    const text = norm(`${t.key} ${t.name}`);
-    const isPay = /\bpag(ar|amento)/.test(text);
-    const isRegister = !isPay && /regist|lanc|anex|despesa/.test(text);
-    if (isRegister || (isPay && paid)) {
-      await updateTaskStatus(t.sale_id, t.task_id, "Done", "Admin");
-      n++;
+/** Open team tasks of a conversation and of its sale (other conversations' tasks for the same booking included). */
+async function openTasksFor(threadRowId: string | null, saleId: string | null) {
+  const fromThread = threadRowId ? (await threadTasks(threadRowId)).filter((t) => t.status !== "Done") : [];
+  const ids = new Set(fromThread.map((t) => t.task_id));
+  const out = fromThread.map((t) => ({ id: t.task_id, name: t.name, description: "", sale_id: t.sale_id }));
+  if (saleId) {
+    const { data } = await supabase.from("tasks").select("id, name, task_description, status, sale_id").eq("sale_id", saleId).neq("status", "Done").limit(40);
+    for (const r of (data ?? []) as { id: string; name: string | null; task_description: string | null; sale_id: string | null }[]) {
+      if (!ids.has(r.id)) out.push({ id: r.id, name: r.name ?? "", description: r.task_description ?? "", sale_id: r.sale_id });
     }
   }
-  return n;
+  return out;
+}
+
+/** A payload, short and readable, for the model (HTML stripped, long texts cut). */
+function payloadForPrompt(payload: unknown): string {
+  const clean = (v: unknown): unknown =>
+    typeof v === "string" ? v.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 1200)
+    : Array.isArray(v) ? v.slice(0, 20).map(clean)
+    : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => !/url$|^file|attachment/i.test(k)).map(([k, x]) => [k, clean(x)]))
+    : v;
+  return JSON.stringify(clean(payload)).slice(0, 6000);
+}
+
+/**
+ * An admin just approved something in the inbox (sent a reply, created or changed
+ * a sale, registered an expense…): close the open tasks that this action did.
+ * Returns the names of the tasks closed.
+ */
+export async function closeTasksDoneByAction(opts: {
+  threadRowId: string | null;
+  saleId: string | null;
+  kind: string;
+  title: string;
+  payload: unknown;
+}): Promise<string[]> {
+  const open = await openTasksFor(opts.threadRowId, opts.saleId);
+  if (!open.length) return [];
+  let doneIds: string[];
+  try {
+    const r = await structured<{ done_task_ids: string[] }>({
+      model: TASK_MODEL.inboxExtract,
+      effort: "low",
+      maxTokens: 2000,
+      system: `Um administrador da COME Porto acabou de aprovar e executar uma ação na app. Diz quais das tarefas abertas ficam CONCLUÍDAS por esta ação.
+Só marca uma tarefa se a ação faz exatamente o que a tarefa pede (ex.: despesa registada → "Registar despesa X"; despesa registada como paga (status Paid) → também "Pagar fatura X"; email enviado com o nome do guia → "Enviar nome do guia"; venda criada → "Criar reserva"; resposta com proposta enviada → "Enviar proposta"). Na dúvida, não marques. Devolve só ids da lista.`,
+      content: `## Ação executada (${opts.kind})
+${opts.title}
+${payloadForPrompt(opts.payload)}
+
+## Tarefas abertas (id | nome | descrição)
+${open.map((t) => `${t.id} | ${t.name} | ${t.description.slice(0, 300)}`).join("\n")}`,
+      schema: obj({ done_task_ids: arr(str) }),
+    });
+    doneIds = r.done_task_ids;
+  } catch (e) {
+    console.error("[inbox] task check failed:", e);
+    // Fallback for expenses: register task, and pay task when it's paid.
+    if (opts.kind !== "add_expense") return [];
+    const paid = (opts.payload as { status?: string } | null)?.status === "Paid";
+    const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    doneIds = open.filter((t) => {
+      const text = norm(t.name);
+      const isPay = /\bpag(ar|amento)/.test(text);
+      return isPay ? paid : /regist|lanc|anex|despesa/.test(text);
+    }).map((t) => t.id);
+  }
+  const byId = new Map(open.map((t) => [t.id, t]));
+  const closed: string[] = [];
+  for (const id of new Set(doneIds)) {
+    const t = byId.get(id);
+    if (!t) continue;
+    try {
+      await updateTaskStatus(t.sale_id, t.id, "Done", "Admin");
+      closed.push(t.name);
+    } catch (e) {
+      console.error("[inbox] closing task failed:", id, e);
+    }
+  }
+  return closed;
 }
 
 async function syncAgentTasks(threadRowId: string, saleId: string | null, tasks: AgentTask[]): Promise<number> {
