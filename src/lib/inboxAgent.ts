@@ -574,6 +574,7 @@ async function extract(opts: {
   cands: Awaited<ReturnType<typeof candidateSales>>;
   related?: string;
   teamNotes?: string;
+  existingTasks?: { key: string; name: string; status: string }[];
 }): Promise<Extraction> {
   const { cands } = opts;
   const linkedIds = new Set(cands.linked.map((s) => s.id));
@@ -594,7 +595,7 @@ Regras:
 - invoice_attachments: nomes exatos dos ficheiros anexos que são faturas/recibos que a COME tem de pagar ou registar como despesa (fornecedores, restaurantes, transportes, aluguer de material, software como Vercel/Anthropic, seguros, taxas como a do RNAAT…). Notas de crédito/reembolsos também contam (valor negativo). Não incluas faturas emitidas pela COME a clientes.
 - needs_reply: true se a última mensagem é de alguém externo e espera resposta nossa. Também true (resposta curta) para reconfirmações ("Chequeo", "Reconfirmation", "FINAL DETAILS"), comprovativos de pagamento que pedem para confirmar, e informações enviadas por agências (contactos, alergias). false para newsletters, questionários, notificações automáticas, respostas automáticas, spam comercial, recibos/faturas de fornecedores sem pergunta, ou se a última mensagem é nossa.
 - client e booking_info: "" quando a informação não está escrita.
-- tasks: tarefas internas que esta conversa cria para a equipa — tudo o que alguém da COME tem de FAZER além de responder ao email (a resposta já é tratada à parte). Exemplos: "Enviar fatura MFSP148054", "Pagar taxa RNAAT", "Enviar nome e contacto do guia à TLO", "Reservar transporte para 6 pax", "Registar despesa Vercel", "Preparar proposta para a Ovation (52 pax)", "Confirmar com o Barro a cooking class de 30/09". Não cries tarefas para "responder ao email". key: identificador curto e estável em minúsculas (ex.: "enviar-fatura", "nome-guia", "pagar-rnaat") — usa a MESMA key em análises seguintes da mesma conversa para a mesma tarefa. name: imperativo curto em português, com o cliente/código. description: 1-2 frases com o contexto. due_date: yyyy-mm-dd se houver prazo (ex.: prazo do email, ou 2 semanas antes da tour para o nome do guia, 7 dias após o serviço para faturas), senão "". owner: Bernardo (operação, guias, tours, chefs, fornecedores do serviço), António (faturação, pagamentos, despesas, contabilidade, administração, parcerias) ou Manel (reservas e comunicação com agências e clientes). done: true se a conversa mostra que a tarefa já foi feita (ex.: fatura enviada, pagamento confirmado). Se não houver tarefas, lista vazia.
+- tasks: tarefas internas que esta conversa cria para a equipa — tudo o que alguém da COME tem de FAZER além de responder ao email (a resposta já é tratada à parte). Exemplos: "Enviar fatura MFSP148054", "Pagar taxa RNAAT", "Enviar nome e contacto do guia à TLO", "Reservar transporte para 6 pax", "Registar despesa Vercel", "Preparar proposta para a Ovation (52 pax)", "Confirmar com o Barro a cooking class de 30/09". Não cries tarefas para "responder ao email". key: identificador curto e estável em minúsculas (ex.: "enviar-fatura", "nome-guia", "pagar-rnaat") — usa a MESMA key em análises seguintes da mesma conversa para a mesma tarefa: se a tarefa já está em "Tarefas já criadas para esta conversa", repete essa key exatamente (mesmo que mudes o nome) e não cries outra para o mesmo trabalho. Não cries tarefas para registar/lançar/anexar as faturas que pões em invoice_attachments — a app já cria uma sugestão de despesa para cada uma; para essas faturas só faz sentido uma tarefa de pagamento, e só se não for paga por débito direto/cartão. name: imperativo curto em português, com o cliente/código. description: 1-2 frases com o contexto. due_date: yyyy-mm-dd se houver prazo (ex.: prazo do email, ou 2 semanas antes da tour para o nome do guia, 7 dias após o serviço para faturas), senão "". owner: Bernardo (operação, guias, tours, chefs, fornecedores do serviço), António (faturação, pagamentos, despesas, contabilidade, administração, parcerias) ou Manel (reservas e comunicação com agências e clientes). done: true se a conversa mostra que a tarefa já foi feita (ex.: fatura enviada, pagamento confirmado). Se não houver tarefas, lista vazia.
 - is_notification: true se é um email automático sem uma pessoa à espera de resposta — notificações de sistemas (Vercel, GitHub, Supabase, deploys, merges, pushes), newsletters, marketing, questionários, apps de viagem, redes sociais, respostas automáticas. false para clientes, agências, fornecedores, parceiros, contabilista, bancos e organismos que pedem algo, e para faturas/recibos.
 - important: só para notificações — true se exige atenção da equipa (falha de deploy/build, erro, alerta de segurança, pagamento falhado, conta suspensa, limite atingido, prazo legal); false para avisos de rotina (deploy concluído, merge, push, newsletter).
 - situation: ponto de situação da conversa INTEIRA (em português, frases curtas, "" se não se aplica). estado: onde estamos (ex.: "Reserva confirmada para 25/04, 2 pax, OSNS + Chef"). combinado: o que já ficou acordado (data, hora, preço, ponto de encontro…). falta: o que ainda falta (de nós ou do cliente: contacto, alergias, fatura, nome do guia, confirmação…). proximo_passo: a próxima ação concreta e de quem. aguarda: "nós" se a bola está do nosso lado, "cliente" se esperamos pela outra parte, "ninguém" se está tudo tratado.
@@ -622,7 +623,10 @@ ${threadForPrompt(opts.thread, opts.myEmail)}${opts.related ? `
 ${opts.related}` : ""}${opts.teamNotes ? `
 
 ## Notas da equipa sobre esta conversa (do COME AI — têm prioridade sobre o email)
-${opts.teamNotes}` : ""}`,
+${opts.teamNotes}` : ""}${opts.existingTasks?.length ? `
+
+## Tarefas já criadas para esta conversa (key | nome | estado)
+${opts.existingTasks.map((t) => `${t.key} | ${t.name} | ${t.status}`).join("\n")}` : ""}`,
     schema: EXTRACTION_SCHEMA,
   });
   return {
@@ -934,6 +938,101 @@ export type AnalyzeResult = { suggestions: number; status: string; tasks: number
  * internal (nothing leaves the company), so they are applied straight away; the
  * key ties a task to its conversation so later emails update the same task.
  */
+/** The team tasks this conversation already created (so a re-analysis keeps their keys). */
+async function threadTasks(threadRowId: string): Promise<{ key: string; task_id: string; name: string; status: string; sale_id: string | null }[]> {
+  const { data: links } = await supabase.from("inbox_tasks").select("key, task_id").eq("thread_id", threadRowId);
+  if (!links?.length) return [];
+  const { data: rows } = await supabase.from("tasks").select("id, name, status, sale_id").in("id", links.map((l) => l.task_id));
+  type Row = { id: string; name: string | null; status: string | null; sale_id: string | null };
+  const byId = new Map(((rows ?? []) as Row[]).map((r) => [r.id, r]));
+  return links.flatMap((l) => {
+    const t = byId.get(l.task_id as string);
+    return t ? [{ key: l.key as string, task_id: t.id, name: t.name ?? "", status: t.status ?? "", sale_id: t.sale_id }] : [];
+  });
+}
+
+/** Open team tasks of a conversation and of its sale (other conversations' tasks for the same booking included). */
+async function openTasksFor(threadRowId: string | null, saleId: string | null) {
+  const fromThread = threadRowId ? (await threadTasks(threadRowId)).filter((t) => t.status !== "Done") : [];
+  const ids = new Set(fromThread.map((t) => t.task_id));
+  const out = fromThread.map((t) => ({ id: t.task_id, name: t.name, description: "", sale_id: t.sale_id }));
+  if (saleId) {
+    const { data } = await supabase.from("tasks").select("id, name, task_description, status, sale_id").eq("sale_id", saleId).neq("status", "Done").limit(40);
+    for (const r of (data ?? []) as { id: string; name: string | null; task_description: string | null; sale_id: string | null }[]) {
+      if (!ids.has(r.id)) out.push({ id: r.id, name: r.name ?? "", description: r.task_description ?? "", sale_id: r.sale_id });
+    }
+  }
+  return out;
+}
+
+/** A payload, short and readable, for the model (HTML stripped, long texts cut). */
+function payloadForPrompt(payload: unknown): string {
+  const clean = (v: unknown): unknown =>
+    typeof v === "string" ? v.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 1200)
+    : Array.isArray(v) ? v.slice(0, 20).map(clean)
+    : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => !/url$|^file|attachment/i.test(k)).map(([k, x]) => [k, clean(x)]))
+    : v;
+  return JSON.stringify(clean(payload)).slice(0, 6000);
+}
+
+/**
+ * An admin just approved something in the inbox (sent a reply, created or changed
+ * a sale, registered an expense…): close the open tasks that this action did.
+ * Returns the names of the tasks closed.
+ */
+export async function closeTasksDoneByAction(opts: {
+  threadRowId: string | null;
+  saleId: string | null;
+  kind: string;
+  title: string;
+  payload: unknown;
+}): Promise<string[]> {
+  const open = await openTasksFor(opts.threadRowId, opts.saleId);
+  if (!open.length) return [];
+  let doneIds: string[];
+  try {
+    const r = await structured<{ done_task_ids: string[] }>({
+      model: TASK_MODEL.inboxExtract,
+      effort: "low",
+      maxTokens: 2000,
+      system: `Um administrador da COME Porto acabou de aprovar e executar uma ação na app. Diz quais das tarefas abertas ficam CONCLUÍDAS por esta ação.
+Só marca uma tarefa se a ação faz exatamente o que a tarefa pede (ex.: despesa registada → "Registar despesa X"; despesa registada como paga (status Paid) → também "Pagar fatura X"; email enviado com o nome do guia → "Enviar nome do guia"; venda criada → "Criar reserva"; resposta com proposta enviada → "Enviar proposta"). Na dúvida, não marques. Devolve só ids da lista.`,
+      content: `## Ação executada (${opts.kind})
+${opts.title}
+${payloadForPrompt(opts.payload)}
+
+## Tarefas abertas (id | nome | descrição)
+${open.map((t) => `${t.id} | ${t.name} | ${t.description.slice(0, 300)}`).join("\n")}`,
+      schema: obj({ done_task_ids: arr(str) }),
+    });
+    doneIds = r.done_task_ids;
+  } catch (e) {
+    console.error("[inbox] task check failed:", e);
+    // Fallback for expenses: register task, and pay task when it's paid.
+    if (opts.kind !== "add_expense") return [];
+    const paid = (opts.payload as { status?: string } | null)?.status === "Paid";
+    const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    doneIds = open.filter((t) => {
+      const text = norm(t.name);
+      const isPay = /\bpag(ar|amento)/.test(text);
+      return isPay ? paid : /regist|lanc|anex|despesa/.test(text);
+    }).map((t) => t.id);
+  }
+  const byId = new Map(open.map((t) => [t.id, t]));
+  const closed: string[] = [];
+  for (const id of new Set(doneIds)) {
+    const t = byId.get(id);
+    if (!t) continue;
+    try {
+      await updateTaskStatus(t.sale_id, t.id, "Done", "Admin");
+      closed.push(t.name);
+    } catch (e) {
+      console.error("[inbox] closing task failed:", id, e);
+    }
+  }
+  return closed;
+}
+
 async function syncAgentTasks(threadRowId: string, saleId: string | null, tasks: AgentTask[]): Promise<number> {
   if (!tasks.length) return 0;
   const { data: links } = await supabase.from("inbox_tasks").select("key, task_id").eq("thread_id", threadRowId);
@@ -989,7 +1088,8 @@ export async function analyzeThread(opts: {
   const related = cands.linked.length ? await relatedThreadsText(opts.token, cands.linked, thread.id, myEmail) : "";
   const { data: notesRow } = await supabase.from("inbox_threads").select("team_notes").eq("id", opts.threadRowId).maybeSingle();
   const teamNotes = (notesRow?.team_notes as string | null) ?? "";
-  const extracted = await extract({ thread, myEmail, guide, services, cands, related, teamNotes });
+  const existingTasks = await threadTasks(opts.threadRowId);
+  const extracted = await extract({ thread, myEmail, guide, services, cands, related, teamNotes, existingTasks });
   const lastFromUs = last.fromEmail === myEmail || last.labelIds.includes("SENT");
   // Our own message was the last one: nothing to answer, but the situation,
   // tasks and sale info still move on.

@@ -17,7 +17,7 @@ function checkGuideLater() {
 }
 import { applyRecordChange, type RecordChangePayload } from "@/lib/comeAi/records";
 import {
-  syncInbox, toAddonThreadId, linkThreadToSale, SALE_FIELDS,
+  syncInbox, closeTasksDoneByAction, toAddonThreadId, linkThreadToSale, SALE_FIELDS,
   type SyncResult, type ReplyPayload, type CreateSalePayload, type UpdateSalePayload,
   type AddExpensePayload, type GuideEntryPayload, type SuggestionKind, type SaleField,
 } from "@/lib/inboxAgent";
@@ -394,6 +394,17 @@ export async function acceptSuggestionAction(
       }
       default: throw new Error(`Tipo desconhecido: ${s.kind}`);
     }
+    // Tasks this action did (register the expense, send the guide's name…) are closed.
+    if (s.kind !== "guide_entry") {
+      try {
+        const saleId = s.sale_id ?? ((result as { sale_id?: string } | null)?.sale_id ?? null);
+        const closed = await closeTasksDoneByAction({ threadRowId: s.thread_id, saleId, kind: s.kind, title: s.title, payload });
+        if (closed.length) revalidatePath("/admin/tarefas");
+      } catch (e) {
+        console.error("[inbox] closing tasks failed:", e);
+      }
+    }
+
     await supabase.from("inbox_suggestions").update({
       status: modified ? "modified" : "accepted",
       final_payload: modified ? edited : null,
