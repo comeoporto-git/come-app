@@ -22,17 +22,12 @@ export const plaidClient = new PlaidApi(config);
 // ── Link Token ────────────────────────────────────────────────────────────────
 
 export async function createLinkToken(userId: string): Promise<string> {
-  const webhookUrl = process.env.NEXT_PUBLIC_BASE_URL
-    ? `${process.env.NEXT_PUBLIC_BASE_URL}/api/plaid/webhook`
-    : undefined;
-
   const res = await plaidClient.linkTokenCreate({
     user: { client_user_id: userId },
     client_name: "COME Porto Food Tours",
     products: [Products.Transactions],
     country_codes: [CountryCode.Pt],
     language: "pt",
-    ...(webhookUrl ? { webhook: webhookUrl } : {}),
   });
   return res.data.link_token;
 }

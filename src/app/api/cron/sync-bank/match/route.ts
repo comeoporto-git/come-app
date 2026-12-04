@@ -12,10 +12,10 @@ import { doMatch }     from "@/lib/bankSync";
 import { writeSyncLog } from "@/lib/enablebanking";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
+import { isCronRequest } from "@/lib/cronAuth";
 
 export async function GET(req: Request) {
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
