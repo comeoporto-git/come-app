@@ -10,14 +10,14 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.88.0",
-    "@auth/pg-adapter": "^1.11.2",
+    "@auth/pg-adapter": "^1.11.3",
     "@neondatabase/serverless": "^1.0.2",
     "@notionhq/client": "^2.2.15",
     "@supabase/supabase-js": "^2.106.2",
     "@types/pg": "^8.20.0",
     "@vercel/blob": "^2.3.3",
-    "next": "16.2.3",
-    "next-auth": "^5.0.0-beta.30",
+    "next": "16.5.0",
+    "next-auth": "^5.0.0-beta.32",
     "pg": "^8.21.0",
     "plaid": "^41.4.0",
     "postgres": "^3.4.9",
@@ -33,7 +33,7 @@
     "@types/react-dom": "^19",
     "dotenv": "^17.4.2",
     "eslint": "^9",
-    "eslint-config-next": "16.2.3",
+    "eslint-config-next": "16.5.0",
     "tailwindcss": "^4",
     "typescript": "5.9.3"
   }
