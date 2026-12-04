@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { entityDef, urlFor } from "@/lib/comeAi/entities";
@@ -32,6 +32,8 @@ const STATUS_LABEL: Record<string, string> = {
 const input = "w-full text-[13px] border border-black/15 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-[#111514]/15 bg-white";
 const lbl = "text-[11px] font-medium text-gray-400";
 
+const noopSubscribe = () => () => {};
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1">
@@ -54,6 +56,10 @@ function Row({ label, value }: { label: string; value: unknown }) {
 // ── Per-kind views ────────────────────────────────────────────────────────────
 
 function ReplyView({ p, editing, set, bodyRef }: { p: AnyPayload; editing: boolean; set: (k: string, v: unknown) => void; bodyRef: React.RefObject<HTMLDivElement | null> }) {
+  // The email body is sanitized with DOMPurify, which only runs in the browser:
+  // render it after hydration so the server never sends unsanitized HTML.
+  const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const bodyHtml = isClient ? sanitizeHtml(String(p.body_html ?? "")) : "";
   return (
     <div className="space-y-2">
       {editing ? (
@@ -74,7 +80,7 @@ function ReplyView({ p, editing, set, bodyRef }: { p: AnyPayload; editing: boole
         contentEditable={editing}
         suppressContentEditableWarning
         className={`email-body [&_p]:mb-2 [&_p:last-child]:mb-0 text-[13px] leading-relaxed rounded-xl border p-3 overflow-x-auto ${editing ? "border-blue-300 bg-white ring-2 ring-blue-100 outline-none" : "border-gray-100 bg-gray-50/60"}`}
-        dangerouslySetInnerHTML={{ __html: editing ? sanitizeHtml(String(p.body_html ?? "")) : sanitizeHtml(String(p.body_html ?? "")).replace(/\{\{NOME\}\}/g, '<span class="text-gray-400 italic">(o seu nome)</span>') }}
+        dangerouslySetInnerHTML={{ __html: editing ? bodyHtml : bodyHtml.replace(/\{\{NOME\}\}/g, '<span class="text-gray-400 italic">(o seu nome)</span>') }}
       />
       <p className="text-[11px] text-gray-400">A assinatura do Gmail é acrescentada automaticamente no envio.</p>
       {replyWarnings(p).length > 0 && (

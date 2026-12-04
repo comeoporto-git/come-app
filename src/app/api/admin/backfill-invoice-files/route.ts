@@ -44,7 +44,7 @@ async function reuploadToBlob(staleUrl: string): Promise<string | null> {
   const contentType = res.headers.get("content-type");
   const buffer = Buffer.from(await res.arrayBuffer());
   const filename = `invoices/backfill-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extOf(contentType)}`;
-  const blob = await put(filename, buffer, { access: "public", contentType: contentType ?? undefined });
+  const blob = await put(filename, buffer, { access: "public", addRandomSuffix: true, contentType: contentType ?? undefined });
   return blob.url;
 }
 

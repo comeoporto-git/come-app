@@ -11,6 +11,8 @@ function sanitizeFilename(name: string | null): string {
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session) return new NextResponse("Unauthorized", { status: 401 });
+  // Social media is Admin-only.
+  if (session.user.role !== "Admin") return new NextResponse("Forbidden", { status: 403 });
 
   const { id } = await params;
 
