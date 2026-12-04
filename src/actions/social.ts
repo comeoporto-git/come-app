@@ -114,6 +114,7 @@ export async function bulkReviewPhotos(
 
 /** Idempotent: creates a draft post with an AI-generated caption for an approved photo, or returns the existing one. */
 export async function promoteToPost(photoId: string): Promise<string | null> {
+  await requireAdmin();
   const { data: existing } = await supabase
     .from("social_posts")
     .select("id")

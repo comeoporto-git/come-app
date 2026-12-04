@@ -1,6 +1,7 @@
 "use server";
 
 import { supabase } from "@/lib/notion";
+import { requireRole } from "@/lib/authz";
 import { revalidatePath } from "next/cache";
 
 // ── Accounts ──────────────────────────────────────────────────────────────────
@@ -18,6 +19,7 @@ export async function createCRMAccount(data: {
   linkedin_url?: string;
   notes?: string;
 }): Promise<{ id?: string; error?: string }> {
+  await requireRole(["Admin"]);
   const { data: row, error } = await supabase
     .from("sales_pipeline")
     .insert({
@@ -65,6 +67,7 @@ export async function updateCRMAccount(
     enrichment_data: Record<string, unknown>;
   }>
 ): Promise<{ error?: string }> {
+  await requireRole(["Admin"]);
   const { error } = await supabase.from("sales_pipeline").update(data).eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/crm");
@@ -73,6 +76,7 @@ export async function updateCRMAccount(
 }
 
 export async function clearAccountEnrichment(id: string): Promise<{ error?: string }> {
+  await requireRole(["Admin"]);
   const { error } = await supabase
     .from("sales_pipeline")
     .update({ enrichment_data: null, enriched_at: null })
@@ -83,6 +87,7 @@ export async function clearAccountEnrichment(id: string): Promise<{ error?: stri
 }
 
 export async function deleteCRMAccount(id: string): Promise<{ error?: string }> {
+  await requireRole(["Admin"]);
   const { error } = await supabase.from("sales_pipeline").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/crm");
@@ -94,6 +99,7 @@ export async function deleteCRMAccount(id: string): Promise<{ error?: string }> 
 // delete if the client has real sales/transactions/activity/tasks attached,
 // instead of silently cascading and losing financial history.
 export async function deleteClient(id: string): Promise<{ error?: string }> {
+  await requireRole(["Admin"]);
   const [{ count: salesCount }, { count: txCount }, { count: activityCount }, { count: taskCount }] = await Promise.all([
     supabase.from("sales").select("id", { count: "exact", head: true }).eq("client_id", id),
     supabase.from("transactions").select("id", { count: "exact", head: true }).eq("client_id", id),
@@ -131,6 +137,7 @@ export async function createCRMContact(data: {
   role?: string;
   is_primary?: boolean;
 }): Promise<{ id?: string; error?: string }> {
+  await requireRole(["Admin"]);
   if (data.is_primary) {
     await supabase.from("crm_contacts").update({ is_primary: false }).eq("account_id", data.account_id);
   }
@@ -166,6 +173,7 @@ export async function updateCRMContact(
     is_primary: boolean;
   }>
 ): Promise<{ error?: string }> {
+  await requireRole(["Admin"]);
   if (data.is_primary) {
     await supabase.from("crm_contacts").update({ is_primary: false }).eq("account_id", accountId);
   }
@@ -177,6 +185,7 @@ export async function updateCRMContact(
 }
 
 export async function deleteCRMContact(id: string, accountId: string): Promise<{ error?: string }> {
+  await requireRole(["Admin"]);
   const { error } = await supabase.from("crm_contacts").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath(`/admin/crm/accounts/${accountId}`);
@@ -197,6 +206,7 @@ export async function createCRMActivity(data: {
   date?: string;
   scheduled_at?: string;
 }): Promise<{ id?: string; error?: string }> {
+  await requireRole(["Admin"]);
   const { data: row, error } = await supabase
     .from("sales_activities")
     .insert({
@@ -228,6 +238,7 @@ export async function createCRMActivity(data: {
 }
 
 export async function deleteCRMActivity(id: string, accountId: string): Promise<{ error?: string }> {
+  await requireRole(["Admin"]);
   const { error } = await supabase.from("sales_activities").delete().eq("id", id);
   if (error) return { error: error.message };
   revalidatePath(`/admin/crm/accounts/${accountId}`);
@@ -241,6 +252,7 @@ export async function updateWeeklyActionStatus(
   status: "pending" | "done" | "skipped",
   weekOf: string
 ): Promise<{ error?: string }> {
+  await requireRole(["Admin"]);
   const { error } = await supabase.from("crm_weekly_actions").update({ status }).eq("id", id);
   if (error) return { error: error.message };
   revalidatePath("/admin/crm/weekly");
@@ -248,6 +260,7 @@ export async function updateWeeklyActionStatus(
 }
 
 export async function clearWeeklyActions(weekOf: string): Promise<{ error?: string }> {
+  await requireRole(["Admin"]);
   const { error } = await supabase.from("crm_weekly_actions").delete().eq("week_of", weekOf);
   if (error) return { error: error.message };
   revalidatePath("/admin/crm/weekly");

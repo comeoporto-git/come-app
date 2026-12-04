@@ -4,7 +4,7 @@ import { structured, obj, arr, str, int, bool, nullable, TASK_MODEL } from "@/li
 import { guidePrompt } from "@/lib/companyGuide";
 import { getAvailability, type DayAvailability } from "@/lib/availability";
 import { priceLines, priceTableHtml, priceLinesText, type PricedLine } from "@/lib/priceTable";
-import { analyzeInvoice } from "@/actions/invoice";
+import { analyzeInvoice } from "@/lib/invoiceAi";
 import {
   getProfile, listChangedThreadIds, isRateLimit, listThreadIds, getThreadMeta, getThread, getAttachment, toApiThreadId, parseAddress,
   ensureLabel, archiveThread, highlightThread,

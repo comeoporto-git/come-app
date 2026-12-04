@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/notion";
 import { updateTransaction } from "@/lib/notion";
-import { analyzeInvoice } from "@/actions/invoice";
+import { analyzeInvoice } from "@/lib/invoiceAi";
 import { auth } from "@/lib/auth";
 import { isBlobFileUrl } from "@/lib/fileUrl";
 

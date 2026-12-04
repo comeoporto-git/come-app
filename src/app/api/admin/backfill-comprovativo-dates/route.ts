@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { supabase } from "@/lib/notion";
-import { analyzeComprovativo } from "@/actions/invoice";
+import { analyzeComprovativo } from "@/lib/invoiceAi";
 import { isBlobFileUrl } from "@/lib/fileUrl";
 
 // One-time backfill for comprovativos (bank transfer proofs) uploaded before

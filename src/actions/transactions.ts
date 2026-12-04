@@ -23,7 +23,7 @@ import type { Transaction, Fornecedor, TeamSlotRole, DuplicateInvoiceMatch } fro
 import { revalidatePath, updateTag } from "next/cache";
 import { auth } from "@/lib/auth";
 import { notifyInvoiceAdded } from "@/lib/notifications";
-import { analyzeInvoice } from "@/actions/invoice";
+import { analyzeInvoice } from "@/lib/invoiceAi";
 import { TEAM_PAYMENT_METHOD_ROLE, isMemberFeeMethod } from "@/lib/constants";
 import { saveSaleTeamRates, type AgreedRateInput } from "@/lib/teamPay";
 import { assertCanModifyTransaction } from "@/lib/txAccess";

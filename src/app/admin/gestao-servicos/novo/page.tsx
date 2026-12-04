@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getServiceTypesList, getClientsList, getTeamMembers, createNewClient, createSale } from "@/lib/notion";
 import NewServiceForm from "./NewServiceForm";
 import { getTransportOptions } from "@/lib/pricingData";
+import { requireRole } from "@/lib/authz";
 
 export default async function NovoServicoPage() {
   const session = await auth();
@@ -24,6 +25,7 @@ export default async function NovoServicoPage() {
 
   async function handleCreate(formData: FormData) {
     "use server";
+    await requireRole(["Admin"]);
 
     const serviceId   = (formData.get("serviceId")   as string)?.trim();
     const date        = (formData.get("date")         as string)?.trim();
