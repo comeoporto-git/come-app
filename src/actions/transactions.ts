@@ -23,9 +23,11 @@ import type { Transaction, Fornecedor, TeamSlotRole, DuplicateInvoiceMatch } fro
 import { revalidatePath, updateTag } from "next/cache";
 import { auth } from "@/lib/auth";
 import { notifyInvoiceAdded } from "@/lib/notifications";
-import { analyzeInvoice } from "@/actions/invoice";
+import { analyzeInvoice } from "@/lib/invoiceAi";
 import { TEAM_PAYMENT_METHOD_ROLE, isMemberFeeMethod } from "@/lib/constants";
 import { saveSaleTeamRates, type AgreedRateInput } from "@/lib/teamPay";
+import { assertCanModifyTransaction } from "@/lib/txAccess";
+import { isBlobFileUrl } from "@/lib/fileUrl";
 
 async function requireAuth() {
   const session = await auth();
@@ -172,7 +174,8 @@ export async function markAiScanFailedAction(
   transactionId: string,
   invoiceImageUrl: string,
 ): Promise<void> {
-  await requireAuth();
+  const session = await requireAuth();
+  await assertCanModifyTransaction(session, transactionId);
   await updateTransaction(transactionId, {
     invoiceImageUrl,
     precisaDeFatura: "AI Scan Falhou",
@@ -301,6 +304,7 @@ export async function finishPendingExpenseAction(
     ) {
       return { error: "Forbidden" };
     }
+    await assertCanModifyTransaction(session, transactionId);
     const newStatus =
       (isMemberFeeMethod(paymentMethod) && originalStatus === "Pending Receipt")
         ? "Pending Payment"
@@ -370,6 +374,7 @@ export async function editExpenseAction(
   ) {
     throw new Error("Forbidden");
   }
+  await assertCanModifyTransaction(session, transactionId);
   // Only Admin/Super Guide choose who paid. Moving an expense to a company/partner
   // method drops the team payer; fee invoices ("Chef Fee", …) keep who issued them.
   const isManager = session.user.role === "Admin" || session.user.role === "Super Guide";
@@ -545,6 +550,7 @@ export async function deleteExpenseAction(
   ) {
     throw new Error("Forbidden");
   }
+  await assertCanModifyTransaction(session, transactionId);
   // Deleting a split invoice removes it from every service it's on: managers only.
   if (session.user.role !== "Admin" && session.user.role !== "Super Guide" && await isSplitPart(transactionId)) {
     throw new Error("Esta fatura está dividida por vários serviços — pede a um Admin para a eliminar.");
@@ -693,7 +699,8 @@ export async function deleteEarningAction(
 export async function retryAiScanAction(
   transactionId: string,
 ): Promise<{ success: boolean; error?: string }> {
-  await requireAuth();
+  const session = await requireAuth();
+  try { await assertCanModifyTransaction(session, transactionId); } catch { return { success: false, error: "Forbidden" }; }
 
   const { data: row } = await supabase
     .from("transactions")
@@ -703,6 +710,7 @@ export async function retryAiScanAction(
 
   const imageUrl = row?.fatura_url as string | null;
   if (!imageUrl) return { success: false, error: "Sem imagem guardada para re-scan." };
+  if (!isBlobFileUrl(imageUrl)) return { success: false, error: "Ficheiro inválido para re-scan." };
 
   let base64: string;
   let mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "application/pdf";

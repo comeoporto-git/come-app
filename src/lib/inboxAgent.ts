@@ -4,7 +4,7 @@ import { structured, obj, arr, str, int, bool, nullable, TASK_MODEL } from "@/li
 import { guidePrompt } from "@/lib/companyGuide";
 import { getAvailability, type DayAvailability } from "@/lib/availability";
 import { priceLines, priceTableHtml, priceLinesText, type PricedLine } from "@/lib/priceTable";
-import { analyzeInvoice } from "@/actions/invoice";
+import { analyzeInvoice } from "@/lib/invoiceAi";
 import {
   getProfile, listChangedThreadIds, isRateLimit, listThreadIds, getThreadMeta, getThread, getAttachment, toApiThreadId, parseAddress,
   ensureLabel, archiveThread, highlightThread,
@@ -854,7 +854,7 @@ async function invoiceSuggestions(opts: {
       : a.mimeType.includes("webp") ? "image/webp" : "image/jpeg") as Parameters<typeof analyzeInvoice>[1];
     const data = await analyzeInvoice(b64, mediaType, fornecedores.map((f) => f.name));
     const ext = mediaType === "application/pdf" ? "pdf" : mediaType.split("/")[1];
-    const blob = await put(`invoices/email-${Date.now()}.${ext}`, Buffer.from(b64, "base64"), { access: "public", contentType: mediaType });
+    const blob = await put(`invoices/email-${Date.now()}.${ext}`, Buffer.from(b64, "base64"), { access: "public", addRandomSuffix: true, contentType: mediaType });
     const sender = opts.thread.messages.find((m) => m.id === a.messageId)?.fromEmail ?? "";
     const forn = findFornecedor(fornecedores, data.supplier, sender);
     const total = Number(data.totalCost) || 0;

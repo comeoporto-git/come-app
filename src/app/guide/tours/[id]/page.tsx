@@ -39,6 +39,7 @@ import { getQuoteList } from "@/lib/eventQuotesData";
 import { SaleQuotes } from "@/components/quotes/SaleQuotes";
 import { getHonorariosForSale, getAgreedRatesForSale, getDefaultRatesForService } from "@/lib/teamPay";
 import { HonorariosPanel, MyPayCard } from "@/components/HonorariosPanel";
+import { requireRole } from "@/lib/authz";
 
 function formatDate(iso: string | null, startTime: string | null): string {
   if (!iso) return "—";
@@ -662,6 +663,7 @@ async function TourPageContent({
               <DeleteSaleButton
                 action={async () => {
                   "use server";
+                  await requireRole(["Admin"]);
                   await deleteSale(id);
                   redirect("/admin/servicos");
                 }}

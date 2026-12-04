@@ -5,6 +5,7 @@
  */
 
 import { createClient } from "@supabase/supabase-js";
+import { assertBlobFileUrl } from "@/lib/fileUrl";
 import { unstable_cache } from "next/cache";
 import {
   COST_COLUMNS,
@@ -2077,6 +2078,7 @@ export async function createTransaction(
   data: Omit<Transaction, "id" | "accountantVerified" | "createdByTeamId">,
   createdByTeamId: string | null,
 ): Promise<string> {
+  if (data.invoiceImageUrl) assertBlobFileUrl(data.invoiceImageUrl);
   const { data: row, error } = await supabase.from("transactions").insert({
     notion_id:        data.supplier       || "Despesa",
     fornecedor_id:    data.fornecedorId   ?? null,
@@ -2170,6 +2172,9 @@ export async function splitPartIds(id: string): Promise<string[]> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function updateTransactionRow(id: string, updates: Record<string, any>): Promise<string | null> {
   if (!Object.keys(updates).length) return null;
+  // File URLs are fetched server-side later: only the app's own blob store.
+  if (updates.fatura_url != null) assertBlobFileUrl(updates.fatura_url);
+  if (updates.comprovativo_url != null) assertBlobFileUrl(updates.comprovativo_url);
   const { error } = await supabase.from("transactions").update(updates).eq("id", id);
   if (error) { console.error("[updateTransaction]", id, error.message); return error.message; }
   const shared = Object.fromEntries(Object.entries(updates).filter(([k]) => !PER_PART_COLUMNS.has(k)));

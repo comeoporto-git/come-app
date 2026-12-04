@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { supabase } from "@/lib/notion";
-import { analyzeComprovativo } from "@/actions/invoice";
+import { analyzeComprovativo } from "@/lib/invoiceAi";
+import { isBlobFileUrl } from "@/lib/fileUrl";
 
 // One-time backfill for comprovativos (bank transfer proofs) uploaded before
 // transfer-date scanning existed: re-analyzes each file already on Blob and
@@ -45,7 +46,8 @@ export async function POST() {
     processed++;
 
     try {
-      const fileRes = await fetch(row.comprovativo_url as string);
+      if (!isBlobFileUrl(row.comprovativo_url)) throw new Error("Not a blob URL");
+      const fileRes = await fetch(row.comprovativo_url);
       if (!fileRes.ok) throw new Error(`Fetch failed: ${fileRes.status}`);
       const mediaType = mediaTypeOf(fileRes.headers.get("content-type"));
       if (!mediaType) throw new Error("Unsupported content-type");
