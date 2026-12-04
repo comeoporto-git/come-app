@@ -3,6 +3,7 @@ import { supabase } from "@/lib/notion";
 import { updateTransaction } from "@/lib/notion";
 import { analyzeInvoice } from "@/actions/invoice";
 import { auth } from "@/lib/auth";
+import { isBlobFileUrl } from "@/lib/fileUrl";
 
 type ScanResult = {
   id: string;
@@ -48,6 +49,7 @@ export async function POST() {
     const fatura_url = row.fatura_url as string;
 
     try {
+      if (!isBlobFileUrl(fatura_url)) throw new Error("Not a blob URL");
       const fileRes = await fetch(fatura_url);
       if (!fileRes.ok) throw new Error(`Fetch failed: HTTP ${fileRes.status}`);
 

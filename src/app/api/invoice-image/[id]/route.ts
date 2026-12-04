@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/notion";
 import { auth } from "@/lib/auth";
+import { canReadTransaction } from "@/lib/txAccess";
+import { isBlobFileUrl } from "@/lib/fileUrl";
 
 export async function GET(
   _req: Request,
@@ -10,6 +12,7 @@ export async function GET(
   if (!session) return new NextResponse("Unauthorized", { status: 401 });
 
   const { id } = await params;
+  if (!(await canReadTransaction(session, id))) return new NextResponse("Not found", { status: 404 });
 
   try {
     const { data } = await supabase
@@ -20,6 +23,7 @@ export async function GET(
 
     const url = data?.fatura_url;
     if (!url) return new NextResponse("No file", { status: 404 });
+    if (!isBlobFileUrl(url)) return new NextResponse("File unavailable", { status: 502 });
 
     const fileRes = await fetch(url);
     if (!fileRes.ok) return new NextResponse("File unavailable", { status: 502 });

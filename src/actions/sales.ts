@@ -32,6 +32,7 @@ export async function createSaleAction(data: {
 }
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
+import { assertBlobFileUrl } from "@/lib/fileUrl";
 
 export async function markSaleInvoicedAction(
   saleNotionId: string,
@@ -57,7 +58,10 @@ export async function markSaleInvoicedAction(
       iva_23:        data.iva23,
       valor:         data.totalAmount,
     };
-    if (data.invoiceImageUrl) updates.fatura_url = data.invoiceImageUrl;
+    if (data.invoiceImageUrl) {
+      assertBlobFileUrl(data.invoiceImageUrl);
+      updates.fatura_url = data.invoiceImageUrl;
+    }
 
     const { error } = await supabase.from("transactions").update(updates).eq("id", existingTransactionId);
     if (error) throw new Error(error.message);
