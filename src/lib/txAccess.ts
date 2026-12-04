@@ -1,5 +1,5 @@
 import type { Session } from "next-auth";
-import { supabase } from "@/lib/notion";
+import { supabase, isMemberOnSale } from "@/lib/notion";
 
 // Who may touch a transaction (expense/honorário) by id.
 // Admin and Super Guide manage every transaction; the Accountant reads them all.
@@ -33,4 +33,10 @@ export async function assertCanModifyTransaction(session: Session, transactionId
 export async function canReadTransaction(session: Session, transactionId: string): Promise<boolean> {
   if (READ_ALL_ROLES.includes(session.user.role)) return true;
   return isMemberTransaction(session.user.notionId, transactionId);
+}
+
+/** Admin and Super Guide work on every service; other team roles only on the ones they're assigned to. */
+export async function canWorkOnSale(session: Session, saleId: string | null | undefined): Promise<boolean> {
+  if (MANAGER_ROLES.includes(session.user.role)) return true;
+  return isMemberOnSale(session.user.notionId, saleId);
 }
