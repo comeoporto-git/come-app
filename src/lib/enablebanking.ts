@@ -98,13 +98,15 @@ async function api<T = unknown>(
 /** Step 1 – Create an auth URL to redirect the user to their bank */
 export async function createAuthUrl(
   aspspName: string,
-  country = "PT",
+  country: string,
+  /** Random value the callback must get back (and find in the caller's cookie). */
+  state: string,
 ): Promise<string> {
   // Enable Banking requires a full ISO-8601 datetime with timezone (not date-only)
   const validUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
   const data = await api<{ url: string }>("POST", "/auth", {
     aspsp: { name: aspspName, country },
-    state: crypto.randomUUID(),
+    state,
     redirect_url: getRedirectUrl(),
     access: { valid_until: validUntil },
     psu_type: "business",

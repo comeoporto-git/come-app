@@ -40,6 +40,7 @@ import { SaleQuotes } from "@/components/quotes/SaleQuotes";
 import { getHonorariosForSale, getAgreedRatesForSale, getDefaultRatesForService } from "@/lib/teamPay";
 import { HonorariosPanel, MyPayCard } from "@/components/HonorariosPanel";
 import { requireRole } from "@/lib/authz";
+import { isMemberOnSale } from "@/lib/notion";
 
 function formatDate(iso: string | null, startTime: string | null): string {
   if (!iso) return "—";
@@ -186,6 +187,8 @@ async function TourPageContent({
     canEditTeam ? getTransportOptions() : Promise.resolve([]),
   ]);
   const transportVehicles = [...new Set(transportOptions.map((o) => o.vehicle))];
+  // Team members only open the services they're on (the ones listed for them).
+  if (isTeamMember && !(await isMemberOnSale(memberId, id))) notFound();
 
   const transactions = canSeeFinancials ? txResult.expenses : txResult.expenses;
   const earnings     = canSeeFinancials ? txResult.earnings : [];

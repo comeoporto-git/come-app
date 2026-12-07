@@ -3,6 +3,7 @@
 import { auth } from "@/lib/auth";
 import { updateTaskStatus, createSaleTask, updateSaleTask, deleteSaleTask, reorderSaleTasks, getTasksForSale, type SaleTask } from "@/lib/notion";
 import { revalidatePath } from "next/cache";
+import { canWorkOnSale } from "@/lib/txAccess";
 
 const ALLOWED_ROLES: ReadonlyArray<string> = ["Guide", "Super Guide", "Admin", "Chef", "Driver", "Logistics", "Decorador"];
 const CAN_MANAGE_ROLES: ReadonlyArray<string> = ["Admin", "Super Guide"];
@@ -25,7 +26,7 @@ function revalidateTasks(tourId: string | null) {
 export async function getSaleTasksAction(tourId: string): Promise<{ tasks?: SaleTask[]; error?: string }> {
   try {
     const session = await auth();
-    if (!session || !allowed(session.user.role, ALLOWED_ROLES, tourId)) {
+    if (!session || !allowed(session.user.role, ALLOWED_ROLES, tourId) || !(await canWorkOnSale(session, tourId))) {
       return { error: "Unauthorized" };
     }
     const tasks = await getTasksForSale(tourId, session.user.role);
@@ -38,7 +39,7 @@ export async function getSaleTasksAction(tourId: string): Promise<{ tasks?: Sale
 export async function updateTaskStatusAction(tourId: string | null, taskId: string, status: string): Promise<{ error?: string }> {
   try {
     const session = await auth();
-    if (!session || !allowed(session.user.role, ALLOWED_ROLES, tourId)) {
+    if (!session || !allowed(session.user.role, ALLOWED_ROLES, tourId) || (tourId !== null && !(await canWorkOnSale(session, tourId)))) {
       return { error: "Unauthorized" };
     }
     await updateTaskStatus(tourId, taskId, status, session.user.role);

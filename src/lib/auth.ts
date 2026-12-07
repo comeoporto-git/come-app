@@ -5,6 +5,7 @@ import PgAdapter from "@auth/pg-adapter";
 import { Pool } from "pg";
 import { getTeamMemberByEmail } from "@/lib/notion";
 import { getDb } from "@/lib/db";
+import { dbSslOptions } from "@/lib/dbSsl";
 import type { TeamMember } from "@/lib/notion";
 
 declare module "next-auth" {
@@ -23,7 +24,7 @@ declare module "next-auth" {
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : undefined,
+  ssl: dbSslOptions(),
 });
 
 export const { handlers, auth, signIn, signOut } = NextAuth({

@@ -1421,6 +1421,17 @@ function personSlotFilter(memberId: string, extraSaleIds: string[]): string {
   return slots.join(",");
 }
 
+/** True when the member is on this sale in any role slot or as extra team — the
+ *  same rule as getToursForPerson, which lists the services a team member sees. */
+export async function isMemberOnSale(memberId: string | null | undefined, saleId: string | null | undefined): Promise<boolean> {
+  // Both go into PostgREST filter strings: keep them to id characters.
+  if (!memberId || !saleId || !/^[A-Za-z0-9-]+$/.test(memberId) || !/^[A-Za-z0-9-]+$/.test(saleId)) return false;
+  const extraSaleIds = (await getExtraSaleIdsForMember(memberId)).filter((id) => /^[A-Za-z0-9-]+$/.test(id));
+  const { data } = await supabase.from("sales").select("id").eq("id", saleId)
+    .or(personSlotFilter(memberId, extraSaleIds)).maybeSingle();
+  return !!data;
+}
+
 // Any tour where the person is assigned in ANY role slot (guide, chef, driver,
 // logistics, decorador) — a team member's `role` field only picks their default dashboard
 // view, it doesn't limit which slots they can be booked into on a given sale.

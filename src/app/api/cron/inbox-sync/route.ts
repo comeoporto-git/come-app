@@ -12,14 +12,14 @@ import { NextResponse, after } from "next/server";
 import { runInboxSync } from "@/lib/inboxSyncRunner";
 import { completeTasksFromActivity } from "@/lib/taskAutoComplete";
 import { supabase } from "@/lib/notion";
+import { bearerMatches, isCronRequest } from "@/lib/cronAuth";
 
 export const maxDuration = 300;
 
 async function authorized(req: Request): Promise<boolean> {
-  const header = req.headers.get("authorization") ?? "";
-  if (process.env.CRON_SECRET && header === `Bearer ${process.env.CRON_SECRET}`) return true;
+  if (isCronRequest(req)) return true;
   const { data } = await supabase.from("inbox_settings").select("cron_token").eq("id", 1).maybeSingle();
-  return !!data?.cron_token && header === `Bearer ${data.cron_token}`;
+  return bearerMatches(req.headers.get("authorization"), data?.cron_token);
 }
 
 export async function GET(req: Request) {

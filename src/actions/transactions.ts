@@ -26,7 +26,7 @@ import { notifyInvoiceAdded } from "@/lib/notifications";
 import { analyzeInvoice } from "@/lib/invoiceAi";
 import { TEAM_PAYMENT_METHOD_ROLE, isMemberFeeMethod } from "@/lib/constants";
 import { saveSaleTeamRates, type AgreedRateInput } from "@/lib/teamPay";
-import { assertCanModifyTransaction } from "@/lib/txAccess";
+import { assertCanModifyTransaction, canWorkOnSale } from "@/lib/txAccess";
 import { isBlobFileUrl } from "@/lib/fileUrl";
 
 async function requireAuth() {
@@ -236,6 +236,8 @@ export async function logExpenseAction(
     ) {
       return { error: "Forbidden" };
     }
+    // Team members log expenses only on services they're on.
+    if (data.tourId && !(await canWorkOnSale(session, data.tourId))) return { error: "Forbidden" };
     // A service can have several chefs/drivers/…, so record which team member
     // paid out of pocket. Team members are always recorded as themselves (from the
     // session); Admin/Super Guide may name who paid via "Quem pagou?".
@@ -459,6 +461,7 @@ export async function closeTourAction(tourId: string): Promise<void> {
   if (session.user.role !== "Guide" && session.user.role !== "Admin" && session.user.role !== "Super Guide") {
     throw new Error("Forbidden");
   }
+  if (!(await canWorkOnSale(session, tourId))) throw new Error("Forbidden");
   await closeTour(tourId);
   revalidatePath("/guide");
   revalidatePath(`/guide/tours/${tourId}`);
