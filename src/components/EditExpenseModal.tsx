@@ -6,6 +6,8 @@ import type { Transaction, Fornecedor, SplitSummary } from "@/lib/notion";
 import { useRouter } from "next/navigation";
 import { PARTNERS, PARTNER_PAYMENT_METHODS, ownershipForDate, partnerPaymentByMethod } from "@/lib/constants";
 import { WhoPaidPicker, peopleForMethod, type ServicePerson } from "./WhoPaidPicker";
+import { ForeignVatRow } from "./ForeignVatRow";
+import { foreignVatFields, foreignVatForm } from "@/lib/foreignVat";
 
 type FormState = {
   supplier: string;
@@ -20,6 +22,11 @@ type FormState = {
   iva6: number;
   iva13: number;
   iva23: number;
+  /** IVA estrangeiro (ex.: Espanha) — fora do IVA português */
+  country: string;
+  baseForeign: number;
+  ivaForeign: number;
+  ivaForeignRate: number;
   totalCost: number;
   paymentMethod: string;
   socioPessoal: string;
@@ -76,11 +83,17 @@ export function EditExpenseModal({
   const cameraRef = useRef<HTMLInputElement>(null);
 
   // totalCost in Notion is stored as negative; show/work with positive in the form
-  const derivedBases =
+  const foreign = foreignVatForm(transaction);
+  const ptBases =
     Math.abs(transaction.iva6) / 0.06 + Math.abs(transaction.iva13) / 0.13 + Math.abs(transaction.iva23) / 0.23;
   // No base and no IVA but a total (old exempt entries) → treat the total as exempt base
-  const missingBase = !transaction.taxFree && derivedBases === 0 ? Math.abs(transaction.totalCost) : 0;
-  const exemptBase = (Math.abs(transaction.taxFree) || missingBase) - derivedBases;
+  const missingBase = !transaction.taxFree && ptBases === 0 && !foreign.ivaForeign ? Math.abs(transaction.totalCost) : 0;
+  const baseTotal = Math.abs(transaction.taxFree) || missingBase;
+  // Foreign IVA at several rates has no derivable base: the rest of taxFree is its base.
+  if (foreign.ivaForeign && !foreign.baseForeign) {
+    foreign.baseForeign = Math.max(0, Math.round((baseTotal - ptBases) * 100) / 100);
+  }
+  const exemptBase = baseTotal - ptBases - foreign.baseForeign;
   const [form, setForm] = useState<FormState>({
     supplier: transaction.supplier,
     date: transaction.date ?? new Date().toISOString().slice(0, 10),
@@ -95,6 +108,7 @@ export function EditExpenseModal({
     iva6: Math.abs(transaction.iva6),
     iva13: Math.abs(transaction.iva13),
     iva23: Math.abs(transaction.iva23),
+    ...foreign,
     totalCost: Math.abs(transaction.totalCost),
     paymentMethod: transaction.paymentMethod,
     socioPessoal: transaction.socioPessoal ?? "",
@@ -127,20 +141,21 @@ export function EditExpenseModal({
   function update(field: keyof FormState, value: string | number) {
     setForm((f) => {
       const updated = { ...f, [field]: value };
-      if (["base0", "base6", "base13", "base23"].includes(field as string)) {
+      if (["base0", "base6", "base13", "base23", "baseForeign"].includes(field as string)) {
         updated.taxFree =
-          Number(updated.base0) + Number(updated.base6) + Number(updated.base13) + Number(updated.base23);
+          Number(updated.base0) + Number(updated.base6) + Number(updated.base13) + Number(updated.base23) +
+          Number(updated.baseForeign);
       }
-      if (["base0", "base6", "base13", "base23", "taxFree", "iva6", "iva13", "iva23"].includes(field as string)) {
+      if (["base0", "base6", "base13", "base23", "baseForeign", "taxFree", "iva6", "iva13", "iva23", "ivaForeign"].includes(field as string)) {
         updated.totalCost =
           Number(updated.taxFree) + Number(updated.iva6) +
-          Number(updated.iva13) + Number(updated.iva23);
+          Number(updated.iva13) + Number(updated.iva23) + Number(updated.ivaForeign);
       }
       // Total typed with no IVA breakdown → the whole amount is the (exempt) base,
       // otherwise taxFree stays 0 and e.g. sócio redistribution comes out as €0.
       if (field === "totalCost") {
-        const noIva = !updated.iva6 && !updated.iva13 && !updated.iva23;
-        const noRatedBase = !updated.base6 && !updated.base13 && !updated.base23;
+        const noIva = !updated.iva6 && !updated.iva13 && !updated.iva23 && !updated.ivaForeign;
+        const noRatedBase = !updated.base6 && !updated.base13 && !updated.base23 && !updated.baseForeign;
         if (noIva && noRatedBase) {
           updated.base0 = Number(value);
           updated.taxFree = Number(value);
@@ -253,6 +268,7 @@ export function EditExpenseModal({
         iva6: form.iva6,
         iva13: form.iva13,
         iva23: form.iva23,
+        ...foreignVatFields(form),
         totalCost: form.totalCost,
         whoPaid: form.paymentMethod === "Pelo Guia" ? "Guide"
                : form.paymentMethod === "Pelo Chef" ? "Chef"
@@ -439,6 +455,11 @@ export function EditExpenseModal({
                     </div>
                   );
                 })}
+                <ForeignVatRow
+                  country={form.country} baseForeign={form.baseForeign}
+                  ivaForeign={form.ivaForeign} ivaForeignRate={form.ivaForeignRate}
+                  onChange={update}
+                />
                 <div className="grid grid-cols-3 px-3 py-2 border-t border-gray-200 bg-gray-50">
                   <span className="text-xs font-semibold text-gray-600">Total base</span>
                   <span className="text-right text-sm font-semibold text-gray-800">€{(form.taxFree || 0).toFixed(2)}</span>

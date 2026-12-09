@@ -28,6 +28,7 @@ import { TEAM_PAYMENT_METHOD_ROLE, isMemberFeeMethod } from "@/lib/constants";
 import { saveSaleTeamRates, type AgreedRateInput } from "@/lib/teamPay";
 import { assertCanModifyTransaction, canWorkOnSale } from "@/lib/txAccess";
 import { isBlobFileUrl } from "@/lib/fileUrl";
+import { foreignVatFields, type ForeignVat } from "@/lib/foreignVat";
 
 async function requireAuth() {
   const session = await auth();
@@ -144,6 +145,9 @@ export async function markInvoiceCollectedAction(
     iva6: number;
     iva13: number;
     iva23: number;
+    ivaForeign?: number;
+    ivaForeignRate?: number | null;
+    ivaCountry?: string | null;
     totalCost: number;
     invoiceImageUrl?: string;
     fornecedorId?: string | null;
@@ -291,6 +295,7 @@ export async function finishPendingExpenseAction(
   originalStatus?: string,
   paymentMethod?: string,
   supplier?: string,
+  foreignVat?: ForeignVat,
 ): Promise<{ error?: string }> {
   try {
     const session = await requireAuth();
@@ -317,7 +322,7 @@ export async function finishPendingExpenseAction(
     const keepAmounts = await isSplitPart(transactionId);
     await updateTransaction(transactionId, {
       invoiceId,
-      ...(keepAmounts ? {} : { taxFree, iva6, iva13, iva23, totalCost }),
+      ...(keepAmounts ? {} : { taxFree, iva6, iva13, iva23, ...(foreignVat ?? {}), totalCost }),
       status: newStatus,
       ...(invoiceImageUrl ? { invoiceImageUrl } : {}),
     });
@@ -351,6 +356,9 @@ export async function editExpenseAction(
     iva6: number;
     iva13: number;
     iva23: number;
+    ivaForeign?: number;
+    ivaForeignRate?: number | null;
+    ivaCountry?: string | null;
     totalCost: number;
     whoPaid: string;
     paymentMethod: string;
@@ -402,6 +410,11 @@ export async function editExpenseAction(
       iva6: data.iva6,
       iva13: data.iva13,
       iva23: data.iva23,
+      ...(data.ivaForeign !== undefined ? {
+        ivaForeign: data.ivaForeign,
+        ivaForeignRate: data.ivaForeignRate ?? null,
+        ivaCountry: data.ivaCountry ?? null,
+      } : {}),
       totalCost: data.totalCost,
     }),
     whoPaid: data.whoPaid,
@@ -742,6 +755,7 @@ export async function retryAiScanAction(
         iva6: result.iva6,
         iva13: result.iva13,
         iva23: result.iva23,
+        ...foreignVatFields(result),
         totalCost: result.totalCost,
       }),
       precisaDeFatura: "Sim",

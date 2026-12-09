@@ -120,6 +120,7 @@ export const ENTITIES = {
     fields: [
       t("notion_id", "Descrição"), en("type", "Tipo", ["Expense", "Earning"]), d("data", "Data"),
       n("valor", "Valor (despesa negativa)"), n("valor_sem_iva", "Base s/ IVA"), n("iva_6", "IVA 6%"), n("iva_13", "IVA 13%"), n("iva_23", "IVA 23%"),
+      n("iva_estrangeiro", "IVA estrangeiro (não dedutível, ex.: Espanha)"), n("iva_estrangeiro_taxa", "Taxa IVA estrangeiro %"), t("iva_pais", "País do IVA (ISO, ex.: ES)"),
       en("status", "Estado", ["Pending Payment", "Paid"]), t("metodo_pagamento", "Método de pagamento"), t("conta_pagamento", "Conta"),
       t("pago_por", "Pago por"), en("socio_pessoal", "Despesa de sócio", ["António", "Manel", "Bernardo"]), t("id_fatura", "Nº fatura"),
       fk("fornecedor_id", "Fornecedor", "fornecedores"), fk("sale_id", "Venda", "sales"), fk("client_id", "Cliente", "clients"),

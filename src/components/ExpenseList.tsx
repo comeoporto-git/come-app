@@ -1,5 +1,6 @@
 "use client";
 
+import { foreignVatLabel } from "@/lib/foreignVat";
 import { useState } from "react";
 import type { Transaction, Fornecedor, SplitSummary } from "@/lib/notion";
 import { AddExpenseModal } from "./AddExpenseModal";
@@ -140,11 +141,12 @@ export function ExpenseList({
             </div>
 
             {/* IVA breakdown */}
-            {(tx.iva6 > 0 || tx.iva13 > 0 || tx.iva23 > 0) && (
+            {(tx.iva6 > 0 || tx.iva13 > 0 || tx.iva23 > 0 || !!tx.ivaForeign) && (
               <div className="flex gap-3 text-xs text-gray-400 pt-0.5">
                 {tx.iva6 > 0 && <span>IVA 6%: €{tx.iva6.toFixed(2)}</span>}
                 {tx.iva13 > 0 && <span>IVA 13%: €{tx.iva13.toFixed(2)}</span>}
                 {tx.iva23 > 0 && <span>IVA 23%: €{tx.iva23.toFixed(2)}</span>}
+                {!!tx.ivaForeign && <span className="text-amber-600">{foreignVatLabel(tx)}: €{Math.abs(tx.ivaForeign).toFixed(2)}</span>}
               </div>
             )}
 

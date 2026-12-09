@@ -1,5 +1,6 @@
 "use client";
 
+import { foreignVatLabel } from "@/lib/foreignVat";
 import { useState, useTransition, useMemo, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -124,11 +125,12 @@ function ExpensePicker({
                   {e.splitPartCount ? ` · fatura dividida por ${e.splitPartCount} serviços` : e.tourName ? ` · ${e.tourName}` : ""}
                   {e.paymentMethod ? ` · ${e.paymentMethod}` : ""}
                 </p>
-                {(e.iva6 > 0 || e.iva13 > 0 || e.iva23 > 0) && (
+                {(e.iva6 > 0 || e.iva13 > 0 || e.iva23 > 0 || !!e.ivaForeign) && (
                   <p className="text-[10px] text-gray-300">
                     {e.iva6  > 0 && `IVA 6% ${fmtEur(e.iva6)} `}
                     {e.iva13 > 0 && `IVA 13% ${fmtEur(e.iva13)} `}
-                    {e.iva23 > 0 && `IVA 23% ${fmtEur(e.iva23)}`}
+                    {e.iva23 > 0 && `IVA 23% ${fmtEur(e.iva23)} `}
+                    {!!e.ivaForeign && `${foreignVatLabel(e)} ${fmtEur(Math.abs(e.ivaForeign))}`}
                   </p>
                 )}
               </div>
@@ -374,11 +376,12 @@ function LedgerRow({
           {m.paidByName && (
             <p className="text-[10px] text-gray-400 truncate">Pago por: {m.paidByName}</p>
           )}
-          {(m.iva6 > 0 || m.iva13 > 0 || m.iva23 > 0) && (
+          {(m.iva6 > 0 || m.iva13 > 0 || m.iva23 > 0 || !!m.ivaForeign) && (
             <div className="flex gap-x-2 text-[10px] text-gray-400">
               {m.iva6  > 0 && <span>IVA 6% {fmtEur(m.iva6)}</span>}
               {m.iva13 > 0 && <span>IVA 13% {fmtEur(m.iva13)}</span>}
               {m.iva23 > 0 && <span>IVA 23% {fmtEur(m.iva23)}</span>}
+              {!!m.ivaForeign && <span>{foreignVatLabel(m)} {fmtEur(Math.abs(m.ivaForeign))}</span>}
               {m.taxFree > 0 && <span>S/IVA {fmtEur(m.taxFree)}</span>}
             </div>
           )}

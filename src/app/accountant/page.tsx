@@ -6,6 +6,7 @@ import { getStoredTransactions } from "@/lib/enablebanking";
 import { VerifyButton } from "@/components/VerifyButton";
 import { ExportCSVButton } from "@/components/ExportCSVButton";
 import Link from "next/link";
+import { foreignVatLabel } from "@/lib/foreignVat";
 
 function fmt(n: number) {
   return `€${n.toFixed(2)}`;
@@ -317,7 +318,7 @@ export default async function AccountantPage({
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 border-b border-gray-100">
                   <tr>
-                    {["Fatura", "Data", "Fornecedor", "Nº Fatura", "Inc. 6%", "IVA 6%", "Inc. 13%", "IVA 13%", "Inc. 23%", "IVA 23%", "Base Total", "Total", "Status", "Pag.", "ID Banco", "Verificado"].map((h) => (
+                    {["Fatura", "Data", "Fornecedor", "Nº Fatura", "Inc. 6%", "IVA 6%", "Inc. 13%", "IVA 13%", "Inc. 23%", "IVA 23%", "IVA estrangeiro", "Base Total", "Total", "Status", "Pag.", "ID Banco", "Verificado"].map((h) => (
                       <th key={h} className="text-left text-xs font-semibold text-gray-500 px-3 py-2.5 whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
@@ -345,6 +346,9 @@ export default async function AccountantPage({
                       <td className="px-3 py-2.5 text-right text-[#32373c]">{tx.iva13 ? fmt(tx.iva13) : "—"}</td>
                       <td className="px-3 py-2.5 text-right text-gray-500">{tx.iva23 ? fmt(inc(tx.iva23, 0.23)) : "—"}</td>
                       <td className="px-3 py-2.5 text-right text-[#32373c]">{tx.iva23 ? fmt(tx.iva23) : "—"}</td>
+                      <td className="px-3 py-2.5 text-right text-amber-700" title="Não dedutível em Portugal">
+                        {tx.ivaForeign ? <>{fmt(Math.abs(tx.ivaForeign))} <span className="text-[10px] text-gray-400">{foreignVatLabel(tx).replace(/^IVA /, "")}</span></> : "—"}
+                      </td>
                       <td className="px-3 py-2.5 text-right text-[#32373c]">{fmt(tx.taxFree)}</td>
                       <td className="px-3 py-2.5 text-right font-semibold text-[#32373c]">{fmt(tx.totalCost)}</td>
                       <td className="px-3 py-2.5">
@@ -396,6 +400,7 @@ export default async function AccountantPage({
                     {tx.iva6  > 0 && <span>6%: <span className="text-gray-500">{fmt(inc(tx.iva6,  0.06))}</span> inc · {fmt(tx.iva6)} IVA</span>}
                     {tx.iva13 > 0 && <span>13%: <span className="text-gray-500">{fmt(inc(tx.iva13, 0.13))}</span> inc · {fmt(tx.iva13)} IVA</span>}
                     {tx.iva23 > 0 && <span>23%: <span className="text-gray-500">{fmt(inc(tx.iva23, 0.23))}</span> inc · {fmt(tx.iva23)} IVA</span>}
+                    {!!tx.ivaForeign && <span className="text-amber-700">{foreignVatLabel(tx)}: {fmt(Math.abs(tx.ivaForeign))} (não dedutível)</span>}
                   </div>
                   {tx.bankReference && (
                     <p className="font-mono text-xs text-blue-500 truncate" title={tx.bankReference}>
