@@ -28,12 +28,28 @@ export type InvoiceData = {
   iva6: number;
   iva13: number;
   iva23: number;
+  /** ISO 3166 country of the issuer (e.g. "PT", "ES"). Anything but PT means the IVA is foreign. */
+  country?: string;
+  /** Base subject to foreign (non-Portuguese) VAT — part of taxFree. */
+  baseForeign?: number;
+  /** Foreign VAT amount: never Portuguese IVA, not deductible in Portugal. */
+  ivaForeign?: number;
+  /** Foreign VAT rate in % (e.g. 10); 0 when the invoice mixes several foreign rates. */
+  ivaForeignRate?: number;
   totalCost: number;
 };
 
-const BASE_SYSTEM_PROMPT = `You are a Portuguese fiscal document parser. Your ONLY job is to extract structured data from Portuguese receipts and invoices and return valid JSON.
+const BASE_SYSTEM_PROMPT = `You are a fiscal document parser for a Portuguese company. Your ONLY job is to extract structured data from receipts and invoices and return valid JSON.
 
 Portuguese IVA (VAT) rates are: 6% (reduced – food, books), 13% (intermediate – restaurant food), 23% (standard – most goods/services).
+
+FOREIGN INVOICES: most documents are Portuguese, but some come from purchases abroad (e.g. Spain: IVA 4% / 10% / 21%, CIF/NIF "B12345678", "Factura", "Base imponible", "Cuota", "Impuestos incl."; France: TVA 5.5% / 10% / 20%; Italy: IVA 10% / 22%). Decide the issuer's country from its address, tax id, language and rates.
+- country: ISO 3166 two-letter code of the issuer (e.g. "PT", "ES", "FR")
+- If country is NOT "PT", the VAT is foreign: put ALL of it in baseForeign / ivaForeign / ivaForeignRate and set base6, base13, base23, iva6, iva13, iva23 to 0. Never force a foreign rate (e.g. Spain's 10%) into the 6/13/23 fields.
+- baseForeign: base subject to foreign VAT (sum of all foreign-rate rows)
+- ivaForeign: foreign VAT amount (prefer the printed "Cuota"/"IVA"/"TVA" amount; otherwise compute it)
+- ivaForeignRate: the foreign rate in percent (e.g. 10). If the document has several foreign rates, use 0
+- For Portuguese documents set country "PT" and baseForeign, ivaForeign, ivaForeignRate to 0
 
 Extract these fields:
 - supplier: business name — match to the KNOWN SUPPLIERS list when possible, and use LEARNED MAPPINGS to correct abbreviations or typos
@@ -50,8 +66,8 @@ Extract these fields:
 
 Rules:
 1. If a rate is not present in the document, set base and IVA for that rate to 0
-2. taxFree = base6 + base13 + base23
-3. totalCost = taxFree + iva6 + iva13 + iva23
+2. taxFree = base6 + base13 + base23 + baseForeign
+3. totalCost = taxFree + iva6 + iva13 + iva23 + ivaForeign
 4. Return ONLY a JSON object with these exact keys, no markdown fences, no explanation
 5. If you cannot read a value clearly, use 0 for numbers and "" for strings
 6. For supplier: always prefer an exact match from the KNOWN SUPPLIERS list over raw receipt text`;
@@ -85,7 +101,7 @@ export async function analyzeInvoice(
       contentBlock as any,
       {
         type: "text" as const,
-        text: "Extract the invoice data from this Portuguese receipt and return only JSON.",
+        text: "Extract the invoice data from this receipt and return only JSON.",
       },
     ],
   };
@@ -112,7 +128,7 @@ export async function analyzeInvoice(
   const raw = (response.content[0] as { type: string; text: string }).text.trim();
 
   try {
-    return JSON.parse(extractJson(raw)) as InvoiceData;
+    return normalizeForeignVat(JSON.parse(extractJson(raw)) as InvoiceData);
   } catch {
     // Give the model one chance to repair its own malformed JSON before
     // surfacing a failure to the user.
@@ -127,8 +143,43 @@ export async function analyzeInvoice(
       ],
     });
     const repaired = (repair.content[0] as { type: string; text: string }).text.trim();
-    return JSON.parse(extractJson(repaired)) as InvoiceData;
+    return normalizeForeignVat(JSON.parse(extractJson(repaired)) as InvoiceData);
   }
+}
+
+const r2 = (n: unknown) => Math.round((Number(n) || 0) * 100) / 100;
+
+/**
+ * Keeps foreign VAT out of the Portuguese IVA buckets. A non-PT invoice can't carry
+ * Portuguese IVA: if the model still put amounts in 6/13/23, they are moved to the
+ * foreign bucket and the rate is derived from the amounts (e.g. Spain's 10%).
+ */
+export function normalizeForeignVat(d: InvoiceData): InvoiceData {
+  const country = String(d.country ?? "").trim().toUpperCase().slice(0, 2);
+  const out: InvoiceData = { ...d, country: country || "PT" };
+  if (!country || country === "PT") {
+    // A Portuguese invoice can still be keyed as foreign by hand; leave explicit foreign values alone.
+    out.baseForeign = r2(d.baseForeign);
+    out.ivaForeign = r2(d.ivaForeign);
+    out.ivaForeignRate = r2(d.ivaForeignRate);
+    return out;
+  }
+  const baseForeign = r2(Number(d.baseForeign || 0) + Number(d.base6 || 0) + Number(d.base13 || 0) + Number(d.base23 || 0));
+  const ivaForeign = r2(Number(d.ivaForeign || 0) + Number(d.iva6 || 0) + Number(d.iva13 || 0) + Number(d.iva23 || 0));
+  let rate = Number(d.ivaForeignRate) || 0;
+  if (!rate && baseForeign > 0 && ivaForeign > 0) {
+    // VAT rates are whole or half percentages (10%, 5.5%); anything else means
+    // several rates on one invoice → 0 ("várias taxas").
+    const derived = (ivaForeign / baseForeign) * 100;
+    const half = Math.round(derived * 2) / 2;
+    rate = Math.abs(derived - half) < 0.15 ? half : 0;
+  }
+  return {
+    ...out,
+    base6: 0, base13: 0, base23: 0, iva6: 0, iva13: 0, iva23: 0,
+    baseForeign, ivaForeign, ivaForeignRate: rate,
+    taxFree: r2(d.taxFree) || baseForeign,
+  };
 }
 
 function extractJson(raw: string): string {

@@ -62,7 +62,7 @@ export function SocioPersonalExpenseList({
 // (no IVA, taxFree 0) use the total, otherwise the split would show €0.
 function splitBase(e: Transaction): number {
   if (e.taxFree) return Math.abs(e.taxFree);
-  const noIva = !e.iva6 && !e.iva13 && !e.iva23;
+  const noIva = !e.iva6 && !e.iva13 && !e.iva23 && !e.ivaForeign;
   return noIva ? Math.abs(e.totalCost) : 0;
 }
 

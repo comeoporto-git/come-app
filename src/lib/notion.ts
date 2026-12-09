@@ -128,6 +128,12 @@ export type Transaction = {
   iva6: number;
   iva13: number;
   iva23: number;
+  /** IVA cobrado por outro país (ex.: Espanha). Não é dedutível em Portugal, fica fora de iva6/13/23. */
+  ivaForeign?: number;
+  /** Taxa do IVA estrangeiro em % (ex.: 10); null quando a fatura tem várias taxas. */
+  ivaForeignRate?: number | null;
+  /** País do IVA estrangeiro, ISO de 2 letras (ex.: "ES"); null = Portugal. */
+  ivaCountry?: string | null;
   totalCost: number;
   whoPaid: string;
   paymentMethod: string;
@@ -249,6 +255,9 @@ function mapTransactionRow(row: any): Transaction {
     iva6:               row.iva_6         ?? 0,
     iva13:              row.iva_13        ?? 0,
     iva23:              row.iva_23        ?? 0,
+    ivaForeign:         Number(row.iva_estrangeiro ?? 0),
+    ivaForeignRate:     row.iva_estrangeiro_taxa != null ? Number(row.iva_estrangeiro_taxa) : null,
+    ivaCountry:         row.iva_pais      ?? null,
     totalCost:          row.valor         ?? 0,
     whoPaid:            row.pago_por      ?? "",
     paymentMethod:      row.metodo_pagamento ?? "",
@@ -2099,6 +2108,9 @@ export async function createTransaction(
     iva_6:            data.iva6,
     iva_13:           data.iva13,
     iva_23:           data.iva23,
+    iva_estrangeiro:      data.ivaForeign ?? 0,
+    iva_estrangeiro_taxa: data.ivaForeign ? (data.ivaForeignRate ?? null) : null,
+    iva_pais:             data.ivaForeign ? (data.ivaCountry || null) : null,
     valor:            data.supplier?.startsWith("IN -") ? Math.abs(data.totalCost) : -(Math.abs(data.totalCost)),
     pago_por:         data.whoPaid        || null,
     metodo_pagamento: data.paymentMethod  || null,
@@ -2132,6 +2144,9 @@ export async function updateTransaction(
   if (data.iva6              !== undefined) updates.iva_6               = data.iva6;
   if (data.iva13             !== undefined) updates.iva_13              = data.iva13;
   if (data.iva23             !== undefined) updates.iva_23              = data.iva23;
+  if (data.ivaForeign        !== undefined) updates.iva_estrangeiro     = data.ivaForeign;
+  if (data.ivaForeignRate    !== undefined) updates.iva_estrangeiro_taxa = data.ivaForeignRate ?? null;
+  if (data.ivaCountry        !== undefined) updates.iva_pais            = data.ivaCountry || null;
   if (data.totalCost         !== undefined) {
     const isEarning = data.supplier !== undefined && data.supplier.startsWith("IN -");
     updates.valor = isEarning ? Math.abs(data.totalCost) : -(Math.abs(data.totalCost));
@@ -2156,7 +2171,7 @@ export async function updateTransaction(
 // ("part"), all sharing split_group_id. Amounts and the service are per part;
 // every other field describes the invoice itself and is kept the same on all parts.
 
-const PER_PART_COLUMNS = new Set(["valor", "valor_sem_iva", "iva_6", "iva_13", "iva_23", "sale_id"]);
+const PER_PART_COLUMNS = new Set(["valor", "valor_sem_iva", "iva_6", "iva_13", "iva_23", "iva_estrangeiro", "sale_id"]);
 
 /** The split group of a transaction, or null (also when the column doesn't exist yet). */
 async function splitGroupOf(id: string): Promise<string | null> {
@@ -2202,7 +2217,7 @@ export type SplitSummary = {
   groupId: string;
   total: number;
   /** The whole invoice's VAT breakdown (sum of the parts). */
-  vat: { taxFree: number; iva6: number; iva13: number; iva23: number };
+  vat: { taxFree: number; iva6: number; iva13: number; iva23: number; ivaForeign: number };
   parts: SplitPart[];
 };
 
@@ -2211,14 +2226,14 @@ export async function getSplitSummaries(groupIds: (string | null | undefined)[])
   const ids = [...new Set(groupIds.filter((g): g is string => !!g))];
   if (!ids.length) return {};
   const { data, error } = await supabase.from("transactions")
-    .select("id, split_group_id, sale_id, valor, valor_sem_iva, iva_6, iva_13, iva_23, sales!transactions_sale_id_fkey(notion_id, date)")
+    .select("id, split_group_id, sale_id, valor, valor_sem_iva, iva_6, iva_13, iva_23, iva_estrangeiro, sales!transactions_sale_id_fkey(notion_id, date)")
     .in("split_group_id", ids);
   if (error) return {};
   const out: Record<string, SplitSummary> = {};
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const r of (data ?? []) as any[]) {
     const g = (out[r.split_group_id] ??= {
-      groupId: r.split_group_id, total: 0, vat: { taxFree: 0, iva6: 0, iva13: 0, iva23: 0 }, parts: [],
+      groupId: r.split_group_id, total: 0, vat: { taxFree: 0, iva6: 0, iva13: 0, iva23: 0, ivaForeign: 0 }, parts: [],
     });
     const amount = Math.abs(Number(r.valor ?? 0));
     const add = (a: number, b: unknown) => Math.round((a + Number(b ?? 0)) * 100) / 100;
@@ -2226,6 +2241,7 @@ export async function getSplitSummaries(groupIds: (string | null | undefined)[])
     g.vat = {
       taxFree: add(g.vat.taxFree, r.valor_sem_iva), iva6: add(g.vat.iva6, r.iva_6),
       iva13: add(g.vat.iva13, r.iva_13), iva23: add(g.vat.iva23, r.iva_23),
+      ivaForeign: add(g.vat.ivaForeign, r.iva_estrangeiro),
     };
     g.parts.push({ id: r.id, saleId: r.sale_id ?? null, saleRef: r.sales?.notion_id ?? "", amount });
   }
@@ -2285,9 +2301,9 @@ export async function splitTransaction(id: string, parts: SplitInput[]): Promise
   // The original row stays on its own service if it's one of the parts.
   const ordered = [...parts].sort((a, b) => Number(b.saleId === row.sale_id) - Number(a.saleId === row.sale_id));
   const sign = Number(row.valor ?? 0) < 0 ? -1 : 1;
-  const shareCols = ["valor_sem_iva", "iva_6", "iva_13", "iva_23"] as const;
+  const shareCols = ["valor_sem_iva", "iva_6", "iva_13", "iva_23", "iva_estrangeiro"] as const;
   const remaining: Record<string, number> = Object.fromEntries(shareCols.map((c) => [c, cents(Number(row[c] ?? 0))]));
-  type PartAmounts = { saleId: string; valor: number; valor_sem_iva: number; iva_6: number; iva_13: number; iva_23: number };
+  type PartAmounts = { saleId: string; valor: number; valor_sem_iva: number; iva_6: number; iva_13: number; iva_23: number; iva_estrangeiro: number };
   const amounts: PartAmounts[] = ordered.map((p, i) => {
     const isLast = i === ordered.length - 1;
     const shares = {} as Record<(typeof shareCols)[number], number>;
@@ -2306,7 +2322,7 @@ export async function splitTransaction(id: string, parts: SplitInput[]): Promise
   const copies = amounts.slice(1).map((a) => ({
     ...invoiceFields,
     sale_id: a.saleId,
-    valor: a.valor, valor_sem_iva: a.valor_sem_iva, iva_6: a.iva_6, iva_13: a.iva_13, iva_23: a.iva_23,
+    valor: a.valor, valor_sem_iva: a.valor_sem_iva, iva_6: a.iva_6, iva_13: a.iva_13, iva_23: a.iva_23, iva_estrangeiro: a.iva_estrangeiro,
     split_group_id: groupId,
   }));
   const { data: inserted, error: insError } = await supabase.from("transactions").insert(copies).select("id");
@@ -2315,7 +2331,7 @@ export async function splitTransaction(id: string, parts: SplitInput[]): Promise
   const first = amounts[0];
   const { error: updError } = await supabase.from("transactions").update({
     sale_id: first.saleId,
-    valor: first.valor, valor_sem_iva: first.valor_sem_iva, iva_6: first.iva_6, iva_13: first.iva_13, iva_23: first.iva_23,
+    valor: first.valor, valor_sem_iva: first.valor_sem_iva, iva_6: first.iva_6, iva_13: first.iva_13, iva_23: first.iva_23, iva_estrangeiro: first.iva_estrangeiro,
     split_group_id: groupId,
   }).eq("id", id);
   if (updError) {
@@ -2334,7 +2350,7 @@ export async function removeSplitPart(id: string, giveToId?: string): Promise<vo
   const group = await splitGroupOf(id);
   if (!group) throw new Error("Esta despesa não está dividida");
   const { data: rows } = await supabase.from("transactions")
-    .select("id, valor, valor_sem_iva, iva_6, iva_13, iva_23")
+    .select("id, valor, valor_sem_iva, iva_6, iva_13, iva_23, iva_estrangeiro")
     .eq("split_group_id", group);
   const part = (rows ?? []).find((r) => r.id === id);
   const others = (rows ?? []).filter((r) => r.id !== id);
@@ -2347,6 +2363,7 @@ export async function removeSplitPart(id: string, giveToId?: string): Promise<vo
     iva_6: add(target.iva_6, part.iva_6),
     iva_13: add(target.iva_13, part.iva_13),
     iva_23: add(target.iva_23, part.iva_23),
+    iva_estrangeiro: add(target.iva_estrangeiro, part.iva_estrangeiro),
     ...(others.length === 1 ? { split_group_id: null } : {}),
   }).eq("id", target.id);
   if (error) throw new Error(`removeSplitPart: ${error.message}`);

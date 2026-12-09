@@ -8,6 +8,8 @@ import { markInvoiceCollectedAction, createFornecedorAction, markAiScanFailedAct
 import type { Transaction, Fornecedor } from "@/lib/notion";
 import { normalizeImage } from "@/lib/image";
 import { DuplicateInvoiceWarning } from "./DuplicateInvoiceWarning";
+import { ForeignVatRow } from "./ForeignVatRow";
+import { foreignVatFields } from "@/lib/foreignVat";
 
 type Step = "capture" | "scanning" | "review";
 
@@ -22,6 +24,10 @@ const EMPTY_FORM: InvoiceData = {
   iva6: 0,
   iva13: 0,
   iva23: 0,
+  country: "PT",
+  baseForeign: 0,
+  ivaForeign: 0,
+  ivaForeignRate: 0,
   totalCost: 0,
 };
 
@@ -133,16 +139,17 @@ export function InvoiceCollectionModal({
     setForm((f) => {
       const updated = { ...f, [field]: value };
       // Recalculate taxFree when any per-rate base changes
-      if (["base6", "base13", "base23"].includes(field as string)) {
-        updated.taxFree = Number(updated.base6) + Number(updated.base13) + Number(updated.base23);
+      if (["base6", "base13", "base23", "baseForeign"].includes(field as string)) {
+        updated.taxFree = Number(updated.base6) + Number(updated.base13) + Number(updated.base23) + Number(updated.baseForeign || 0);
       }
       // Recalculate totalCost when any tax field changes
-      if (["base6", "base13", "base23", "taxFree", "iva6", "iva13", "iva23"].includes(field as string)) {
+      if (["base6", "base13", "base23", "baseForeign", "taxFree", "iva6", "iva13", "iva23", "ivaForeign"].includes(field as string)) {
         updated.totalCost =
           Number(updated.taxFree) +
           Number(updated.iva6) +
           Number(updated.iva13) +
-          Number(updated.iva23);
+          Number(updated.iva23) +
+          Number(updated.ivaForeign || 0);
       }
       return updated;
     });
@@ -197,6 +204,7 @@ export function InvoiceCollectionModal({
         iva6: form.iva6,
         iva13: form.iva13,
         iva23: form.iva23,
+        ...foreignVatFields(form),
         totalCost: form.totalCost,
         invoiceImageUrl,
         fornecedorId: selectedFornecedorId || null,
@@ -434,6 +442,11 @@ export function InvoiceCollectionModal({
                         </div>
                       );
                     })}
+                    <ForeignVatRow
+                      country={form.country} baseForeign={form.baseForeign}
+                      ivaForeign={form.ivaForeign} ivaForeignRate={form.ivaForeignRate}
+                      onChange={update}
+                    />
                     <div className="grid grid-cols-3 px-3 py-2 border-t border-gray-200 bg-gray-50">
                       <span className="text-xs font-semibold text-gray-600">Total base</span>
                       <span className="text-right text-sm font-semibold text-gray-800">€{(form.taxFree || 0).toFixed(2)}</span>
