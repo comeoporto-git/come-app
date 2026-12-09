@@ -1,5 +1,6 @@
 "use client";
 
+import { netCost } from "@/lib/foreignVat";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { AnalyticsDateRangePicker, type DateRange } from "@/components/AnalyticsDateRangePicker";
@@ -803,7 +804,8 @@ export function AnalyticsDashboard({
     const yoyPreviousLabel = firstYear && firstYear === lastYear ? String(Number(firstYear) - 1) : "Ano anterior";
 
     // Per-tour revenue & cost (for service profitability + guide cost comparison)
-    // "Net" figures use taxFree (valor sem IVA) instead of the tax-inclusive totalCost
+    // "Net" figures use taxFree (valor sem IVA) instead of the tax-inclusive totalCost;
+    // foreign VAT isn't recoverable, so it stays in the net cost.
     const tourRevMap: Record<string, number> = {};
     const tourCostMap: Record<string, number> = {};
     const tourRevMapNet: Record<string, number> = {};
@@ -815,7 +817,7 @@ export function AnalyticsDashboard({
         tourRevMapNet[t.tourId] = (tourRevMapNet[t.tourId] ?? 0) + t.taxFree;
       } else if (!isEarning(t)) {
         tourCostMap[t.tourId]    = (tourCostMap[t.tourId]    ?? 0) + Math.abs(t.totalCost);
-        tourCostMapNet[t.tourId] = (tourCostMapNet[t.tourId] ?? 0) + Math.abs(t.taxFree);
+        tourCostMapNet[t.tourId] = (tourCostMapNet[t.tourId] ?? 0) + netCost(t);
       }
     }
 

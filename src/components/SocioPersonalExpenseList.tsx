@@ -1,5 +1,6 @@
 "use client";
 
+import { netCost } from "@/lib/foreignVat";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { setSocioTransferenciaFeitaAction } from "@/actions/transactions";
@@ -60,8 +61,9 @@ export function SocioPersonalExpenseList({
 
 // Amount split between partners. VAT-exempt expenses logged with only a total
 // (no IVA, taxFree 0) use the total, otherwise the split would show €0.
+// Foreign VAT isn't recoverable, so it's part of the amount split.
 function splitBase(e: Transaction): number {
-  if (e.taxFree) return Math.abs(e.taxFree);
+  if (e.taxFree) return netCost(e);
   const noIva = !e.iva6 && !e.iva13 && !e.iva23 && !e.ivaForeign;
   return noIva ? Math.abs(e.totalCost) : 0;
 }

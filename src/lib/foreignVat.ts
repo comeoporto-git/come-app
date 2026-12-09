@@ -51,3 +51,11 @@ export function foreignVatLabel(t: { ivaForeignRate?: number | null; ivaCountry?
   if (t.ivaForeignRate) parts.push(`${t.ivaForeignRate}%`);
   return parts.join(" ");
 }
+
+/**
+ * Real cost of an expense before recoverable IVA: the base plus any foreign VAT,
+ * which can't be deducted in Portugal and so is part of what the expense costs.
+ */
+export function netCost(t: { taxFree: number; ivaForeign?: number }): number {
+  return Math.abs(Number(t.taxFree) || 0) + Math.abs(Number(t.ivaForeign) || 0);
+}
