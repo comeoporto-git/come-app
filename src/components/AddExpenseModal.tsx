@@ -7,7 +7,7 @@ import { logExpenseAction, finishPendingExpenseAction, createFornecedorAction } 
 import type { Transaction, Fornecedor } from "@/lib/notion";
 import { normalizeImage } from "@/lib/image";
 import { useRouter } from "next/navigation";
-import { PARTNERS, PARTNER_PAYMENT_METHODS, ownershipForDate, partnerPaymentByMethod, isMemberFeeMethod } from "@/lib/constants";
+import { PARTNERS, PARTNER_PAYMENT_METHODS, ownershipForDate, partnerPaymentByMethod, isMemberFeeMethod, isPaidByMemberMethod } from "@/lib/constants";
 import { WhoPaidPicker, peopleForMethod, type ServicePerson } from "./WhoPaidPicker";
 import { DuplicateInvoiceWarning } from "./DuplicateInvoiceWarning";
 import { ForeignVatRow } from "./ForeignVatRow";
@@ -261,6 +261,9 @@ export function AddExpenseModal({
           ? (chefExpenseType === "service-invoice" ? "Decorador Fee" : "Pelo Decorador")
           : isHonorarios ? "Honorários"
           : paymentMethod;
+        // Paid out of a team member's or partner's own pocket: COME owes them a
+        // reimbursement, never the supplier, so "Ainda não pago" doesn't apply.
+        const paidByMember = isPaidByMemberMethod(effectivePaymentMethod);
 
         const selectedFornecedor = fornecedores.find(
           (f) => f.name.toLowerCase() === form.supplier.toLowerCase()
@@ -289,7 +292,7 @@ export function AddExpenseModal({
                  : "Company",
           paymentMethod: effectivePaymentMethod,
           status: isHonorarios ? "Pending Receipt"
-                 : notPaidYet ? "Pending Payment"
+                 : notPaidYet && !paidByMember ? "Pending Payment"
                  : form.invoiceId ? (isMemberFeeMethod(effectivePaymentMethod) ? "Pending Payment" : "Paid")
                  : "Pending Receipt",
           tourId,
@@ -711,7 +714,8 @@ export function AddExpenseModal({
 
               {/* Not paid yet checkbox — hidden for Honorários (always Pending Receipt at creation)
                   and for the member's own fee invoice (always unpaid until COME transfers it) */}
-              {!pendingTransaction && !honorariosMember && chefExpenseType !== "service-invoice" && (
+              {!pendingTransaction && !honorariosMember && chefExpenseType !== "service-invoice"
+                && !(isChef || isGuide || isDriver || isLogistics || isDecorador) && !isPaidByMemberMethod(paymentMethod) && (
                 <label className="flex items-center gap-3 cursor-pointer select-none">
                   <div
                     onClick={() => setNotPaidYet((v) => !v)}
