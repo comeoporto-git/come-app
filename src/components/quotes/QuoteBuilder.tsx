@@ -518,6 +518,7 @@ export function QuoteBuilder({
         <CatalogPicker
           items={items}
           guests={totals.guests}
+          fornecedores={fornecedores}
           onClose={() => setPickerFor(null)}
           onAdd={(ls) => {
             addLines(ls.map((l) => ({ ...l, category: l.category === "Transporte" ? "Transporte" : pickerFor })));

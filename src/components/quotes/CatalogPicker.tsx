@@ -10,18 +10,21 @@ import {
   type SupplierItem,
 } from "@/lib/eventQuotes";
 
-type Pick = { line: QuoteLine };
+type Pick = { line: QuoteLine; custom?: boolean };
 
 const dateFmt = new Intl.DateTimeFormat("pt-PT", { month: "short", year: "numeric" });
 
 export function CatalogPicker({
   items,
   guests,
+  fornecedores,
   onAdd,
   onClose,
 }: {
   items: SupplierItem[];
   guests: number;
+  /** Every supplier, including those with no catalogue items yet. */
+  fornecedores: { id: string; name: string }[];
   onAdd: (lines: QuoteLine[]) => void;
   onClose: () => void;
 }) {
@@ -30,6 +33,7 @@ export function CatalogPicker({
   const [category, setCategory] = useState("");
   const [picked, setPicked] = useState<Map<string, Pick>>(new Map());
   const searchRef = useRef<HTMLInputElement>(null);
+  const customSeq = useRef(0);
 
   useEffect(() => {
     searchRef.current?.focus();
@@ -69,6 +73,41 @@ export function CatalogPicker({
       return next;
     });
 
+  /** A line that isn't in the catalogue: any supplier (or none), price optional. */
+  const addCustom = () => {
+    const name = query.trim();
+    if (!name) return;
+    const key = `custom-${++customSeq.current}`;
+    const fornecedorId = supplier ? (items.find((i) => i.fornecedorName === supplier)?.fornecedorId ?? null) : null;
+    setPicked((m) =>
+      new Map(m).set(key, {
+        custom: true,
+        line: {
+          category: category === "Transporte" ? "Transporte" : "Material",
+          description: name.charAt(0).toUpperCase() + name.slice(1),
+          supplierItemId: null,
+          fornecedorId,
+          qtyMode: "fixed",
+          quantity: 1,
+          unitCost: 0,
+          vatRate: 0.23,
+          notes: null,
+          course: null,
+        },
+      }),
+    );
+    setQuery("");
+    searchRef.current?.focus();
+  };
+  const removeCustom = (key: string) =>
+    setPicked((m) => {
+      const next = new Map(m);
+      next.delete(key);
+      return next;
+    });
+  const customPicks = [...picked.entries()].filter(([, p]) => p.custom);
+  const sortedFornecedores = useMemo(() => [...fornecedores].sort((a, b) => a.name.localeCompare(b.name, "pt")), [fornecedores]);
+
   const pickedTotal = [...picked.values()].reduce((s, p) => s + lineUnits(p.line, guests) * p.line.unitCost, 0);
 
   return (
@@ -86,6 +125,9 @@ export function CatalogPicker({
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && filtered.length === 0) addCustom();
+              }}
               placeholder="Procurar: copo vinho, cadeira, prato ladeiro…"
               className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#667470] focus:ring-2 focus:ring-[#667470]/15"
             />
@@ -100,7 +142,71 @@ export function CatalogPicker({
         </div>
 
         <ul className="flex-1 overflow-y-auto divide-y divide-gray-50">
-          {filtered.length === 0 && <li className="p-8 text-center text-sm text-gray-400">Nada encontrado. Adiciona artigos em Preços de fornecedores.</li>}
+          {customPicks.map(([key, p]) => (
+            <li key={key} className="px-4 py-2.5 bg-[#667470]/5">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => removeCustom(key)}
+                  className="w-5 h-5 rounded-md border-2 shrink-0 flex items-center justify-center text-[11px] bg-[#32373c] border-[#32373c] text-white"
+                  aria-label="Remover"
+                >
+                  ✓
+                </button>
+                <input
+                  value={p.line.description}
+                  onChange={(e) => patch(key, { description: e.target.value })}
+                  className="flex-1 min-w-0 text-sm font-medium bg-transparent border-b border-dashed border-gray-300 focus:outline-none focus:border-[#667470] py-0.5"
+                  aria-label="Descrição"
+                />
+                <span className="text-[10px] uppercase tracking-wide text-gray-400 shrink-0">fora do catálogo</span>
+              </div>
+              <div className="flex items-center gap-2 mt-2 ml-8 flex-wrap">
+                <select
+                  value={p.line.fornecedorId ?? ""}
+                  onChange={(e) => patch(key, { fornecedorId: e.target.value || null })}
+                  className="border border-gray-200 rounded-lg px-2 py-1 text-xs bg-white focus:outline-none focus:border-[#667470] max-w-[12rem]"
+                  aria-label="Fornecedor"
+                >
+                  <option value="">Sem fornecedor</option>
+                  {sortedFornecedores.map((f) => (
+                    <option key={f.id} value={f.id}>{f.name}</option>
+                  ))}
+                </select>
+                <div className="flex rounded-lg bg-white border border-gray-200 p-0.5 text-[11px] font-medium">
+                  {(["per_pax", "fixed"] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => patch(key, { qtyMode: m, quantity: m === "fixed" ? Math.max(1, lineUnits(p.line, guests)) : 1 })}
+                      className={`px-2 py-1 rounded-md ${p.line.qtyMode === m ? "bg-[#32373c] text-white" : "text-gray-500"}`}
+                    >
+                      {m === "per_pax" ? "por pax" : "total"}
+                    </button>
+                  ))}
+                </div>
+                <DecimalInput value={p.line.quantity} onChange={(n) => patch(key, { quantity: n })} label="Quantidade" />
+                <span className="text-xs text-gray-400">×</span>
+                <DecimalInput value={p.line.unitCost} onChange={(n) => patch(key, { unitCost: n })} label="Preço unitário" placeholder="€ —" blankZero />
+                <span className="text-xs text-gray-500 tabular-nums">
+                  = {lineUnits(p.line, guests)} un ·{" "}
+                  {p.line.unitCost > 0 ? eur(lineUnits(p.line, guests) * p.line.unitCost) : <span className="text-amber-600">sem preço</span>}
+                </span>
+              </div>
+            </li>
+          ))}
+          {query.trim() && (
+            <li className="px-4 py-2.5">
+              <button type="button" onClick={addCustom} className="w-full flex items-center gap-3 text-left group">
+                <span className="w-5 h-5 rounded-md border-2 border-dashed border-gray-300 shrink-0 flex items-center justify-center text-xs text-gray-400 group-hover:border-[#667470] group-hover:text-[#32373c]">+</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-medium truncate">Adicionar «{query.trim()}» fora do catálogo</span>
+                  <span className="block text-xs text-gray-400">Sem preço ou de outro fornecedor — defines o preço depois</span>
+                </span>
+              </button>
+            </li>
+          )}
+          {filtered.length === 0 && !query.trim() && <li className="p-8 text-center text-sm text-gray-400">Nada encontrado. Adiciona artigos em Preços de fornecedores.</li>}
           {filtered.map((item) => {
             const p = picked.get(item.id);
             const best = item.compareKey ? cheapest.get(item.compareKey) : undefined;
@@ -144,16 +250,7 @@ export function CatalogPicker({
                         </button>
                       ))}
                     </div>
-                    <input
-                      inputMode="decimal"
-                      value={String(p.line.quantity).replace(".", ",")}
-                      onChange={(e) => {
-                        const n = Number(e.target.value.replace(",", "."));
-                        if (Number.isFinite(n)) patch(item.id, { quantity: n });
-                      }}
-                      className="w-16 border border-gray-200 rounded-lg px-2 py-1 text-sm text-right tabular-nums focus:outline-none focus:border-[#667470]"
-                      aria-label="Quantidade"
-                    />
+                    <DecimalInput value={p.line.quantity} onChange={(n) => patch(item.id, { quantity: n })} label="Quantidade" />
                     <span className="text-xs text-gray-500 tabular-nums">
                       = {lineUnits(p.line, guests)} un · {eur(lineUnits(p.line, guests) * p.line.unitCost)}
                     </span>
@@ -196,5 +293,39 @@ function Chip({ active, onClick, children, subtle }: { active: boolean; onClick:
     >
       {children}
     </button>
+  );
+}
+
+function DecimalInput({
+  value,
+  onChange,
+  label,
+  placeholder,
+  blankZero,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  label: string;
+  placeholder?: string;
+  blankZero?: boolean;
+}) {
+  const fmt = (n: number) => (blankZero && !n ? "" : String(n).replace(".", ","));
+  const [text, setText] = useState(fmt(value));
+  // Keep partial input ("1,") while typing, but follow changes made elsewhere (mode toggle).
+  const parsed = Number(text.replace(",", ".") || 0);
+  const shown = parsed === value ? text : fmt(value);
+  return (
+    <input
+      inputMode="decimal"
+      value={shown}
+      placeholder={placeholder}
+      onChange={(e) => {
+        setText(e.target.value);
+        const n = Number(e.target.value.replace(",", ".") || 0);
+        if (Number.isFinite(n)) onChange(n);
+      }}
+      className="w-16 border border-gray-200 rounded-lg px-2 py-1 text-sm text-right tabular-nums focus:outline-none focus:border-[#667470]"
+      aria-label={label}
+    />
   );
 }
