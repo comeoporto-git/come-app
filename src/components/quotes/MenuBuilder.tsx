@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   COURSE_PRESETS,
   courseLineFromItem,
@@ -13,6 +12,7 @@ import {
   type QuoteLine,
   type SupplierItem,
 } from "@/lib/eventQuotes";
+import { DragHandle, useDragReorder } from "./useDragReorder";
 
 type Line = QuoteLine & { key: string };
 
@@ -282,43 +282,7 @@ function CourseCard({
   const [name, setName] = useState(course);
   const cost = lines.reduce((s, l) => s + lineCost(l, guests), 0);
 
-  // Drag to reorder: a live preview order while the handle is held, committed on release.
-  const [drag, setDrag] = useState<{ key: string; order: string[] } | null>(null);
-  const rowRefs = useRef(new Map<string, HTMLLIElement>());
-  const byKey = new Map(lines.map((l) => [l.key, l]));
-  const shown = drag ? drag.order.map((k) => byKey.get(k)).filter((l): l is Line => !!l) : lines;
-
-  // Listen on window: React moves the dragged row in the DOM, which would drop pointer capture.
-  function startDrag(e: ReactPointerEvent<HTMLButtonElement>, key: string) {
-    if (lines.length < 2 || e.button !== 0) return;
-    e.preventDefault();
-    let order = lines.map((l) => l.key);
-    const initial = order.join("|");
-    setDrag({ key, order });
-    const onMove = (ev: PointerEvent) => {
-      const others = order.filter((k) => k !== key);
-      let at = 0;
-      for (const k of others) {
-        const r = rowRefs.current.get(k)?.getBoundingClientRect();
-        if (r && ev.clientY > r.top + r.height / 2) at += 1;
-      }
-      const next = [...others.slice(0, at), key, ...others.slice(at)];
-      if (next.join("|") !== order.join("|")) {
-        order = next;
-        setDrag({ key, order });
-      }
-    };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-      if (order.join("|") !== initial) onReorder(order);
-      setDrag(null);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-  }
+  const { shown, draggingKey, rowRef, handle } = useDragReorder(lines, onReorder);
 
   return (
     <div className="rounded-2xl border border-gray-100 bg-gray-50/60 p-3 flex flex-col gap-2">
@@ -346,36 +310,12 @@ function CourseCard({
           {shown.map((l) => (
             <li
               key={l.key}
-              ref={(el) => {
-                if (el) rowRefs.current.set(l.key, el);
-                else rowRefs.current.delete(l.key);
-              }}
+              ref={rowRef(l.key)}
               className={`group flex items-center gap-2 bg-white rounded-xl pl-1 pr-2.5 py-1.5 transition-shadow ${
-                drag?.key === l.key ? "shadow-lg ring-2 ring-[#667470]/40 relative z-10" : ""
+                draggingKey === l.key ? "shadow-lg ring-2 ring-[#667470]/40 relative z-10" : ""
               }`}
             >
-              <button
-                type="button"
-                onPointerDown={(e) => startDrag(e, l.key)}
-                onKeyDown={(e) => {
-                  const i = lines.findIndex((x) => x.key === l.key);
-                  const j = e.key === "ArrowUp" ? i - 1 : e.key === "ArrowDown" ? i + 1 : -1;
-                  if (j < 0 || j >= lines.length) return;
-                  e.preventDefault();
-                  const keys = lines.map((x) => x.key);
-                  [keys[i], keys[j]] = [keys[j], keys[i]];
-                  onReorder(keys);
-                }}
-                className={`touch-none select-none px-0.5 text-gray-300 hover:text-gray-500 ${lines.length < 2 ? "invisible" : drag ? "cursor-grabbing" : "cursor-grab"}`}
-                aria-label="Arrastar para reordenar (ou setas ↑ ↓)"
-                title="Arrastar para reordenar"
-              >
-                <svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
-                  <circle cx="2.5" cy="3" r="1.3" /><circle cx="7.5" cy="3" r="1.3" />
-                  <circle cx="2.5" cy="8" r="1.3" /><circle cx="7.5" cy="8" r="1.3" />
-                  <circle cx="2.5" cy="13" r="1.3" /><circle cx="7.5" cy="13" r="1.3" />
-                </svg>
-              </button>
+              <DragHandle {...handle(l.key)} />
               <span className="w-8 h-8 shrink-0 rounded-lg bg-gray-50 flex items-center justify-center text-base leading-none" aria-hidden="true">
                 {itemIcon(l.description)}
               </span>

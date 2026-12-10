@@ -27,6 +27,7 @@ import {
 import type { ClientOption, EventSaleOption, EventService } from "@/lib/eventQuotesData";
 import { CatalogPicker } from "./CatalogPicker";
 import { MenuBuilder } from "./MenuBuilder";
+import { DragHandle, Sortable } from "./useDragReorder";
 
 type Fornecedor = { id: string; name: string };
 type Draft = Omit<Quote, "lines" | "createdAt" | "updatedAt">;
@@ -112,16 +113,14 @@ export function QuoteBuilder({
     setLines((ls) => [...ls, ...toLines(newOnes)]);
     markDirty();
   };
-  const moveLine = (key: string, dir: -1 | 1) => {
+  /** Puts a section's lines in the given order, keeping their slots among the other lines. */
+  const reorderLines = (keys: string[]) => {
     setLines((ls) => {
-      const i = ls.findIndex((l) => l.key === key);
-      const cat = ls[i]?.category;
-      let j = i + dir;
-      while (j >= 0 && j < ls.length && ls[j].category !== cat) j += dir;
-      if (i < 0 || j < 0 || j >= ls.length) return ls;
-      const copy = [...ls];
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-      return copy;
+      const set = new Set(keys);
+      const byKey = new Map(ls.map((l) => [l.key, l]));
+      const ordered = keys.map((k) => byKey.get(k)!).filter(Boolean);
+      let i = 0;
+      return ls.map((l) => (set.has(l.key) && i < ordered.length ? ordered[i++] : l));
     });
     markDirty();
   };
@@ -408,15 +407,24 @@ export function QuoteBuilder({
                   <span className="text-right pr-1">Total</span>
                   <span />
                 </div>
+                <Sortable rows={catLines} onReorder={reorderLines}>
+                {({ shown, draggingKey, rowRef, handle }) => (
                 <ul className="divide-y divide-gray-50 md:divide-y-0 px-1 md:px-3 pb-2">
-                  {catLines.map((l) => {
+                  {shown.map((l) => {
                     const item = l.supplierItemId ? itemsById.get(l.supplierItemId) : undefined;
                     const cheaper = item?.compareKey ? cheapest.get(item.compareKey) : undefined;
                     const hasCheaper = !!cheaper && cheaper.id !== item?.id && (cheaper.unitPrice ?? 0) < l.unitCost;
                     const outdated = item && item.unitPrice !== null && item.unitPrice !== l.unitCost;
                     return (
-                      <li key={l.key} className="group flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_118px_76px_56px_88px_92px_52px] gap-1 md:items-center py-2 md:py-0.5">
+                      <li
+                        key={l.key}
+                        ref={rowRef(l.key)}
+                        className={`group flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_118px_76px_56px_88px_92px_52px] gap-1 md:items-center py-2 md:py-0.5 rounded-xl transition-shadow ${
+                          draggingKey === l.key ? "bg-white shadow-lg ring-2 ring-[#667470]/40 relative z-10" : ""
+                        }`}
+                      >
                         <div className="min-w-0 flex items-start gap-1">
+                          <DragHandle {...handle(l.key)} className="mt-1.5 -ml-1" />
                           <span className="w-7 h-7 mt-0.5 shrink-0 rounded-lg bg-gray-50 flex items-center justify-center text-sm leading-none" aria-hidden="true">
                             {itemIcon(l.description, item?.category ?? l.category)}
                           </span>
@@ -490,7 +498,6 @@ export function QuoteBuilder({
                         <NumberCell value={l.unitCost} onChange={(v) => updateLine(l.key, { unitCost: v })} label="Custo unitário" step={0.05} warn={!(l.unitCost > 0)} />
                         <span className="text-sm font-semibold text-right tabular-nums pr-1">{eur(lineCost(l, totals.guests))}</span>
                         <div className="flex justify-end gap-0.5 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-                          <button type="button" onClick={() => moveLine(l.key, -1)} className="text-gray-300 hover:text-gray-600 text-xs px-1" aria-label="Subir">↑</button>
                           <button type="button" onClick={() => removeLine(l.key)} className="text-gray-300 hover:text-rose-600 text-sm px-1" aria-label="Remover linha">✕</button>
                         </div>
                         </div>
@@ -498,6 +505,8 @@ export function QuoteBuilder({
                     );
                   })}
                 </ul>
+                )}
+                </Sortable>
                 <div className="px-4 pb-3 flex gap-3 text-xs">
                   <button
                     type="button"
