@@ -76,7 +76,15 @@ export function QuoteBuilder({
   const [draft, setDraft] = useState<Draft>(initialDraft);
   const [lines, setLines] = useState<Line[]>(() => toLines(initialLines));
   const [dirty, setDirty] = useState(false);
-  const [saving, startSaving] = useTransition();
+  const [saving, setSaving] = useState(false);
+  /** Bumped on every edit, so a save that finishes after newer edits doesn't mark them saved. */
+  const revRef = useRef(0);
+  const inFlight = useRef(false);
+  const queued = useRef(false);
+  const markDirty = () => {
+    revRef.current += 1;
+    setDirty(true);
+  };
   const [busy, startBusy] = useTransition();
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
@@ -90,19 +98,19 @@ export function QuoteBuilder({
 
   const update = <K extends keyof Draft>(k: K, v: Draft[K]) => {
     setDraft((d) => ({ ...d, [k]: v }));
-    setDirty(true);
+    markDirty();
   };
   const updateLine = (key: string, patch: Partial<QuoteLine>) => {
     setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
-    setDirty(true);
+    markDirty();
   };
   const removeLine = (key: string) => {
     setLines((ls) => ls.filter((l) => l.key !== key));
-    setDirty(true);
+    markDirty();
   };
   const addLines = (newOnes: QuoteLine[]) => {
     setLines((ls) => [...ls, ...toLines(newOnes)]);
-    setDirty(true);
+    markDirty();
   };
   const moveLine = (key: string, dir: -1 | 1) => {
     setLines((ls) => {
@@ -115,25 +123,41 @@ export function QuoteBuilder({
       [copy[i], copy[j]] = [copy[j], copy[i]];
       return copy;
     });
-    setDirty(true);
+    markDirty();
   };
 
-  const save = useCallback(() => {
-    setMessage(null);
-    startSaving(async () => {
-      const { id, ...header } = draft;
+  const saveRef = useRef<() => Promise<void>>(async () => {});
+  /** Saves the whole quote. Edits made while a save is running are saved right after it. */
+  const save = useCallback(async () => {
+    if (inFlight.current) {
+      queued.current = true;
+      return;
+    }
+    if (!draft.name.trim()) return; // wait until it has a name again
+    inFlight.current = true;
+    setSaving(true);
+    const rev = revRef.current;
+    const { id, ...header } = draft;
+    try {
       const res = await saveQuoteAction(id, header, lines.map(({ key: _k, ...l }) => { void _k; return l; }));
       if (res.error !== undefined) setMessage({ kind: "error", text: res.error });
       else {
-        setDirty(false);
-        setMessage({ kind: "ok", text: "Guardado" });
-        router.refresh();
+        setMessage((m) => (m?.kind === "error" ? null : m));
+        if (revRef.current === rev) setDirty(false);
       }
-    });
-  }, [draft, lines, router]);
+    } catch {
+      setMessage({ kind: "error", text: "Sem ligação — não foi possível guardar" });
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
+    if (queued.current) {
+      queued.current = false;
+      saveRef.current();
+    }
+  }, [draft, lines]);
 
   // Ctrl/Cmd+S saves; warn before leaving with unsaved changes.
-  const saveRef = useRef(save);
   useEffect(() => { saveRef.current = save; }, [save]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -145,6 +169,19 @@ export function QuoteBuilder({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  // Autosave: a moment after the last change.
+  useEffect(() => {
+    if (!dirty) return;
+    const t = setTimeout(() => saveRef.current(), 800);
+    return () => clearTimeout(t);
+  }, [dirty, draft, lines]);
+  // Leaving the tab or the page: save now instead of waiting.
+  useEffect(() => {
+    if (!dirty) return;
+    const flush = () => document.visibilityState === "hidden" && saveRef.current();
+    document.addEventListener("visibilitychange", flush);
+    return () => document.removeEventListener("visibilitychange", flush);
+  }, [dirty]);
   useEffect(() => {
     if (!dirty) return;
     const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); };
@@ -158,8 +195,8 @@ export function QuoteBuilder({
   }, [message]);
 
   function copyAs(asTemplate: boolean) {
-    if (dirty && !confirm("Há alterações por guardar. A cópia usa a última versão guardada. Continuar?")) return;
     startBusy(async () => {
+      if (dirty) await save(); // the copy is made from the saved version
       const res = await createQuoteAction({ fromId: draft.id, asTemplate, name: asTemplate ? `Template · ${draft.name}` : undefined });
       if (res.error !== undefined) setMessage({ kind: "error", text: res.error });
       else router.push(`/admin/orcamentos/${res.id}`);
@@ -211,7 +248,6 @@ export function QuoteBuilder({
           {message && (
             <span className={`text-xs px-3 py-1.5 rounded-full ${message.kind === "ok" ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>{message.text}</span>
           )}
-          {dirty && !message && <span className="text-xs text-white/70">Alterações por guardar</span>}
           <ActionsMenu
             isTemplate={draft.isTemplate}
             hasService={!!draft.serviceId}
@@ -221,15 +257,19 @@ export function QuoteBuilder({
             onSaveAsService={() => setServiceDialog(true)}
             onDelete={remove}
           />
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving || !dirty}
-            className="bg-white text-[#32373c] text-sm font-semibold px-5 py-2 rounded-xl shadow-sm hover:bg-gray-50 disabled:opacity-60"
-            title="Ctrl/⌘ + S"
-          >
-            {saving ? "A guardar…" : dirty ? "Guardar" : "Guardado ✓"}
-          </button>
+          <span className="text-xs text-white/80 min-w-[7rem] text-right tabular-nums" role="status" aria-live="polite">
+            {saving ? "A guardar…" : dirty ? (message?.kind === "error" ? "" : "Alterações por guardar…") : "✓ Guardado automaticamente"}
+          </span>
+          {dirty && !saving && message?.kind === "error" && (
+            <button
+              type="button"
+              onClick={() => save()}
+              className="bg-white text-[#32373c] text-sm font-semibold px-4 py-2 rounded-xl shadow-sm hover:bg-gray-50"
+              title="Ctrl/⌘ + S"
+            >
+              Tentar de novo
+            </button>
+          )}
         </div>
       </div>
 
@@ -325,7 +365,7 @@ export function QuoteBuilder({
             onAddLines={addLines}
             onUpdateLine={updateLine}
             onRemoveLine={removeLine}
-            onReplaceLines={(fn) => { setLines((ls) => fn(ls)); setDirty(true); }}
+            onReplaceLines={(fn) => { setLines((ls) => fn(ls)); markDirty(); }}
           />
 
           {/* ── Lines by category ───────────────────────────────────── */}
@@ -532,9 +572,7 @@ export function QuoteBuilder({
           <p className="text-base font-bold">{eur(totals.pricePerPax)}<span className="text-xs font-normal text-white/60"> /pax s/ IVA</span></p>
           <p className="text-xs text-white/60 truncate">Total {eur(totals.price)} · margem {pct(totals.margin)}</p>
         </div>
-        <button type="button" onClick={save} disabled={saving || !dirty} className="bg-white text-[#32373c] text-sm font-semibold px-4 py-2 rounded-xl disabled:opacity-60">
-          {saving ? "…" : dirty ? "Guardar" : "✓"}
-        </button>
+        <span className="text-xs text-white/70 shrink-0" role="status">{saving ? "A guardar…" : dirty ? "…" : "✓ Guardado"}</span>
       </div>
 
       {pickerFor && (
@@ -970,7 +1008,7 @@ function ServiceDialog({
             Cria um serviço do tipo Evento (aparece em Produtos &amp; Serviços e nas reservas) e liga-lhe este template. Cada novo orçamento desse serviço começa com estas linhas.
           </p>
         </div>
-        {dirty && <p className="text-xs bg-amber-50 text-amber-700 rounded-xl px-3 py-2">Guarda primeiro as alterações — o serviço usa as linhas guardadas.</p>}
+        {dirty && <p className="text-xs bg-amber-50 text-amber-700 rounded-xl px-3 py-2">A guardar as últimas alterações…</p>}
         <label className="block">
           <span className="block text-xs font-medium text-gray-500 mb-1">Nome do serviço</span>
           <input value={name} onChange={(e) => setName(e.target.value)} className={field} autoFocus />

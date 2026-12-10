@@ -30,7 +30,8 @@ export default async function OrcamentoPage({ params }: { params: Promise<{ id: 
     <div className="min-h-screen bg-[#667470] text-[#32373c]">
       <main className="max-w-7xl mx-auto px-4 py-6 pb-28 lg:pb-8">
         <QuoteBuilder
-          key={quote.updatedAt}
+          // Not updatedAt: autosave revalidates this page, and remounting would lose focus mid-typing.
+          key={quote.id}
           quote={quote}
           items={items.filter((i) => i.active)}
           services={services}
