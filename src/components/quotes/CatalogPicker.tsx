@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   cheapestByCompareKey,
   eur,
+  itemIcon,
   lineFromItem,
   lineUnits,
   type QuoteLine,
@@ -223,6 +224,9 @@ export function CatalogPicker({
                   >
                     {p ? "✓" : ""}
                   </button>
+                  <span className="w-8 h-8 shrink-0 rounded-lg bg-gray-50 flex items-center justify-center text-base leading-none" aria-hidden="true">
+                    {itemIcon(item.name, item.category)}
+                  </span>
                   <button type="button" onClick={() => toggle(item)} className="flex-1 min-w-0 text-left">
                     <p className="text-sm font-medium truncate">{item.name}</p>
                     <p className="text-xs text-gray-400 truncate">

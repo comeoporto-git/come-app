@@ -14,6 +14,7 @@ import {
   QUOTE_STATUSES,
   cheapestByCompareKey,
   eur,
+  itemIcon,
   lineCost,
   lineUnits,
   pct,
@@ -375,7 +376,11 @@ export function QuoteBuilder({
                     const outdated = item && item.unitPrice !== null && item.unitPrice !== l.unitCost;
                     return (
                       <li key={l.key} className="group flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_118px_76px_56px_88px_92px_52px] gap-1 md:items-center py-2 md:py-0.5">
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex items-start gap-1">
+                          <span className="w-7 h-7 mt-0.5 shrink-0 rounded-lg bg-gray-50 flex items-center justify-center text-sm leading-none" aria-hidden="true">
+                            {itemIcon(l.description, item?.category ?? l.category)}
+                          </span>
+                          <div className="min-w-0 flex-1">
                           <input value={l.description} onChange={(e) => updateLine(l.key, { description: e.target.value })} className={`${cell} font-medium`} aria-label="Descrição" />
                           {(!l.supplierItemId || l.fornecedorId || hasCheaper || outdated) && (
                             <div className="flex flex-wrap gap-1 px-2 -mt-0.5 pb-1">
@@ -425,6 +430,7 @@ export function QuoteBuilder({
                               )}
                             </div>
                           )}
+                          </div>
                         </div>
                         <div className="grid grid-cols-[84px_48px_30px_60px_1fr_28px] gap-1 items-center px-1 md:contents">
                         <div className="flex rounded-lg bg-gray-100 p-0.5 text-[11px] font-medium w-full">

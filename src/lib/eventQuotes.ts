@@ -196,6 +196,59 @@ export function courseLineFromItem(item: SupplierItem, course: string): QuoteLin
   return { ...lineFromItem(item), category: "Material", qtyMode: "per_pax", quantity: 1, course };
 }
 
+/**
+ * An emoji that shows what an item is at a glance, guessed from its name.
+ * Order matters: "Garfos de peixe" is a fork, "Copos vinho do Porto" a glass.
+ */
+const ICON_RULES: [RegExp, string][] = [
+  [/\bchavenas?\b|\bpires\b|\bbules?\b/, "☕"],
+  [/\bfacas?\b|\bfaqueiro/, "🔪"],
+  [/\bgarfos?\b/, "🍴"],
+  [/\bcolher(es)?\b|\bconchas?\b/, "🥄"],
+  [/\btalher(es)?\b/, "🍴"],
+  [/\bflutes?\b|champanhe|espumante/, "🥂"],
+  [/\bcopos?\b.*\b(agua|sumo|tumbler|long ?drink|neutro)|\b(agua|tumbler|long ?drink)\b.*\bcopos?\b/, "🥛"],
+  [/\bcopos?\b.*(whisk|gin|cocktail|digestivo|shot)|\bshots?\b/, "🥃"],
+  [/\bcopos?\b|\bcalice/, "🍷"],
+  [/\baquecedor|\blareira|\bbraseir|\bfogareiro|\bgas\b/, "🔥"],
+  [/\bextintor/, "🧯"],
+  [/\bjarros?\b|\bjarras?\b|\bdecanter|\bgarrafa|\bcaneca|\bbidao/, "🫗"],
+  [/\bcafe\b|\bcha\b/, "☕"],
+  [/\btigelas?\b|\btacas?\b|\bsopeir|\bbowl|\bramekin/, "🥣"],
+  [/\bpratos?\b|\btravessas?\b|\bbandejas?\b|\btabuleiros?\b|\bmarcadores?\b|\bsous?.?plat/, "🍽️"],
+  [/\bcadeiras?\b|\bbancos?\b|\bpuffs?\b|\bsofa|\bcoxins?\b|\balmofad/, "🪑"],
+  [/\btendas?\b|\bguarda.?sol|\bchapeus?\b|\btoldo/, "⛱️"],
+  [/\btoalhas?\b|\bguardanapos?\b|\bpanos?\b|\bnaperon|\bsaiotes?\b|\bcaminho de mesa/, "🧺"],
+  [/\bmantas?\b/, "🧣"],
+  [/\bmesas?\b|\bbalcao|\bbuffet/, "🪵"],
+  [/\bdecorac/, "🎀"],
+  [/\bvelas?\b|\bcastic|\blanterna/, "🕯️"],
+  [/\bflor(es)?\b|\barranjos?\b|\bcentros? de mesa/, "💐"],
+  [/\bluz(es)?\b|\bcandeeiro|\biluminac|\bgambiarra|\blampada/, "💡"],
+  [/\bgelo\b|\bglaciar|\bcuvete|\bbalde|\bfrapp?e/, "🧊"],
+  [/\bfrigorifico|\barca\b|\bcongelador|\bforno|\bplaca|\bchafing|\bequipamento/, "🔌"],
+  [/\bsom\b|\bcolunas?\b|\bmicrofone|\bdj\b/, "🔊"],
+  [/\btransporte|\bcarrinha|\bentrega|\bdeslocac|\bquilometro|\bpiquete/, "🚚"],
+  [/\bstaff|\bempregad|\bchef\b|\bcopa\b|\bequipa\b/, "🧑‍🍳"],
+  [/\bespaco\b|\baluguer do espaco/, "🏛️"],
+  [/\bvinhos?\b|\bbebidas?\b/, "🍾"],
+  [/\bcomida|\bfood/, "🥘"],
+];
+
+export function itemIcon(name: string, category?: string): string {
+  const n = name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  for (const [re, icon] of ICON_RULES) if (re.test(n)) return icon;
+  const c = (category ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  if (c.includes("copo")) return "🍷";
+  if (c.includes("talher")) return "🍴";
+  if (c.includes("louca") || c.includes("servico")) return "🍽️";
+  if (c.includes("textei")) return "🧺";
+  if (c.includes("mobili")) return "🪑";
+  if (c.includes("exterior")) return "⛱️";
+  if (c.includes("equipa")) return "🔌";
+  return "📦";
+}
+
 export const COURSE_PRESETS = ["Snack", "Couvert", "Entrada", "Sopa", "Peixe", "Carne", "Principal", "Pré-sobremesa", "Sobremesa", "Café"];
 
 /** Next free course name: "Snack" → "Snack 2" when "Snack" or "Snack 1" exists. */

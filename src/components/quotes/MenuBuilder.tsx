@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   COURSE_PRESETS,
   courseLineFromItem,
   eur,
+  itemIcon,
   lineCost,
   lineUnits,
   nextCourseName,
@@ -100,6 +102,15 @@ export function MenuBuilder({
     [copy[i], copy[j]] = [copy[j], copy[i]];
     onCourses(copy);
   }
+  /** Puts a course's lines in the given order, keeping their slots among the other lines. */
+  function reorderCourse(name: string, keys: string[]) {
+    onReplaceLines((ls) => {
+      const byKey = new Map(ls.map((l) => [l.key, l]));
+      const ordered = keys.map((k) => byKey.get(k)).filter((l): l is Line => !!l && l.course === name);
+      let i = 0;
+      return ls.map((l) => (l.course === name && i < ordered.length ? ordered[i++] : l));
+    });
+  }
   function duplicateCourse(name: string) {
     const base = name.replace(/\s+\d+$/, "");
     const copyName = nextCourseName(base, courses);
@@ -188,6 +199,7 @@ export function MenuBuilder({
             onRemove={() => removeCourse(course)}
             onMove={(d) => moveCourse(course, d)}
             onDuplicate={() => duplicateCourse(course)}
+            onReorder={(keys) => reorderCourse(course, keys)}
             onAdd={(l) => onAddLines([l])}
             onUpdateLine={onUpdateLine}
             onRemoveLine={onRemoveLine}
@@ -223,7 +235,7 @@ export function MenuBuilder({
           <div className="flex flex-wrap gap-1.5">
             {totals.map((t) => (
               <span key={t.name} className="text-xs bg-[#667470]/10 text-[#32373c] rounded-full px-3 py-1 tabular-nums">
-                {t.name} <span className="font-semibold">{t.units} un</span>
+                <span aria-hidden="true">{itemIcon(t.name)} </span>{t.name} <span className="font-semibold">{t.units} un</span>
                 {t.perPax > 0 && <span className="text-gray-500"> · {String(t.perPax).replace(".", ",")}/pax</span>}
               </span>
             ))}
@@ -246,6 +258,7 @@ function CourseCard({
   onRemove,
   onMove,
   onDuplicate,
+  onReorder,
   onAdd,
   onUpdateLine,
   onRemoveLine,
@@ -261,12 +274,52 @@ function CourseCard({
   onRemove: () => void;
   onMove: (dir: -1 | 1) => void;
   onDuplicate: () => void;
+  onReorder: (keys: string[]) => void;
   onAdd: (line: QuoteLine) => void;
   onUpdateLine: (key: string, patch: Partial<QuoteLine>) => void;
   onRemoveLine: (key: string) => void;
 }) {
   const [name, setName] = useState(course);
   const cost = lines.reduce((s, l) => s + lineCost(l, guests), 0);
+
+  // Drag to reorder: a live preview order while the handle is held, committed on release.
+  const [drag, setDrag] = useState<{ key: string; order: string[] } | null>(null);
+  const rowRefs = useRef(new Map<string, HTMLLIElement>());
+  const byKey = new Map(lines.map((l) => [l.key, l]));
+  const shown = drag ? drag.order.map((k) => byKey.get(k)).filter((l): l is Line => !!l) : lines;
+
+  // Listen on window: React moves the dragged row in the DOM, which would drop pointer capture.
+  function startDrag(e: ReactPointerEvent<HTMLButtonElement>, key: string) {
+    if (lines.length < 2 || e.button !== 0) return;
+    e.preventDefault();
+    let order = lines.map((l) => l.key);
+    const initial = order.join("|");
+    setDrag({ key, order });
+    const onMove = (ev: PointerEvent) => {
+      const others = order.filter((k) => k !== key);
+      let at = 0;
+      for (const k of others) {
+        const r = rowRefs.current.get(k)?.getBoundingClientRect();
+        if (r && ev.clientY > r.top + r.height / 2) at += 1;
+      }
+      const next = [...others.slice(0, at), key, ...others.slice(at)];
+      if (next.join("|") !== order.join("|")) {
+        order = next;
+        setDrag({ key, order });
+      }
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      if (order.join("|") !== initial) onReorder(order);
+      setDrag(null);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }
+
   return (
     <div className="rounded-2xl border border-gray-100 bg-gray-50/60 p-3 flex flex-col gap-2">
       <div className="flex items-center gap-2">
@@ -290,8 +343,42 @@ function CourseCard({
 
       {lines.length > 0 && (
         <ul className="space-y-1">
-          {lines.map((l) => (
-            <li key={l.key} className="flex items-center gap-2 bg-white rounded-xl px-2.5 py-1.5">
+          {shown.map((l) => (
+            <li
+              key={l.key}
+              ref={(el) => {
+                if (el) rowRefs.current.set(l.key, el);
+                else rowRefs.current.delete(l.key);
+              }}
+              className={`group flex items-center gap-2 bg-white rounded-xl pl-1 pr-2.5 py-1.5 transition-shadow ${
+                drag?.key === l.key ? "shadow-lg ring-2 ring-[#667470]/40 relative z-10" : ""
+              }`}
+            >
+              <button
+                type="button"
+                onPointerDown={(e) => startDrag(e, l.key)}
+                onKeyDown={(e) => {
+                  const i = lines.findIndex((x) => x.key === l.key);
+                  const j = e.key === "ArrowUp" ? i - 1 : e.key === "ArrowDown" ? i + 1 : -1;
+                  if (j < 0 || j >= lines.length) return;
+                  e.preventDefault();
+                  const keys = lines.map((x) => x.key);
+                  [keys[i], keys[j]] = [keys[j], keys[i]];
+                  onReorder(keys);
+                }}
+                className={`touch-none select-none px-0.5 text-gray-300 hover:text-gray-500 ${lines.length < 2 ? "invisible" : drag ? "cursor-grabbing" : "cursor-grab"}`}
+                aria-label="Arrastar para reordenar (ou setas ↑ ↓)"
+                title="Arrastar para reordenar"
+              >
+                <svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
+                  <circle cx="2.5" cy="3" r="1.3" /><circle cx="7.5" cy="3" r="1.3" />
+                  <circle cx="2.5" cy="8" r="1.3" /><circle cx="7.5" cy="8" r="1.3" />
+                  <circle cx="2.5" cy="13" r="1.3" /><circle cx="7.5" cy="13" r="1.3" />
+                </svg>
+              </button>
+              <span className="w-8 h-8 shrink-0 rounded-lg bg-gray-50 flex items-center justify-center text-base leading-none" aria-hidden="true">
+                {itemIcon(l.description)}
+              </span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm truncate">{l.description}</p>
                 <p className="text-[10px] text-gray-400 tabular-nums">
@@ -395,6 +482,7 @@ function MaterialSearch({
                 onMouseEnter={() => setActive(i)}
                 className={`w-full text-left px-3 py-1.5 flex items-center gap-2 ${active === i ? "bg-gray-50" : ""}`}
               >
+                <span className="w-6 text-center shrink-0" aria-hidden="true">{itemIcon(r.name, r.category)}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm truncate">{r.name}</span>
                   <span className="block text-[10px] text-gray-400">{r.fornecedorName} · {r.category}</span>
