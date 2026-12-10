@@ -84,6 +84,7 @@ export function QuoteBuilder({
   const totals = useMemo(() => quoteTotals(draft, lines), [draft, lines]);
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const cheapest = useMemo(() => cheapestByCompareKey(items), [items]);
+  const sortedFornecedores = useMemo(() => [...fornecedores].sort((a, b) => a.name.localeCompare(b.name, "pt")), [fornecedores]);
   const fornecedorName = useCallback((id: string | null) => fornecedores.find((f) => f.id === id)?.name ?? null, [fornecedores]);
 
   const update = <K extends keyof Draft>(k: K, v: Draft[K]) => {
@@ -376,9 +377,25 @@ export function QuoteBuilder({
                       <li key={l.key} className="group flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_118px_76px_56px_88px_92px_52px] gap-1 md:items-center py-2 md:py-0.5">
                         <div className="min-w-0">
                           <input value={l.description} onChange={(e) => updateLine(l.key, { description: e.target.value })} className={`${cell} font-medium`} aria-label="Descrição" />
-                          {(l.fornecedorId || hasCheaper || outdated) && (
+                          {(!l.supplierItemId || l.fornecedorId || hasCheaper || outdated) && (
                             <div className="flex flex-wrap gap-1 px-2 -mt-0.5 pb-1">
-                              {l.fornecedorId && <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">{fornecedorName(l.fornecedorId)}</span>}
+                              {l.supplierItemId ? (
+                                l.fornecedorId && <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">{fornecedorName(l.fornecedorId)}</span>
+                              ) : (
+                                <select
+                                  value={l.fornecedorId ?? ""}
+                                  onChange={(e) => updateLine(l.key, { fornecedorId: e.target.value || null })}
+                                  className={`text-[10px] pl-1 pr-0.5 py-0.5 rounded border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#667470] max-w-[11rem] ${
+                                    l.fornecedorId ? "bg-gray-100 text-gray-500" : "bg-transparent text-gray-300 hover:text-gray-500 hover:bg-gray-50"
+                                  }`}
+                                  aria-label="Fornecedor"
+                                >
+                                  <option value="">+ fornecedor</option>
+                                  {sortedFornecedores.map((f) => (
+                                    <option key={f.id} value={f.id}>{f.name}</option>
+                                  ))}
+                                </select>
+                              )}
                               {outdated && (
                                 <button
                                   type="button"
