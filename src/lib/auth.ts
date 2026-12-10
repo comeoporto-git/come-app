@@ -1,4 +1,4 @@
-import NextAuth from "next-auth";
+import NextAuth, { type Session } from "next-auth";
 import Google from "next-auth/providers/google";
 import Resend from "next-auth/providers/resend";
 import PgAdapter from "@auth/pg-adapter";
@@ -7,6 +7,7 @@ import { getTeamMemberByEmail } from "@/lib/notion";
 import { getDb } from "@/lib/db";
 import { dbSslOptions } from "@/lib/dbSsl";
 import type { TeamMember } from "@/lib/notion";
+import { GMAIL_SCOPE, saveInboxGoogleAccount } from "@/lib/google-token";
 
 declare module "next-auth" {
   interface Session {
@@ -47,7 +48,39 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    async signIn({ user }) {
+    async signIn({ user, account, profile }) {
+      // An admin who is already signed in and comes back from Google with
+      // Gmail consent is connecting the inbox, not logging in. That Google
+      // account may be a different one (the COME account), possibly already
+      // linked to another user or not in the Team DB — the normal sign-in
+      // would then fail (AccessDenied / OAuthAccountNotLinked) and lose the
+      // tokens. Save them here and go straight back to the inbox instead.
+      if (account?.provider === "google" && account.access_token && (account.scope ?? "").includes("googleapis.com/auth/")) {
+        let current: Session | null = null;
+        try {
+          current = (await auth()) as Session | null;
+        } catch { /* no session */ }
+        if (current?.user?.id && current.user.role === "Admin") {
+          if (!(account.scope ?? "").split(/\s+/).includes(GMAIL_SCOPE)) return "/admin/inbox?ligacao=sem_gmail";
+          try {
+            await saveInboxGoogleAccount({
+              providerAccountId: account.providerAccountId,
+              email: (profile?.email as string | undefined) ?? user.email ?? null,
+              name: (profile?.name as string | undefined) ?? user.name ?? null,
+              accessToken: account.access_token,
+              refreshToken: account.refresh_token ?? null,
+              expiresAt: account.expires_at ?? null,
+              scope: account.scope ?? null,
+              idToken: account.id_token ?? null,
+              tokenType: account.token_type ?? null,
+            });
+          } catch (e) {
+            console.error("[inbox connect] could not save Google account", e);
+            return "/admin/inbox?ligacao=erro";
+          }
+          return "/admin/inbox?ligacao=ok";
+        }
+      }
       if (!user.email) return false;
       const member = await getTeamMemberByEmail(user.email);
       // Block anyone not in the Notion Team DB

@@ -24,12 +24,12 @@ async function connectGmail() {
 const FILTERS = ["pendentes", "todos", "tratados"] as const;
 type Filter = (typeof FILTERS)[number];
 
-export default async function InboxPage({ searchParams }: { searchParams: Promise<{ t?: string; f?: string }> }) {
+export default async function InboxPage({ searchParams }: { searchParams: Promise<{ t?: string; f?: string; ligacao?: string }> }) {
   const session = await auth();
   if (!session || session.user.role !== "Admin") redirect("/");
   // Opening the page is enough for the 2-minute background reading to start.
   await rememberAppUrl().catch(() => {});
-  const { t, f } = await searchParams;
+  const { t, f, ligacao } = await searchParams;
   const filter: Filter = (FILTERS as readonly string[]).includes(f ?? "") ? (f as Filter) : "pendentes";
 
   const { data: settings } = await supabase.from("inbox_settings").select("*").eq("id", 1).maybeSingle();
@@ -161,6 +161,24 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             </form>
           ) : null}
         </div>
+
+        {ligacao === "sem_gmail" || ligacao === "erro" || (!connected && tok.status !== "no_token") ? (
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-sm text-red-700 space-y-1 max-w-xl mb-4">
+            {ligacao === "sem_gmail" || tok.status === "no_scope" ? (
+              <>
+                <p className="font-semibold">A conta Google foi ligada, mas sem autorização para o Gmail.</p>
+                <p>
+                  Na janela da Google, <strong>marca as caixas</strong> &quot;Ler, compor e enviar emails…&quot; e &quot;Ver os eventos do
+                  calendário&quot; antes de clicar em Continuar. Depois volta a clicar em &quot;Ligar Gmail e Calendário&quot;.
+                </p>
+              </>
+            ) : (
+              <p>
+                Não foi possível guardar a ligação à Google{tok.status === "error" ? `: ${tok.message}` : ""}. Tenta novamente.
+              </p>
+            )}
+          </div>
+        ) : null}
 
         {!connected ? (
           <div className="bg-white rounded-2xl p-6 text-sm text-gray-600 space-y-2 max-w-xl">

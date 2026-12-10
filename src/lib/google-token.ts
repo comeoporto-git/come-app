@@ -80,3 +80,62 @@ export async function getInboxOwnerUserId(): Promise<string | null> {
   const { data } = await supabase.from("inbox_settings").select("owner_user_id").eq("id", 1).maybeSingle();
   return (data?.owner_user_id as string | null) ?? null;
 }
+
+/**
+ * Stores the Google account an admin just connected for the inbox (Gmail +
+ * Calendar consent) and makes it the inbox owner. The account keeps its own
+ * user row: the one it is already linked to, the user with its email, or a new
+ * one — so connecting the COME Google account never swaps who is signed in.
+ */
+export async function saveInboxGoogleAccount(a: {
+  providerAccountId: string;
+  email: string | null;
+  name: string | null;
+  accessToken: string;
+  refreshToken: string | null;
+  expiresAt: number | null;
+  scope: string | null;
+  idToken: string | null;
+  tokenType: string | null;
+}): Promise<string> {
+  const sql = getDb();
+  const linked = await sql<{ userId: number | string }[]>`
+    SELECT "userId" FROM accounts WHERE provider = 'google' AND "providerAccountId" = ${a.providerAccountId} LIMIT 1
+  `;
+  let userId: string;
+  if (linked[0]) {
+    userId = String(linked[0].userId);
+    await sql`
+      UPDATE accounts
+      SET access_token  = ${a.accessToken},
+          refresh_token = COALESCE(${a.refreshToken}, refresh_token),
+          expires_at    = ${a.expiresAt},
+          scope         = ${a.scope},
+          id_token      = COALESCE(${a.idToken}, id_token),
+          token_type    = COALESCE(${a.tokenType}, token_type)
+      WHERE provider = 'google' AND "providerAccountId" = ${a.providerAccountId}
+    `;
+  } else {
+    const byEmail = a.email
+      ? await sql<{ id: number | string }[]>`SELECT id FROM users WHERE lower(email) = lower(${a.email}) LIMIT 1`
+      : [];
+    if (byEmail[0]) {
+      userId = String(byEmail[0].id);
+    } else {
+      const created = await sql<{ id: number | string }[]>`
+        INSERT INTO users (name, email) VALUES (${a.name}, ${a.email}) RETURNING id
+      `;
+      userId = String(created[0].id);
+    }
+    await sql`
+      INSERT INTO accounts ("userId", type, provider, "providerAccountId", access_token, refresh_token, expires_at, scope, id_token, token_type)
+      VALUES (${userId}, 'oidc', 'google', ${a.providerAccountId}, ${a.accessToken}, ${a.refreshToken}, ${a.expiresAt}, ${a.scope}, ${a.idToken}, ${a.tokenType})
+    `;
+  }
+
+  const { supabase } = await import("./notion");
+  const patch: Record<string, unknown> = { owner_user_id: userId };
+  if (a.email) patch.owner_email = a.email;
+  await supabase.from("inbox_settings").update(patch).eq("id", 1);
+  return userId;
+}
