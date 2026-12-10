@@ -42,6 +42,11 @@ export function partnerPaymentByMethod(method: string | null | undefined) {
   return PARTNER_PAYMENT_METHODS.find((p) => p.method === method);
 }
 
+/** "Pelo Guia", "Pelo Chef", … or "Pago pelo <sócio>": someone paid it themselves and is owed a reimbursement. */
+export function isPaidByMemberMethod(method: string | null | undefined): boolean {
+  return !!method && (method.startsWith("Pelo ") || !!partnerPaymentByMethod(method));
+}
+
 export function partnerPaymentByWhoPaid(whoPaid: string | null | undefined) {
   return PARTNER_PAYMENT_METHODS.find((p) => p.whoPaid === whoPaid);
 }
