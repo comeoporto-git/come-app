@@ -5,7 +5,7 @@ import Link from "next/link";
 import { updateTourServiceInfoAction } from "@/actions/transactions";
 import { MapsLink } from "@/components/MapsLink";
 import { ChildrenInputs } from "@/components/pricing/ChildrenInputs";
-import { NO_CHILDREN, childrenSummary, type Children } from "@/lib/pricing";
+import { NO_CHILDREN, TRANSPORT_BY_DMC, childrenSummary, type Children } from "@/lib/pricing";
 
 const STATUS_OPTIONS = ["Pending", "Confirmed", "Finalised", "Invoiced", "Paid", "Cancelled"];
 const STATUS_COLORS: Record<string, string> = {
@@ -275,6 +275,7 @@ export function ServiceInfoEditor({
               <label className="text-xs text-gray-500 mb-1 block">Transporte ({draftTransportHours}h)</label>
               <select value={draftTransport} onChange={(e) => setDraftTransport(e.target.value)} className="input bg-white">
                 <option value="">Sem transporte</option>
+                <option value={TRANSPORT_BY_DMC}>{TRANSPORT_BY_DMC}</option>
                 {transportVehicles.map(v => <option key={v} value={v}>{v}</option>)}
               </select>
               <p className="text-xs text-gray-400 mt-1">Ao mudar o transporte, a faturação (IN-) é atualizada, exceto se o serviço já estiver faturado ou pago.</p>

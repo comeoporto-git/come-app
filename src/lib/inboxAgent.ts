@@ -4,6 +4,7 @@ import { structured, obj, arr, str, int, bool, nullable, TASK_MODEL } from "@/li
 import { guidePrompt } from "@/lib/companyGuide";
 import { getAvailability, type DayAvailability } from "@/lib/availability";
 import { priceLines, priceTableHtml, priceLinesText, type PricedLine } from "@/lib/priceTable";
+import { TRANSPORT_BY_DMC } from "@/lib/pricing";
 import { analyzeInvoice } from "@/lib/invoiceAi";
 import {
   getProfile, listChangedThreadIds, isRateLimit, listThreadIds, getThreadMeta, getThread, getAttachment, toApiThreadId, parseAddress,
@@ -596,7 +597,7 @@ Regras:
 - linked_sale_id: o sale_id da venda a que esta conversa diz respeito. Usa as vendas "ligadas a esta conversa" se existirem; senão uma venda do mesmo cliente ou da lista de próximas vendas SÓ se for claramente a mesma (mesmo cliente/data/serviço). Caso contrário null.
 - new_booking: true se é um pedido de reserva/orçamento novo que ainda não existe como venda.
 - requests: cada serviço/data pedido (para orçamento, disponibilidade ou reserva). service_id tem de ser um id da lista de serviços (o mais próximo do pedido) ou null. Datas em yyyy-mm-dd (assume o próximo ano em que a data faz sentido se o ano não for dito). guests = total de pessoas incluindo crianças.
-- sale_updates: só para a venda ligada, só campos cujo valor no email é NOVO ou DIFERENTE do que está na venda. Para "notes" dá o texto completo novo (notas atuais + o que acrescentar). status só "Confirmed" ou "Cancelled" quando o cliente confirma/cancela explicitamente — aceitar a nossa proposta ou dizer que podemos avançar com a reserva também é confirmar (se a venda está Pending, propõe "Confirmed"). transport_vehicle: se a outra parte diz que assegura o transporte ou não precisa do nosso, propõe "none" (sem transporte); se pede transporte, o veículo. number_of_guests e crianças como número em texto. date yyyy-mm-dd, horas HH:MM.
+- sale_updates: só para a venda ligada, só campos cujo valor no email é NOVO ou DIFERENTE do que está na venda. Para "notes" dá o texto completo novo (notas atuais + o que acrescentar). status só "Confirmed" ou "Cancelled" quando o cliente confirma/cancela explicitamente — aceitar a nossa proposta ou dizer que podemos avançar com a reserva também é confirmar (se a venda está Pending, propõe "Confirmed"). transport_vehicle: se a outra parte diz que assegura o transporte ou não precisa do nosso, propõe "none" (sem transporte); se pede transporte, o veículo. number_of_guests e crianças como número em texto. date yyyy-mm-dd, horas HH:MM. start_time/end_time só quando o cliente indica ou aceita claramente essa hora; nunca as mudes para a duração standard por iniciativa nossa (se há diferença, a resposta pede uma confirmação clara).
 - booking_info: informação partilhada pelo cliente (nomes, contacto, alergias, mobilidade, contacto de emergência, ponto de encontro, notas) — útil para uma venda nova.
 - invoice_attachments: nomes exatos dos ficheiros anexos que são faturas/recibos que a COME tem de pagar ou registar como despesa (fornecedores, restaurantes, transportes, aluguer de material, software como Vercel/Anthropic, seguros, taxas como a do RNAAT…). Notas de crédito/reembolsos também contam (valor negativo). Não incluas faturas emitidas pela COME a clientes.
 - needs_reply: true se a última mensagem é de alguém externo e espera resposta nossa. Também true (resposta curta) para reconfirmações ("Chequeo", "Reconfirmation", "FINAL DETAILS"), comprovativos de pagamento que pedem para confirmar, e informações enviadas por agências (contactos, alergias). false para newsletters, questionários, notificações automáticas, respostas automáticas, spam comercial, recibos/faturas de fornecedores sem pergunta, ou se a última mensagem é nossa.
@@ -695,6 +696,7 @@ Regras:
 - Lê a última mensagem do cliente até ao fim. Responde a TODAS as perguntas e a TODAS as datas/alternativas propostas (ex.: "se não for possível, pode ser a 7 de outubro?"). Nunca recuses sem propor uma alternativa (outra data, outro serviço, o Barro em vez da casa do chef).
 - Cumprimenta pelo primeiro nome de quem assinou a última mensagem (não de outra pessoa da conversa; se a mensagem não está assinada, usa só "Olá,"/"Hello,").
 - Repete a data, o nº de pessoas, o serviço (com ou sem chef) e o horário exatamente como pedidos e confirmados — não troques a data por outra reserva.
+- Hora de fim: se a hora de fim (ou a duração) pedida pelo cliente for diferente da duração standard do serviço ou do horário que indicámos antes, pede SEMPRE uma resposta clara sobre a hora de término: diz qual é o nosso horário standard (início e fim) e pergunta explicitamente se o grupo precisa de terminar a outra hora. Nunca assumas nenhuma das duas horas.
 - Horário: as tours são de manhã (11h00). Se pedirem tarde, propõe a manhã ou ajusta a hora de manhã (ex.: 10h30–14h30) para encaixar no programa do cliente; não aceites tours à tarde sem aprovação.
 - Se o email diz "em anexo"/"attached", lembra-te de que esta app ainda não envia anexos: avisa em warnings.
 - internal_note: nota curta em português para o administrador (o que verificar antes de enviar). Pode ser "".
@@ -1146,7 +1148,7 @@ export async function analyzeThread(opts: {
       // (An empty value for transport_vehicle means the same: there is no "clear" otherwise.)
       const clearTransport = u.field === "transport_vehicle" && /^(|none|nenhum|nenhuma|sem transporte|no transport|null|-)$/i.test((u.new_value ?? "").trim());
       if (clearTransport) {
-        if (!blank(sale.transport_vehicle)) changes.push({ field: u.field, label: SALE_FIELDS[u.field], old: sale.transport_vehicle, new: null });
+        if (sale.transport_vehicle !== TRANSPORT_BY_DMC) changes.push({ field: u.field, label: SALE_FIELDS[u.field], old: sale.transport_vehicle ?? null, new: TRANSPORT_BY_DMC });
         continue;
       }
       const nv = toFieldValue(u.field, u.new_value);

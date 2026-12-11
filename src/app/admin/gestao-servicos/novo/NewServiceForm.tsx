@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChildrenInputs } from "@/components/pricing/ChildrenInputs";
-import { NO_CHILDREN, type Children } from "@/lib/pricing";
+import { NO_CHILDREN, TRANSPORT_BY_DMC, type Children } from "@/lib/pricing";
 
 type ServiceType = { id: string; name: string; transportHours: number | null; availableUntil: number | null };
 type Client      = { id: string; name: string };
@@ -79,6 +79,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
                 className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white focus:outline-none focus:border-[#667470] transition-colors"
               >
                 <option value="">Sem transporte</option>
+                <option value={TRANSPORT_BY_DMC}>{TRANSPORT_BY_DMC}</option>
                 {transportVehicles.map((v) => (
                   <option key={v} value={v}>{v}</option>
                 ))}

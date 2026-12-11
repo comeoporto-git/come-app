@@ -6,6 +6,9 @@
 
 export const VAT_RATE = 0.23;
 
+/** Transport the agency/DMC takes care of: no vehicle of ours, nothing charged. */
+export const TRANSPORT_BY_DMC = "Assegurado pela DMC";
+
 export type PriceTier = {
   id?: string;
   year: number;
