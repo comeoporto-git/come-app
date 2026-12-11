@@ -65,7 +65,10 @@ export type CreateSalePayload = {
   sale_code?: string;
 };
 
-export type UpdateSalePayload = { sale_id: string; sale_label: string; changes: SaleChange[]; gmail_thread_id: string | null };
+/** New invoiced amount (incl. VAT) for the sale's earning, when the changes alter its price. */
+export type EarningChange = { transaction_id: string; old: number; new: number };
+
+export type UpdateSalePayload = { sale_id: string; sale_label: string; changes: SaleChange[]; gmail_thread_id: string | null; earning?: EarningChange | null };
 
 export type AddExpensePayload = {
   supplier: string;
@@ -231,6 +234,9 @@ export function missingClientInfo(row: Record<string, any>): string[] {
     return v === null || v === undefined || String(v).trim() === "" || v === 0;
   }).map((f) => f.label);
 }
+
+/** Sale fields that change what the client pays. */
+const PRICE_FIELDS = new Set<SaleField>(["service_id", "date", "number_of_guests", "children_10_18", "children_3_9", "children_0_2", "transport_vehicle"]);
 
 const blank = (v: unknown) => v === null || v === undefined || String(v).trim() === "";
 
@@ -590,7 +596,7 @@ Regras:
 - linked_sale_id: o sale_id da venda a que esta conversa diz respeito. Usa as vendas "ligadas a esta conversa" se existirem; senão uma venda do mesmo cliente ou da lista de próximas vendas SÓ se for claramente a mesma (mesmo cliente/data/serviço). Caso contrário null.
 - new_booking: true se é um pedido de reserva/orçamento novo que ainda não existe como venda.
 - requests: cada serviço/data pedido (para orçamento, disponibilidade ou reserva). service_id tem de ser um id da lista de serviços (o mais próximo do pedido) ou null. Datas em yyyy-mm-dd (assume o próximo ano em que a data faz sentido se o ano não for dito). guests = total de pessoas incluindo crianças.
-- sale_updates: só para a venda ligada, só campos cujo valor no email é NOVO ou DIFERENTE do que está na venda. Para "notes" dá o texto completo novo (notas atuais + o que acrescentar). status só "Confirmed" ou "Cancelled" quando o cliente confirma/cancela explicitamente. number_of_guests e crianças como número em texto. date yyyy-mm-dd, horas HH:MM.
+- sale_updates: só para a venda ligada, só campos cujo valor no email é NOVO ou DIFERENTE do que está na venda. Para "notes" dá o texto completo novo (notas atuais + o que acrescentar). status só "Confirmed" ou "Cancelled" quando o cliente confirma/cancela explicitamente — aceitar a nossa proposta ou dizer que podemos avançar com a reserva também é confirmar (se a venda está Pending, propõe "Confirmed"). transport_vehicle: se a outra parte diz que assegura o transporte ou não precisa do nosso, propõe "none" (sem transporte); se pede transporte, o veículo. number_of_guests e crianças como número em texto. date yyyy-mm-dd, horas HH:MM.
 - booking_info: informação partilhada pelo cliente (nomes, contacto, alergias, mobilidade, contacto de emergência, ponto de encontro, notas) — útil para uma venda nova.
 - invoice_attachments: nomes exatos dos ficheiros anexos que são faturas/recibos que a COME tem de pagar ou registar como despesa (fornecedores, restaurantes, transportes, aluguer de material, software como Vercel/Anthropic, seguros, taxas como a do RNAAT…). Notas de crédito/reembolsos também contam (valor negativo). Não incluas faturas emitidas pela COME a clientes.
 - needs_reply: true se a última mensagem é de alguém externo e espera resposta nossa. Também true (resposta curta) para reconfirmações ("Chequeo", "Reconfirmation", "FINAL DETAILS"), comprovativos de pagamento que pedem para confirmar, e informações enviadas por agências (contactos, alergias). false para newsletters, questionários, notificações automáticas, respostas automáticas, spam comercial, recibos/faturas de fornecedores sem pergunta, ou se a última mensagem é nossa.
@@ -682,6 +688,7 @@ Regras:
 - body_html: só o corpo em HTML simples (<p>, <br>, <ul>, <li>, <strong>). Sem <html>/<body>, sem citar a mensagem anterior.
 - Preços: NUNCA escrevas valores tu próprio. Se há linhas de preço abaixo, coloca SEMPRE o marcador {{TABELA_PRECOS}} exatamente uma vez, num parágrafo próprio antes do fecho, onde a tabela com o preço proposto deve aparecer. Grupos abaixo do escalão mais pequeno são aceites, mas pagam o mínimo desse escalão (ex.: 1 pessoa num escalão 2-3 paga 2 pessoas): não é erro nem impedimento, e um preço já enviado para esse mínimo está correto. Restrições alimentares, alergias ou pedidos de menu não alteram o preço: não prometas "proposta personalizada" por causa disso — apresenta o preço da tabela. Se não há preços calculados para o serviço pedido (serviço à medida/sem tabela), diz que enviamos uma proposta personalizada em breve, ou pede o que falta para orçamentar (nº de pessoas, data).
 - Disponibilidade: usa apenas a verificação abaixo (vendas da app, regras de negócio e calendário Google da COME). Se uma data pedida não está disponível, propõe SÓ alternativas marcadas [alternativa] e DISPONÍVEL na verificação, as mais próximas da data pedida; nunca proponhas uma data que não esteja na lista. Se o Bernardo está fora mas há outros guias livres, a data ESTÁ disponível (não mencionar o Bernardo ao cliente).${opts.calendarChecked ? "" : ` (Atenção: o calendário Google não foi verificado — ${opts.calendarProblem ?? "motivo desconhecido"} — não confirmes datas de forma definitiva.)`}
+- Alterações às condições de uma reserva (ex.: a outra parte assegura o transporte, muda o nº de pessoas): confirma a decisão de forma clara e apresenta o novo preço na tabela {{TABELA_PRECOS}} (a linha de preço abaixo já reflete a alteração). Se a outra parte confirmou a reserva, confirma-a também do nosso lado.
 - Informação em falta: se a reserva está confirmada ou a ser confirmada, pede de forma simpática e agrupada a informação em falta listada abaixo. Em missing_info_requested lista o que pediste.
 - Responde às perguntas em aberto do cliente com a informação dos serviços e do guia; se não souberes, diz que confirmamos em breve (não inventes).
 - Nunca incluas resumos internos da app (blocos tipo "ID: … Status: Pending Client: … Type: …"), estados internos, notas para a equipa ou nomes de campos. Para resumir uma reserva usa uma frase: data, nº de pessoas, serviço e horário.
@@ -1128,11 +1135,19 @@ export async function analyzeThread(opts: {
   let count = 0;
 
   // 1. Changes to the linked sale.
+  let salePrice: PricedLine | null = null;
+  let earning: EarningChange | null = null;
   if (sale) {
     const changes: SaleChange[] = [];
     for (const u of ex.sale_updates) {
       if (!(u.field in SALE_FIELDS)) continue;
       if (u.field === "service_id" && u.new_value && !serviceIds.has(u.new_value)) continue;
+      // "none" removes the transport (the client takes care of it).
+      const clearTransport = u.field === "transport_vehicle" && /^(none|nenhum|sem transporte|null|-)$/i.test((u.new_value ?? "").trim());
+      if (clearTransport) {
+        if (!blank(sale.transport_vehicle)) changes.push({ field: u.field, label: SALE_FIELDS[u.field], old: sale.transport_vehicle, new: null });
+        continue;
+      }
       const nv = toFieldValue(u.field, u.new_value);
       if (nv === null || sameValue(sale[u.field], nv)) continue;
       changes.push({ field: u.field, label: SALE_FIELDS[u.field], old: sale[u.field] ?? null, new: nv });
@@ -1142,13 +1157,36 @@ export async function analyzeThread(opts: {
       if (!v || !blank(sale[k]) || changes.some((c) => c.field === k)) continue;
       changes.push({ field: k, label: SALE_FIELDS[k], old: sale[k] ?? null, new: v });
     }
+    // Changes that alter the price: new invoiced amount, and a new price table for the reply.
+    if (changes.some((c) => PRICE_FIELDS.has(c.field))) {
+      const after = { ...sale, ...Object.fromEntries(changes.map((c) => [c.field, c.new])) };
+      if (after.service_id && Number(after.number_of_guests) > 0) {
+        const [line] = await priceLines([{
+          serviceId: String(after.service_id),
+          guests: Number(after.number_of_guests),
+          date: after.date ? String(after.date).slice(0, 10) : null,
+          children: { children1018: Number(after.children_10_18) || 0, children39: Number(after.children_3_9) || 0, children02: Number(after.children_0_2) || 0 },
+          transportVehicle: after.transport_vehicle ? String(after.transport_vehicle) : null,
+        }]);
+        if (line) {
+          salePrice = line;
+          const { data: earn } = await supabase.from("transactions").select("id, valor, id_fatura")
+            .eq("sale_id", sale.id).eq("type", "Earning").order("data").limit(1).maybeSingle();
+          const oldTotal = Number(earn?.valor ?? 0);
+          // Not once the invoice is issued: that needs a credit note, not an edit.
+          if (earn && !earn.id_fatura && Math.abs(oldTotal - line.quote.totalInclVat) > 0.01) {
+            earning = { transaction_id: earn.id, old: Math.round(oldTotal * 100) / 100, new: line.quote.totalInclVat };
+          }
+        }
+      }
+    }
     if (changes.length) {
-      const payload: UpdateSalePayload = { sale_id: sale.id, sale_label: saleLabel(sale), changes, gmail_thread_id: thread.id };
+      const payload: UpdateSalePayload = { sale_id: sale.id, sale_label: saleLabel(sale), changes, gmail_thread_id: thread.id, earning };
       await addSuggestion({
         thread_id: opts.threadRowId,
         sale_id: sale.id,
         kind: "update_sale",
-        title: `Atualizar ${saleLabel(sale)}: ${changes.map((c) => c.label).join(", ")}`,
+        title: `Atualizar ${saleLabel(sale)}: ${[...changes.map((c) => c.label), ...(earning ? ["Faturação"] : [])].join(", ")}`,
         rationale: ex.sale_updates.map((u) => u.reason).filter(Boolean).join(" "),
         payload,
         for_message_id: last.id,
@@ -1252,6 +1290,8 @@ export async function analyzeThread(opts: {
           transportVehicle: r.transport_vehicle,
         })),
     );
+    // The conditions of an existing booking changed (e.g. no transport): the reply carries its new price.
+    if (salePrice && !prices.some((l) => l.serviceId === salePrice!.serviceId)) prices.push(salePrice);
     const missingInfo = sale ? missingClientInfo(sale) : newBooking ? missingClientInfo({ ...newBooking, number_of_guests: newBooking.guests }) : [];
     const draft = await draftReply({
       thread, myEmail, guide,

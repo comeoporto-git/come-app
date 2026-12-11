@@ -165,6 +165,7 @@ type Change = { field: string; label: string; old: unknown; new: unknown };
 
 function UpdateSaleView({ p, editing, set }: { p: AnyPayload; editing: boolean; set: (k: string, v: unknown) => void }) {
   const changes = (p.changes as Change[]) ?? [];
+  const earning = (p.earning as { transaction_id: string; old: number; new: number | string } | null | undefined) ?? null;
   const update = (i: number, v: unknown) => set("changes", changes.map((c, j) => (j === i ? { ...c, new: v } : c)));
   const remove = (i: number) => set("changes", changes.filter((_, j) => j !== i));
   return (
@@ -192,7 +193,7 @@ function UpdateSaleView({ p, editing, set }: { p: AnyPayload; editing: boolean; 
                     <input className={input} value={String(c.new ?? "")} onChange={(e) => update(i, e.target.value)} />
                   )
                 ) : (
-                  String(c.new ?? "—")
+                  c.new === null && c.field === "transport_vehicle" ? "Sem transporte" : String(c.new ?? "—")
                 )}
               </td>
               {editing && (
@@ -202,11 +203,31 @@ function UpdateSaleView({ p, editing, set }: { p: AnyPayload; editing: boolean; 
               )}
             </tr>
           ))}
+          {earning && (
+            <tr className="border-t border-gray-100 align-top">
+              <td className="py-1.5 pr-2 text-gray-500 whitespace-nowrap">Faturação (c/ IVA)</td>
+              <td className="py-1.5 pr-2 text-gray-400 line-through decoration-gray-300">{eurFmt(earning.old)}</td>
+              <td className="py-1.5 font-medium">
+                {editing ? (
+                  <input className={input} type="number" step="0.01" value={String(earning.new ?? "")} onChange={(e) => set("earning", { ...earning, new: e.target.value })} />
+                ) : (
+                  eurFmt(Number(earning.new))
+                )}
+              </td>
+              {editing && (
+                <td className="py-1.5 pl-2">
+                  <button type="button" onClick={() => set("earning", null)} className="text-[12px] text-red-400 hover:text-red-600">Remover</button>
+                </td>
+              )}
+            </tr>
+          )}
         </tbody>
       </table>
     </div>
   );
 }
+
+const eurFmt = (n: number) => (Number.isFinite(n) ? n.toLocaleString("pt-PT", { style: "currency", currency: "EUR" }) : "—");
 
 const EXPENSE_FIELDS: { k: string; label: string; type?: string }[] = [
   { k: "supplier", label: "Fornecedor" },

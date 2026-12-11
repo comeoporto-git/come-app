@@ -277,9 +277,21 @@ async function execUpdateSale(p: UpdateSalePayload) {
     const v = c.new === null || String(c.new).trim() === "" ? null : c.new;
     updates[c.field] = NUMERIC_FIELDS.has(c.field) ? (v === null ? (c.field === "number_of_guests" ? null : 0) : Number(v)) : v;
   }
-  if (!Object.keys(updates).length) throw new Error("Nenhuma alteração");
-  const { error } = await supabase.from("sales").update(updates).eq("id", p.sale_id);
-  if (error) throw new Error(`Venda: ${error.message}`);
+  const newTotal = p.earning ? Number(p.earning.new) : NaN;
+  if (!Object.keys(updates).length && !Number.isFinite(newTotal)) throw new Error("Nenhuma alteração");
+  if (Object.keys(updates).length) {
+    const { error } = await supabase.from("sales").update(updates).eq("id", p.sale_id);
+    if (error) throw new Error(`Venda: ${error.message}`);
+  }
+  // New invoiced amount (incl. VAT), unless the invoice was issued meanwhile.
+  if (p.earning && Number.isFinite(newTotal)) {
+    const { data: tx } = await supabase.from("transactions").select("id, id_fatura, sale_id").eq("id", p.earning.transaction_id).maybeSingle();
+    if (!tx || tx.sale_id !== p.sale_id) throw new Error("A faturação desta venda já não foi encontrada");
+    if (tx.id_fatura) throw new Error(`A fatura ${tx.id_fatura} já foi emitida: a faturação não foi alterada (emitir nota de crédito)`);
+    const { error: txError } = await supabase.from("transactions").update({ valor: Math.round(newTotal * 100) / 100 }).eq("id", tx.id);
+    if (txError) throw new Error(`Faturação: ${txError.message}`);
+    revalidatePath("/admin/transacoes");
+  }
   await linkThreadToSale(p.sale_id, p.gmail_thread_id);
   revalidatePath(`/guide/tours/${p.sale_id}`);
   revalidatePath("/admin/em-falta");
