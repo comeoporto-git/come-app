@@ -1143,7 +1143,8 @@ export async function analyzeThread(opts: {
       if (!(u.field in SALE_FIELDS)) continue;
       if (u.field === "service_id" && u.new_value && !serviceIds.has(u.new_value)) continue;
       // "none" removes the transport (the client takes care of it).
-      const clearTransport = u.field === "transport_vehicle" && /^(none|nenhum|sem transporte|null|-)$/i.test((u.new_value ?? "").trim());
+      // (An empty value for transport_vehicle means the same: there is no "clear" otherwise.)
+      const clearTransport = u.field === "transport_vehicle" && /^(|none|nenhum|nenhuma|sem transporte|no transport|null|-)$/i.test((u.new_value ?? "").trim());
       if (clearTransport) {
         if (!blank(sale.transport_vehicle)) changes.push({ field: u.field, label: SALE_FIELDS[u.field], old: sale.transport_vehicle, new: null });
         continue;
