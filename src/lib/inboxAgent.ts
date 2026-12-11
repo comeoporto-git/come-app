@@ -1227,7 +1227,10 @@ export async function analyzeThread(opts: {
   // 4. Reply draft with prices, availability and missing info.
   if (ex.needs_reply) {
     const serviceForAvail = requests[0]?.service_id ?? sale?.service_id ?? null;
-    const asked = [...new Set(requests.flatMap((r) => [r.date, ...r.alternative_dates]).filter((d): d is string => !!d))].slice(0, 8);
+    // The linked booking's own date counts too: a confirmation of an existing
+    // booking often carries no new "request", but its date still has to be checked.
+    const saleDate = sale?.date ? String(sale.date).slice(0, 10) : null;
+    const asked = [...new Set([...requests.flatMap((r) => [r.date, ...r.alternative_dates]), saleDate].filter((d): d is string => !!d))].slice(0, 8);
     // Also check the days around each asked date, so an alternative we propose
     // (e.g. Saturday instead of a Sunday) has been checked too, never guessed.
     const dates = [...new Set([...asked, ...asked.flatMap((d) => nearbyDates(d, 3))])].slice(0, 30);
