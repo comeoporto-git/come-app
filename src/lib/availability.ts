@@ -116,6 +116,7 @@ export async function getAvailability(opts: {
       calendarChecked = true;
     } catch (e) {
       calendarError = e instanceof Error ? e.message : String(e);
+      console.error("[availability] Google Calendar failed:", calendarError);
     }
   }
 

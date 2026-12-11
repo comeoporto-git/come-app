@@ -651,6 +651,10 @@ export async function draftReply(opts: {
   newBooking: Partial<CreateSalePayload> | null;
   availability: DayAvailability[];
   calendarChecked: boolean;
+  /** Why the calendar wasn't checked (shown to the admin). */
+  calendarProblem?: string;
+  /** Dates the client asked for; the other checked dates are nearby alternatives. */
+  askedDates?: string[];
   prices: PricedLine[];
   missingInfo: string[];
   openQuestions: string[];
@@ -661,7 +665,7 @@ export async function draftReply(opts: {
   sameBookingNote?: string;
 }): Promise<Draft> {
   const avail = opts.availability.map((d) =>
-    `${d.date} (${d.weekday}): ${d.available ? "DISPONÍVEL" : "NÃO DISPONÍVEL"}${d.reasons.length ? ` — ${d.reasons.join("; ")}` : ""} | ${d.totalBookings} serviço(s) marcados | guias livres: ${d.freeGuides.join(", ") || "nenhum"}`,
+    `${opts.askedDates && !opts.askedDates.includes(d.date) ? "[alternativa] " : "[pedida] "}${d.date} (${d.weekday}): ${d.available ? "DISPONÍVEL" : "NÃO DISPONÍVEL"}${d.reasons.length ? ` — ${d.reasons.join("; ")}` : ""} | ${d.totalBookings} serviço(s) marcados | guias livres: ${d.freeGuides.join(", ") || "nenhum"}`,
   ).join("\n");
   return structured<Draft>({
     model: TASK_MODEL.replyDraft,
@@ -676,8 +680,8 @@ Regras:
 - Usa o estilo das nossas mensagens anteriores nesta conversa, se existirem.
 - Fecho e assinatura: termina com o fecho ("Obrigado,"/"Kind regards,"…) e, na linha seguinte, SÓ o nome de quem responde (nome completo, como no guia) — o nome que assinou as nossas mensagens anteriores nesta conversa; se não houver, escreve exatamente {{NOME}} (a app põe o nome de quem aprova). Nunca escrevas "COME Food Tours", site, telefone, RNAAT nem outra assinatura: a assinatura do Gmail é acrescentada automaticamente no envio.
 - body_html: só o corpo em HTML simples (<p>, <br>, <ul>, <li>, <strong>). Sem <html>/<body>, sem citar a mensagem anterior.
-- Preços: NUNCA escrevas valores tu próprio. Se há linhas de preço abaixo, coloca SEMPRE o marcador {{TABELA_PRECOS}} exatamente uma vez, num parágrafo próprio antes do fecho, onde a tabela com o preço proposto deve aparecer. Restrições alimentares, alergias ou pedidos de menu não alteram o preço: não prometas "proposta personalizada" por causa disso — apresenta o preço da tabela. Se não há preços calculados para o serviço pedido (serviço à medida/sem tabela), diz que enviamos uma proposta personalizada em breve, ou pede o que falta para orçamentar (nº de pessoas, data).
-- Disponibilidade: usa apenas a verificação abaixo. Se uma data não está disponível, propõe as alternativas disponíveis. Se o Bernardo está fora mas há outros guias livres, a data ESTÁ disponível (não mencionar o Bernardo ao cliente).${opts.calendarChecked ? "" : " (Atenção: o calendário Google não foi verificado — não confirmes datas de forma definitiva.)"}
+- Preços: NUNCA escrevas valores tu próprio. Se há linhas de preço abaixo, coloca SEMPRE o marcador {{TABELA_PRECOS}} exatamente uma vez, num parágrafo próprio antes do fecho, onde a tabela com o preço proposto deve aparecer. Grupos abaixo do escalão mais pequeno são aceites, mas pagam o mínimo desse escalão (ex.: 1 pessoa num escalão 2-3 paga 2 pessoas): não é erro nem impedimento, e um preço já enviado para esse mínimo está correto. Restrições alimentares, alergias ou pedidos de menu não alteram o preço: não prometas "proposta personalizada" por causa disso — apresenta o preço da tabela. Se não há preços calculados para o serviço pedido (serviço à medida/sem tabela), diz que enviamos uma proposta personalizada em breve, ou pede o que falta para orçamentar (nº de pessoas, data).
+- Disponibilidade: usa apenas a verificação abaixo (vendas da app, regras de negócio e calendário Google da COME). Se uma data pedida não está disponível, propõe SÓ alternativas marcadas [alternativa] e DISPONÍVEL na verificação, as mais próximas da data pedida; nunca proponhas uma data que não esteja na lista. Se o Bernardo está fora mas há outros guias livres, a data ESTÁ disponível (não mencionar o Bernardo ao cliente).${opts.calendarChecked ? "" : ` (Atenção: o calendário Google não foi verificado — ${opts.calendarProblem ?? "motivo desconhecido"} — não confirmes datas de forma definitiva.)`}
 - Informação em falta: se a reserva está confirmada ou a ser confirmada, pede de forma simpática e agrupada a informação em falta listada abaixo. Em missing_info_requested lista o que pediste.
 - Responde às perguntas em aberto do cliente com a informação dos serviços e do guia; se não souberes, diz que confirmamos em breve (não inventes).
 - Nunca incluas resumos internos da app (blocos tipo "ID: … Status: Pending Client: … Type: …"), estados internos, notas para a equipa ou nomes de campos. Para resumir uma reserva usa uma frase: data, nº de pessoas, serviço e horário.
@@ -1223,8 +1227,11 @@ export async function analyzeThread(opts: {
   // 4. Reply draft with prices, availability and missing info.
   if (ex.needs_reply) {
     const serviceForAvail = requests[0]?.service_id ?? sale?.service_id ?? null;
-    const dates = [...new Set(requests.flatMap((r) => [r.date, ...r.alternative_dates]).filter((d): d is string => !!d))].slice(0, 8);
-    const availability = dates.length
+    const asked = [...new Set(requests.flatMap((r) => [r.date, ...r.alternative_dates]).filter((d): d is string => !!d))].slice(0, 8);
+    // Also check the days around each asked date, so an alternative we propose
+    // (e.g. Saturday instead of a Sunday) has been checked too, never guessed.
+    const dates = [...new Set([...asked, ...asked.flatMap((d) => nearbyDates(d, 3))])].slice(0, 30);
+    const availability: Awaited<ReturnType<typeof getAvailability>> = dates.length
       ? await getAvailability({
           dates, serviceId: serviceForAvail, calendarToken: opts.calendarToken, calendarId: opts.calendarId,
           // The booking this email is about doesn't make its own date "unavailable".
@@ -1251,6 +1258,8 @@ export async function analyzeThread(opts: {
       newBooking,
       availability: availability.days,
       calendarChecked: availability.calendarChecked,
+      calendarProblem: calendarProblem(opts.calendarToken, availability),
+      askedDates: asked,
       prices,
       missingInfo,
       openQuestions: ex.open_questions,
@@ -1265,8 +1274,11 @@ export async function analyzeThread(opts: {
       language: ex.language,
       price_summary: priceLinesText(prices),
       missing_info: draft.missing_info_requested,
-      warnings: draft.warnings,
-      internal_note: [draft.internal_note, availability.days.map((d) => `${d.date}: ${d.available ? "disponível" : "indisponível"}${d.reasons.length ? ` (${d.reasons.join("; ")})` : ""}`).join(" · ")].filter(Boolean).join("\n"),
+      warnings: [
+        ...(dates.length && !availability.calendarChecked ? [`Calendário Google não verificado: ${calendarProblem(opts.calendarToken, availability)}`] : []),
+        ...draft.warnings,
+      ],
+      internal_note: [draft.internal_note, availability.days.filter((d) => asked.includes(d.date) || d.available).map((d) => `${d.date}: ${d.available ? "disponível" : "indisponível"}${d.reasons.length ? ` (${d.reasons.join("; ")})` : ""}`).join(" · ")].filter(Boolean).join("\n"),
     };
     await addSuggestion({
       thread_id: opts.threadRowId,
@@ -1382,6 +1394,22 @@ async function handleNotification(opts: { token: string; thread: GmailThread; th
     updated_at: new Date().toISOString(),
   }).eq("id", opts.threadRowId);
   return status;
+}
+
+/** The `n` days before and after `ymd` (not `ymd` itself). */
+function nearbyDates(ymd: string, n: number): string[] {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return [];
+  const base = Date.parse(`${ymd}T12:00:00Z`);
+  const out: string[] = [];
+  for (let i = -n; i <= n; i++) if (i) out.push(new Date(base + i * 86_400_000).toISOString().slice(0, 10));
+  return out;
+}
+
+/** Why the Google Calendar wasn't read, in words the admin can act on. */
+function calendarProblem(token: string | null, a: { calendarChecked: boolean; calendarError?: string }): string {
+  if (a.calendarChecked) return "";
+  if (!token) return "o Calendário não está autorizado — na Caixa de Entrada, carregar em \"Autorizar também o Calendário\"";
+  return a.calendarError ? `erro ao ler o calendário: ${shortError(new Error(a.calendarError))}` : "erro desconhecido ao ler o calendário";
 }
 
 /** One readable line for an error (API errors arrive as long JSON). */

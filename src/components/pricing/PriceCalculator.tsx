@@ -206,7 +206,7 @@ export function PriceCalculator({ services, transport }: { services: CalculatorS
               </tbody>
             </table>
             {q && q.chargedPax > q.guests && (
-              <p className="text-xs text-gray-500 mt-3">Este escalão é cobrado a um mínimo de {q.chargedPax} pessoas.</p>
+              <p className="text-xs text-gray-500 mt-3">Cobrado a um mínimo de {q.chargedPax} pessoas ({q.guests} {q.guests === 1 ? "pessoa paga" : "pessoas pagam"} como {q.chargedPax}).</p>
             )}
             {transportMissingPrice && (
               <p className="text-xs text-amber-600 mt-3">O transporte {q?.transportVehicle} de {q?.transportHours}h ainda não tem preço. Define-o na Tabela de preços.</p>
@@ -232,6 +232,7 @@ const TEXT = {
     free: "grátis",
     transport: "Transporte",
     vehicle: (v: string) => v,
+    minimum: (n: number) => `Mínimo cobrado: ${n} pessoas`,
     totalPerPerson: "Total por pessoa",
     total: "Total",
     exclVat: "Sem IVA",
@@ -246,6 +247,7 @@ const TEXT = {
     free: "free",
     transport: "Transport",
     vehicle: (v: string) => (v === "Carro" ? "Car" : v.replace("até 16 pax", "up to 16 passengers")),
+    minimum: (n: number) => `Minimum charge: ${n} people`,
     totalPerPerson: "Total per person",
     total: "Total",
     exclVat: "Excl. VAT",
@@ -261,6 +263,10 @@ function buildRows(service: CalculatorService, q: NonNullable<ReturnType<typeof 
   const rows: Row[] = [
     { label: L.pricePerPerson(q.tier ? tierLabel(q.tier) : "—"), excl: q.pricePerPax, incl: inc(q.pricePerPax) },
   ];
+  if (!hasChildren && q.minimumTopUp > 0) {
+    const v = q.pricePerPax * q.chargedPax;
+    rows.push({ label: L.minimum(q.chargedPax), excl: v, incl: inc(v) });
+  }
   if (hasChildren) {
     const adults = q.adults + q.minimumTopUp;
     if (adults > 0) {

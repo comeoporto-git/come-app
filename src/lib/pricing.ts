@@ -12,7 +12,8 @@ export type PriceTier = {
   minPax: number;
   maxPax: number | null;
   pricePerPax: number;
-  /** Always charge at least this many people (e.g. Capucine 1-2 = 2). */
+  /** Always charge at least this many people (e.g. Capucine 1-2 = 2). A group below
+   *  the tier's minPax always pays for minPax, whatever this says. */
   minChargedPax: number | null;
 };
 
@@ -216,7 +217,10 @@ export function quote(args: {
   const year = args.year != null && yearsOf(args.tiers).includes(args.year) ? args.year : pickYear(args.tiers, targetYear);
   const tier = pickTier(tiersForYear(args.tiers, year), args.guests);
   const guests = Math.max(0, Math.floor(args.guests || 0));
-  const chargedPax = guests > 0 ? Math.max(guests, tier?.minChargedPax ?? 0) : 0;
+  // A group smaller than the smallest tier is accepted but pays for that tier's
+  // minimum (e.g. 1 person on a 2-3 tier pays for 2), as does a tier's own minimum charge.
+  const minCharged = tier ? Math.max(tier.minChargedPax ?? 0, tier.minPax) : 0;
+  const chargedPax = guests > 0 ? Math.max(guests, minCharged) : 0;
   const pricePerPax = tier?.pricePerPax ?? 0;
   // Children can't outnumber the group; the oldest band is counted first.
   const n = (v: number | undefined) => Math.max(0, Math.floor(v || 0));
@@ -224,7 +228,7 @@ export function quote(args: {
   const c39 = Math.min(n(args.children?.children39), guests - c1018);
   const c02 = Math.min(n(args.children?.children02), guests - c1018 - c39);
   const adults = guests - c1018 - c39 - c02;
-  const minimumTopUp = guests > 0 ? Math.max((tier?.minChargedPax ?? 0) - guests, 0) : 0;
+  const minimumTopUp = guests > 0 ? Math.max(minCharged - guests, 0) : 0;
   const units = adults + c1018 * CHILD_RATES[0].rate + c39 * CHILD_RATES[1].rate + c02 * CHILD_RATES[2].rate + minimumTopUp;
   const serviceTotal = guests > 0 ? round2(pricePerPax * units) : 0;
   const vehicle = args.transportVehicle || null;

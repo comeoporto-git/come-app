@@ -96,7 +96,7 @@ export function priceLinesText(lines: PricedLine[]): string {
   return lines
     .map((l) => {
       const q = l.quote;
-      return `${l.serviceName} | ${l.date ?? "sem data"} | ${q.guests} pax (escalão ${q.tier ? tierLabel(q.tier) : "?"}, ano ${q.year ?? "?"}) | ${eur(q.pricePerPax)}/pax | s/IVA ${eur(q.totalExclVat)} | c/IVA ${eur(q.totalInclVat)}`;
+      return `${l.serviceName} | ${l.date ?? "sem data"} | ${q.guests} pax (escalão ${q.tier ? tierLabel(q.tier) : "?"}, ano ${q.year ?? "?"}) ${q.minimumTopUp > 0 ? ` — paga o mínimo de ${q.chargedPax} pax` : ""} | ${eur(q.pricePerPax)}/pax | s/IVA ${eur(q.totalExclVat)} | c/IVA ${eur(q.totalInclVat)}`;
     })
     .join("\n");
 }
