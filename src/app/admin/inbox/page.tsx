@@ -4,7 +4,8 @@ import { supabase } from "@/lib/notion";
 import { getGoogleToken, GMAIL_SCOPE, CALENDAR_SCOPE, INBOX_SCOPES } from "@/lib/google-token";
 import { getThread, type GmailMessage } from "@/lib/gmail";
 import { rememberAppUrl } from "@/lib/inboxSyncRunner";
-import { InboxClient, type InboxThread, type InboxSuggestion, type SaleOption, type ThreadMessage, type AgentTaskView } from "@/components/inbox/InboxClient";
+import { InboxClient, type InboxThread, type InboxSuggestion, type SaleOption, type ThreadMessage, type AgentTaskView, type SaleChip } from "@/components/inbox/InboxClient";
+import { toAddonThreadId } from "@/lib/inboxAgent";
 
 export const dynamic = "force-dynamic";
 // Syncing reads emails and asks the AI for drafts — give server actions room.
@@ -22,6 +23,20 @@ async function connectGmail() {
 }
 
 const FILTERS = ["pendentes", "todos", "tratados"] as const;
+
+const SALE_CHIP_COLUMNS = "id, date, notion_id, status, number_of_guests, services(name), clients(name)";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function toChip(s: any): SaleChip {
+  return {
+    id: s.id,
+    ref: s.notion_id ?? null,
+    date: s.date,
+    label: [s.services?.name, s.clients?.name].filter(Boolean).join(" · "),
+    status: s.status,
+    guests: s.number_of_guests,
+  };
+}
 type Filter = (typeof FILTERS)[number];
 
 export default async function InboxPage({ searchParams }: { searchParams: Promise<{ t?: string; f?: string; ligacao?: string }> }) {
@@ -84,21 +99,14 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
     unread: !!r.unread,
     error: r.error,
     pendingCount: pendingByThread[r.id] ?? 0,
-    sale: r.sale
-      ? {
-          id: r.sale.id,
-          date: r.sale.date,
-          label: [r.sale.services?.name, r.sale.clients?.name ?? r.sale.notion_id].filter(Boolean).join(" · "),
-          status: r.sale.status,
-          guests: r.sale.number_of_guests,
-        }
-      : null,
+    sale: r.sale ? toChip(r.sale) : null,
   });
 
   const list = (threads ?? []).map(mapThread);
   let selected: InboxThread | null = null;
   let suggestions: InboxSuggestion[] = [];
   let agentTasks: AgentTaskView[] = [];
+  let linkedSales: SaleChip[] = [];
   let messages: ThreadMessage[] = [];
   let messagesError: string | null = null;
   if (t) {
@@ -109,6 +117,19 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       .maybeSingle();
     if (row) {
       selected = mapThread(row);
+      // Every sale whose emails include this conversation (as the Gmail add-on shows them).
+      const gid = String(row.gmail_thread_id);
+      const { data: others } = await supabase
+        .from("sales")
+        .select(SALE_CHIP_COLUMNS)
+        .or(`thread_ids.ilike.%${toAddonThreadId(gid)}%,thread_ids.ilike.%${gid}%`)
+        .neq("status", "Cancelled")
+        .order("date");
+      linkedSales = [
+        ...(selected.sale ? [selected.sale] : []),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        ...((others ?? []) as any[]).filter((s) => s.id !== selected?.sale?.id).map(toChip),
+      ];
       const { data: sugg } = await supabase.from("inbox_suggestions").select("*").eq("thread_id", t).order("created_at", { ascending: false });
       suggestions = (sugg ?? []) as InboxSuggestion[];
       const { data: links } = await supabase.from("inbox_tasks").select("task_id").eq("thread_id", t);
@@ -140,7 +161,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const saleOptions: SaleOption[] = (sales ?? []).map((s) => ({
     id: s.id,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    label: `${s.date} · ${(s as any).services?.name ?? ""} · ${(s as any).clients?.name ?? s.notion_id ?? ""}`,
+    label: [s.notion_id, s.date, (s as any).services?.name, (s as any).clients?.name].filter(Boolean).join(" · "),
   }));
 
   return (
@@ -198,6 +219,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             selected={selected}
             suggestions={suggestions}
             agentTasks={agentTasks}
+            linkedSales={linkedSales}
             chatSuggestions={(chatSuggestions ?? []) as InboxSuggestion[]}
             messages={messages}
             messagesError={messagesError}

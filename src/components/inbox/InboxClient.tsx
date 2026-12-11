@@ -26,8 +26,14 @@ export type InboxThread = {
   situation: { estado?: string; combinado?: string; falta?: string; proximo_passo?: string; aguarda?: string } | null;
   error: string | null;
   pendingCount: number;
-  sale: { id: string; date: string | null; label: string; status: string | null; guests: number | null } | null;
+  sale: SaleChip | null;
 };
+
+/** A sale shown on a conversation; ref = the sale's ID (agency reference). */
+export type SaleChip = { id: string; ref: string | null; date: string | null; label: string; status: string | null; guests: number | null };
+
+const saleChipText = (s: SaleChip, long = false) =>
+  [s.ref, fmtDay(s.date), s.label, long && s.guests ? `${s.guests} pax` : null, long ? s.status : null].filter(Boolean).join(" · ");
 
 export type InboxSuggestion = {
   id: string;
@@ -98,10 +104,10 @@ function WaitingBadge({ hours }: { hours: number | null }) {
 }
 
 function TourBadge({ sale }: { sale: InboxThread["sale"] }) {
-  if (!sale) return <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">Sem tour</span>;
+  if (!sale) return <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">Sem serviço</span>;
   return (
     <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#667470]/10 text-[#3f4a47] font-medium truncate max-w-full">
-      {fmtDay(sale.date)} · {sale.label}
+      {saleChipText(sale)}
     </span>
   );
 }
@@ -112,6 +118,8 @@ export function InboxClient(props: {
   selected: InboxThread | null;
   suggestions: InboxSuggestion[];
   agentTasks: AgentTaskView[];
+  /** Every sale this conversation belongs to (the associated one first). */
+  linkedSales: SaleChip[];
   chatSuggestions: InboxSuggestion[];
   messages: ThreadMessage[];
   messagesError: string | null;
@@ -269,9 +277,9 @@ export function InboxClient(props: {
                   <li key={t.id}>
                     <SwipeRow
                       actions={[
-                        isTreated(t.status)
-                          ? { label: "↺ Voltar à fila", className: "bg-blue-600", run: () => swipe(t, "requeue") }
-                          : { label: "✓ Tratado", className: "bg-emerald-600", run: () => swipe(t, "done") },
+                        // Waiting for the client (replied / no reply needed) can still be closed.
+                        ...(t.status !== "done" ? [{ label: "✓ Tratado", className: "bg-emerald-600", run: () => swipe(t, "done") }] : []),
+                        ...(isTreated(t.status) ? [{ label: "↺ Voltar à fila", className: "bg-blue-600", run: () => swipe(t, "requeue") }] : []),
                         { label: "🗑 Eliminar", className: "bg-red-600", run: () => swipe(t, "trash") },
                       ]}
                     >
@@ -336,19 +344,19 @@ export function InboxClient(props: {
               )}
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[12px] text-gray-400">Tour:</span>
-                {sel.sale ? (
-                  <Link href={`/guide/tours/${sel.sale.id}`} className="text-[12px] font-medium text-[#3f4a47] bg-[#667470]/10 px-2 py-0.5 rounded-full hover:underline">
-                    {fmtDay(sel.sale.date)} · {sel.sale.label}{sel.sale.guests ? ` · ${sel.sale.guests} pax` : ""}{sel.sale.status ? ` · ${sel.sale.status}` : ""}
+                <span className="text-[12px] text-gray-400">{props.linkedSales.length > 1 ? "Serviços:" : "Serviço:"}</span>
+                {props.linkedSales.map((s) => (
+                  <Link key={s.id} href={`/guide/tours/${s.id}`} className="text-[12px] font-medium text-[#3f4a47] bg-[#667470]/10 px-2 py-0.5 rounded-full hover:underline">
+                    {saleChipText(s, true)}
                   </Link>
-                ) : null}
+                ))}
                 <select
                   className="text-[12px] border border-black/10 rounded-lg px-2 py-1 max-w-[260px]"
                   value={sel.sale?.id ?? ""}
                   disabled={pending}
                   onChange={(e) => run(() => linkThreadToSaleAction(sel.id, e.target.value || null), "Associação guardada")}
                 >
-                  <option value="">{sel.sale ? "— Desassociar —" : "Associar a um tour…"}</option>
+                  <option value="">{sel.sale ? "— Desassociar —" : "Associar a um serviço…"}</option>
                   {props.saleOptions.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                 </select>
               </div>
@@ -357,7 +365,7 @@ export function InboxClient(props: {
                 <button disabled={pending} onClick={() => run(() => reanalyzeThreadAction(sel.id), "Reanalisado")} className="text-[12px] font-semibold bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg disabled:opacity-40">
                   {pending ? "…" : "Reanalisar com AI"}
                 </button>
-                {!isTreated(sel.status) && (
+                {sel.status !== "done" && (
                   <button disabled={pending} onClick={() => run(() => setThreadStatusAction(sel.id, "done"), "Marcado como tratado")} className="text-[12px] font-semibold bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg">
                     Marcar como tratado
                   </button>
