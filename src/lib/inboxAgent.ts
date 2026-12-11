@@ -1422,6 +1422,25 @@ function shortError(e: unknown): string {
   return (m ? m[1] : raw).slice(0, 200);
 }
 
+/**
+ * We answered in Gmail (not from the app): the reply suggestions drafted for the
+ * client's earlier message are no longer needed. Suggestions drafted for our own
+ * last message (e.g. "Pedir informação em falta") stay.
+ */
+async function markAnsweredOutsideApp(threadRowId: string, lastMessageId: string, lastAt: string | null): Promise<void> {
+  await supabase.from("inbox_suggestions").update({ status: "superseded" })
+    .eq("thread_id", threadRowId).eq("status", "pending").eq("kind", "reply").neq("for_message_id", lastMessageId);
+  const { count } = await supabase.from("inbox_suggestions").select("id", { count: "exact", head: true })
+    .eq("thread_id", threadRowId).eq("status", "pending");
+  await supabase.from("inbox_threads").update({
+    last_message_id: lastMessageId,
+    ...(lastAt ? { last_message_at: lastAt } : {}),
+    last_from_us: true,
+    ...(count ? {} : { status: "replied" }),
+    updated_at: new Date().toISOString(),
+  }).eq("id", threadRowId);
+}
+
 /** Pull recent inbox threads, analyse new messages, propose follow-ups for missing info. */
 export async function syncInbox(opts: { userId: string; maxAnalyses?: number; threadIds?: string[] }): Promise<SyncResult> {
   const result: SyncResult = { checked: 0, analyzed: 0, suggestions: 0, tasks: 0, archived: 0, followups: 0, errors: [], remaining: 0 };
@@ -1490,14 +1509,42 @@ export async function syncInbox(opts: { userId: string; maxAnalyses?: number; th
     }
   }
 
+  // Conversations with a reply waiting for approval: answered meanwhile in Gmail?
+  // (Cheap metadata call; catches replies the history/backlog missed, also old threads.)
+  if (!opts.threadIds) {
+    try {
+      const { data: pendingReplies } = await supabase
+        .from("inbox_suggestions")
+        .select("for_message_id, inbox_threads!inner(id, gmail_thread_id, last_message_id)")
+        .eq("status", "pending").eq("kind", "reply")
+        .limit(200);
+      const seen = new Set<string>();
+      for (const p of (pendingReplies ?? []) as unknown as { for_message_id: string | null; inbox_threads: { id: string; gmail_thread_id: string; last_message_id: string | null } }[]) {
+        const t = p.inbox_threads;
+        if (!t?.gmail_thread_id || seen.has(t.id) || ids.includes(t.gmail_thread_id)) continue;
+        seen.add(t.id);
+        if (seen.size > 60) break;
+        const meta = await getThreadMeta(tok.token, toApiThreadId(t.gmail_thread_id));
+        if (!meta.lastMessageId || meta.lastMessageId === p.for_message_id) continue;
+        if (meta.lastLabelIds.includes("SENT")) await markAnsweredOutsideApp(t.id, meta.lastMessageId, meta.lastAt);
+        else ids.push(t.gmail_thread_id); // the client wrote again: analyse it
+      }
+    } catch (e) {
+      if (isRateLimit(e)) throw e;
+      console.error("[inbox] pending-reply check failed:", e);
+    }
+  }
+
   let rateLimited = false;
   for (const id of ids) {
     result.checked++;
     try {
       const { data: row } = await supabase.from("inbox_threads").select("id, analyzed_message_id, last_message_id, status, error_message_id, error_attempts, situation, category").eq("gmail_thread_id", id).maybeSingle();
       let lastMessageId: string | null = null;
+      let lastMeta: Awaited<ReturnType<typeof getThreadMeta>> | null = null;
       if (!opts.threadIds) {
         const meta = await getThreadMeta(tok.token, id);
+        lastMeta = meta;
         lastMessageId = meta.lastMessageId;
         // From the history: only inbox conversations, not promotions/social.
         if (!fullScan && (!meta.labelIds.includes("INBOX") || meta.labelIds.some((l) => l === "CATEGORY_PROMOTIONS" || l === "CATEGORY_SOCIAL"))) continue;
@@ -1515,6 +1562,12 @@ export async function syncInbox(opts: { userId: string; maxAnalyses?: number; th
       // it up) without opening it — keeps well under Gmail's per-minute limit.
       if (result.analyzed >= max) {
         if (!row) await supabase.from("inbox_threads").upsert({ gmail_thread_id: id, status: "needs_reply", last_message_id: lastMessageId }, { onConflict: "gmail_thread_id", ignoreDuplicates: true });
+        else if (lastMessageId && lastMessageId !== row.last_message_id) {
+          // Record the new message now so the backlog finds it next run, even
+          // when the conversation started more than 30 days ago.
+          if (lastMeta?.lastLabelIds.includes("SENT")) await markAnsweredOutsideApp(row.id, lastMessageId, lastMeta.lastAt);
+          else await supabase.from("inbox_threads").update({ last_message_id: lastMessageId, ...(lastMeta?.lastAt ? { last_message_at: lastMeta.lastAt } : {}) }).eq("id", row.id);
+        }
         result.remaining++;
         continue;
       }

@@ -140,17 +140,30 @@ export async function listThreadIds(token: string, q: string, max = 40): Promise
 }
 
 /** Latest message id + count without downloading bodies. */
-export async function getThreadMeta(token: string, id: string): Promise<{ lastMessageId: string; count: number; historyId: string; labelIds: string[] }> {
-  const data = await gmail<{ historyId: string; messages: { id: string; labelIds?: string[] }[] }>(
+export async function getThreadMeta(token: string, id: string): Promise<{
+  lastMessageId: string;
+  count: number;
+  historyId: string;
+  /** Labels of every message in the thread. */
+  labelIds: string[];
+  /** Labels of the newest message only ("SENT" = we wrote it). */
+  lastLabelIds: string[];
+  /** When the newest message arrived/was sent (ISO), or null. */
+  lastAt: string | null;
+}> {
+  const data = await gmail<{ historyId: string; messages: { id: string; labelIds?: string[]; internalDate?: string }[] }>(
     token,
     `/threads/${id}?format=minimal`,
   );
   const msgs = data.messages ?? [];
+  const last = msgs[msgs.length - 1];
   return {
-    lastMessageId: msgs[msgs.length - 1]?.id ?? "",
+    lastMessageId: last?.id ?? "",
     count: msgs.length,
     historyId: data.historyId,
     labelIds: [...new Set(msgs.flatMap((m) => m.labelIds ?? []))],
+    lastLabelIds: last?.labelIds ?? [],
+    lastAt: last?.internalDate ? new Date(Number(last.internalDate)).toISOString() : null,
   };
 }
 
