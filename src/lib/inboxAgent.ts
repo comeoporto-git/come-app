@@ -646,7 +646,7 @@ ${opts.existingTasks.map((t) => `${t.key} | ${t.name} | ${t.status}`).join("\n")
 
 // ── Pass 2: draft the reply ───────────────────────────────────────────────────
 
-type Draft = { body_html: string; missing_info_requested: string[]; internal_note: string; warnings: string[] };
+type Draft = { body_html: string; missing_info_requested: string[]; internal_note: string; warnings: string[]; proposed_date: string };
 
 export async function draftReply(opts: {
   thread: GmailThread;
@@ -688,7 +688,7 @@ Regras:
 - Fecho e assinatura: termina com o fecho ("Obrigado,"/"Kind regards,"…) e, na linha seguinte, SÓ o nome de quem responde (nome completo, como no guia) — o nome que assinou as nossas mensagens anteriores nesta conversa; se não houver, escreve exatamente {{NOME}} (a app põe o nome de quem aprova). Nunca escrevas "COME Food Tours", site, telefone, RNAAT nem outra assinatura: a assinatura do Gmail é acrescentada automaticamente no envio.
 - body_html: só o corpo em HTML simples (<p>, <br>, <ul>, <li>, <strong>). Sem <html>/<body>, sem citar a mensagem anterior.
 - Preços: NUNCA escrevas valores tu próprio. Se há linhas de preço abaixo, coloca SEMPRE o marcador {{TABELA_PRECOS}} exatamente uma vez, num parágrafo próprio antes do fecho, onde a tabela com o preço proposto deve aparecer. Grupos abaixo do escalão mais pequeno são aceites, mas pagam o mínimo desse escalão (ex.: 1 pessoa num escalão 2-3 paga 2 pessoas): não é erro nem impedimento, e um preço já enviado para esse mínimo está correto. Restrições alimentares, alergias ou pedidos de menu não alteram o preço: não prometas "proposta personalizada" por causa disso — apresenta o preço da tabela. Se não há preços calculados para o serviço pedido (serviço à medida/sem tabela), diz que enviamos uma proposta personalizada em breve, ou pede o que falta para orçamentar (nº de pessoas, data).
-- Disponibilidade: usa apenas a verificação abaixo (vendas da app, regras de negócio e calendário Google da COME). Se uma data pedida não está disponível, propõe SÓ alternativas marcadas [alternativa] e DISPONÍVEL na verificação, as mais próximas da data pedida; nunca proponhas uma data que não esteja na lista. Se o Bernardo está fora mas há outros guias livres, a data ESTÁ disponível (não mencionar o Bernardo ao cliente).${opts.calendarChecked ? "" : ` (Atenção: o calendário Google não foi verificado — ${opts.calendarProblem ?? "motivo desconhecido"} — não confirmes datas de forma definitiva.)`}
+- Disponibilidade: usa apenas a verificação abaixo (vendas da app, regras de negócio e calendário Google da COME). Se uma data pedida não está disponível, propõe UMA só data alternativa (nunca várias): a mais próxima da data pedida entre as marcadas [alternativa] e DISPONÍVEL na verificação; nunca proponhas uma data que não esteja na lista. Se o Bernardo está fora mas há outros guias livres, a data ESTÁ disponível (não mencionar o Bernardo ao cliente).${opts.calendarChecked ? "" : ` (Atenção: o calendário Google não foi verificado — ${opts.calendarProblem ?? "motivo desconhecido"} — não confirmes datas de forma definitiva.)`}
 - Alterações às condições de uma reserva (ex.: a outra parte assegura o transporte, muda o nº de pessoas): confirma a decisão de forma clara e apresenta o novo preço na tabela {{TABELA_PRECOS}} (a linha de preço abaixo já reflete a alteração). Se a outra parte confirmou a reserva, confirma-a também do nosso lado.
 - Informação em falta: se a reserva está confirmada ou a ser confirmada, pede de forma simpática e agrupada a informação em falta listada abaixo. Em missing_info_requested lista o que pediste.
 - Responde às perguntas em aberto do cliente com a informação dos serviços e do guia; se não souberes, diz que confirmamos em breve (não inventes).
@@ -700,6 +700,7 @@ Regras:
 - Horário: as tours são de manhã (11h00). Se pedirem tarde, propõe a manhã ou ajusta a hora de manhã (ex.: 10h30–14h30) para encaixar no programa do cliente; não aceites tours à tarde sem aprovação.
 - Se o email diz "em anexo"/"attached", lembra-te de que esta app ainda não envia anexos: avisa em warnings.
 - internal_note: nota curta em português para o administrador (o que verificar antes de enviar). Pode ser "".
+- proposed_date: se o rascunho propõe uma data diferente da pedida/da venda (porque a pedida não está disponível), essa data em yyyy-mm-dd; senão "".
 - warnings: lista de alertas para o administrador (em português), por exemplo: data/nº de pessoas/serviço do rascunho diferente do pedido; variante com/sem chef ambígua ou contrária à regra da agência; pedido à tarde; pergunta do cliente que ficou sem resposta; texto refere um anexo. Lista vazia se não houver.
 
 Segue o guia da empresa (acima).`,
@@ -736,7 +737,7 @@ A disponibilidade acima já não conta esta venda. Não avises que a data está 
 
 ## Notas da equipa sobre esta conversa (do COME AI — têm prioridade; segue-as no rascunho)
 ${opts.teamNotes}` : ""}`,
-    schema: obj({ body_html: str, missing_info_requested: arr(str), internal_note: str, warnings: arr(str) }),
+    schema: obj({ body_html: str, missing_info_requested: arr(str), internal_note: str, warnings: arr(str), proposed_date: str }),
   });
 }
 
@@ -1080,6 +1081,33 @@ async function syncAgentTasks(threadRowId: string, saleId: string | null, tasks:
   return n;
 }
 
+/** New price line and invoiced amount for a sale after these changes (when they alter the price). */
+async function priceAfterChanges(sale: SaleRow, changes: SaleChange[]): Promise<{ salePrice: PricedLine | null; earning: EarningChange | null }> {
+  if (!changes.some((c) => PRICE_FIELDS.has(c.field))) return { salePrice: null, earning: null };
+  const after = { ...sale, ...Object.fromEntries(changes.map((c) => [c.field, c.new])) };
+  if (!after.service_id || !(Number(after.number_of_guests) > 0)) return { salePrice: null, earning: null };
+  const [line] = await priceLines([{
+    serviceId: String(after.service_id),
+    guests: Number(after.number_of_guests),
+    date: after.date ? String(after.date).slice(0, 10) : null,
+    children: { children1018: Number(after.children_10_18) || 0, children39: Number(after.children_3_9) || 0, children02: Number(after.children_0_2) || 0 },
+    transportVehicle: after.transport_vehicle ? String(after.transport_vehicle) : null,
+  }]);
+  if (!line) return { salePrice: null, earning: null };
+  const { data: earn } = await supabase.from("transactions").select("id, valor, id_fatura")
+    .eq("sale_id", sale.id).eq("type", "Earning").order("data").limit(1).maybeSingle();
+  const oldTotal = Number(earn?.valor ?? 0);
+  // Not once the invoice is issued: that needs a credit note, not an edit.
+  const earning = earn && !earn.id_fatura && Math.abs(oldTotal - line.quote.totalInclVat) > 0.01
+    ? { transaction_id: earn.id, old: Math.round(oldTotal * 100) / 100, new: line.quote.totalInclVat }
+    : null;
+  return { salePrice: line, earning };
+}
+
+function newSaleTitle(p: CreateSalePayload): string {
+  return `Nova venda ${p.sale_code}: ${p.service_name} · ${p.date} · ${p.guests || "?"} pax · ${p.client_name}`;
+}
+
 export async function analyzeThread(opts: {
   token: string;
   calendarToken: string | null;
@@ -1139,6 +1167,9 @@ export async function analyzeThread(opts: {
   // 1. Changes to the linked sale.
   let salePrice: PricedLine | null = null;
   let earning: EarningChange | null = null;
+  // Proposed after the reply draft: a new date it offers goes into these changes.
+  let saleChanges: SaleChange[] = [];
+  let saleDateReason = "";
   if (sale) {
     const changes: SaleChange[] = [];
     for (const u of ex.sale_updates) {
@@ -1160,46 +1191,13 @@ export async function analyzeThread(opts: {
       if (!v || !blank(sale[k]) || changes.some((c) => c.field === k)) continue;
       changes.push({ field: k, label: SALE_FIELDS[k], old: sale[k] ?? null, new: v });
     }
-    // Changes that alter the price: new invoiced amount, and a new price table for the reply.
-    if (changes.some((c) => PRICE_FIELDS.has(c.field))) {
-      const after = { ...sale, ...Object.fromEntries(changes.map((c) => [c.field, c.new])) };
-      if (after.service_id && Number(after.number_of_guests) > 0) {
-        const [line] = await priceLines([{
-          serviceId: String(after.service_id),
-          guests: Number(after.number_of_guests),
-          date: after.date ? String(after.date).slice(0, 10) : null,
-          children: { children1018: Number(after.children_10_18) || 0, children39: Number(after.children_3_9) || 0, children02: Number(after.children_0_2) || 0 },
-          transportVehicle: after.transport_vehicle ? String(after.transport_vehicle) : null,
-        }]);
-        if (line) {
-          salePrice = line;
-          const { data: earn } = await supabase.from("transactions").select("id, valor, id_fatura")
-            .eq("sale_id", sale.id).eq("type", "Earning").order("data").limit(1).maybeSingle();
-          const oldTotal = Number(earn?.valor ?? 0);
-          // Not once the invoice is issued: that needs a credit note, not an edit.
-          if (earn && !earn.id_fatura && Math.abs(oldTotal - line.quote.totalInclVat) > 0.01) {
-            earning = { transaction_id: earn.id, old: Math.round(oldTotal * 100) / 100, new: line.quote.totalInclVat };
-          }
-        }
-      }
-    }
-    if (changes.length) {
-      const payload: UpdateSalePayload = { sale_id: sale.id, sale_label: saleLabel(sale), changes, gmail_thread_id: thread.id, earning };
-      await addSuggestion({
-        thread_id: opts.threadRowId,
-        sale_id: sale.id,
-        kind: "update_sale",
-        title: `Atualizar ${saleLabel(sale)}: ${[...changes.map((c) => c.label), ...(earning ? ["Faturação"] : [])].join(", ")}`,
-        rationale: ex.sale_updates.map((u) => u.reason).filter(Boolean).join(" "),
-        payload,
-        for_message_id: last.id,
-      });
-      count++;
-    }
+    saleChanges = changes;
+    ({ salePrice, earning } = await priceAfterChanges(sale, changes));
   }
 
   // 2. New sale(s) for a new booking request.
   let newBooking: CreateSalePayload | null = null;
+  const newSales: { id: string; payload: CreateSalePayload }[] = [];
   if (!sale && ex.new_booking) {
     // Bookings made on the website (Calendly) belong to the client "Website";
     // the person who booked goes in "Nomes" and gives the sale its ID.
@@ -1244,14 +1242,15 @@ export async function analyzeThread(opts: {
         sale_code: saleCode,
       };
       newBooking ??= payload;
-      await addSuggestion({
+      const id = await addSuggestion({
         thread_id: opts.threadRowId,
         kind: "create_sale",
-        title: `Nova venda ${saleCode}: ${svc.name} · ${r.date} · ${r.guests ?? "?"} pax · ${payload.client_name}`,
+        title: newSaleTitle(payload),
         rationale: ex.summary,
         payload,
         for_message_id: last.id,
       });
+      newSales.push({ id, payload });
       count++;
     }
   }
@@ -1326,12 +1325,41 @@ export async function analyzeThread(opts: {
       ],
       internal_note: [draft.internal_note, availability.days.filter((d) => asked.includes(d.date) || d.available).map((d) => `${d.date}: ${d.available ? "disponível" : "indisponível"}${d.reasons.length ? ` (${d.reasons.join("; ")})` : ""}`).join(" · ")].filter(Boolean).join("\n"),
     };
+    // The one alternative date the reply offers: the service moves to it.
+    const proposed = /^\d{4}-\d{2}-\d{2}$/.test(draft.proposed_date) && availability.days.some((d) => d.date === draft.proposed_date && d.available)
+      ? draft.proposed_date : null;
+    if (proposed && sale && !sameValue(sale.date, proposed)) {
+      // The new date isn't agreed yet: the booking stays as it is (no "Confirmed").
+      saleChanges = [...saleChanges.filter((c) => c.field !== "date" && !(c.field === "status" && c.new === "Confirmed")),
+        { field: "date", label: SALE_FIELDS.date, old: sale.date ?? null, new: proposed }];
+      ({ salePrice, earning } = await priceAfterChanges(sale, saleChanges));
+      saleDateReason = `A resposta propõe ${proposed} porque a data pedida não está disponível.`;
+    } else if (proposed && newSales.length === 1 && newSales[0].payload.date !== proposed) {
+      const p = { ...newSales[0].payload, date: proposed };
+      await supabase.from("inbox_suggestions").update({ payload: p, title: newSaleTitle(p) }).eq("id", newSales[0].id);
+    }
     await addSuggestion({
       thread_id: opts.threadRowId,
       sale_id: sale?.id ?? null,
       kind: "reply",
       title: `Responder: ${payload.subject}`,
       rationale: ex.summary,
+      payload,
+      for_message_id: last.id,
+    });
+    count++;
+  }
+
+  // Changes to the linked sale (incl. a new date the reply proposes).
+  if (sale && saleChanges.length) {
+    const changes = saleChanges;
+    const payload: UpdateSalePayload = { sale_id: sale.id, sale_label: saleLabel(sale), changes, gmail_thread_id: thread.id, earning };
+    await addSuggestion({
+      thread_id: opts.threadRowId,
+      sale_id: sale.id,
+      kind: "update_sale",
+      title: `Atualizar ${saleLabel(sale)}: ${[...changes.map((c) => c.label), ...(earning ? ["Faturação"] : [])].join(", ")}`,
+      rationale: [...ex.sale_updates.map((u) => u.reason), saleDateReason].filter(Boolean).join(" "),
       payload,
       for_message_id: last.id,
     });
