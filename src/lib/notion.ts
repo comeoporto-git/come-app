@@ -2047,11 +2047,13 @@ export async function getGuideExpenses(): Promise<Transaction[]> {
 
     const { data: teamRows } = await supabase.from("team").select("id, name, iban");
     const memberById = Object.fromEntries((teamRows ?? []).map((m) => [m.id, m]));
-    const ibanByName = Object.fromEntries((teamRows ?? []).map((m) => [m.name.toLowerCase(), m.iban ?? ""]));
+    // Name lookups ignore accents and case: "António Antunes" must find "Antonio Antunes".
+    const nameKey = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+    const ibanByName = Object.fromEntries((teamRows ?? []).map((m) => [nameKey(m.name), m.iban ?? ""]));
 
     const { data: fornecedorRows } = await supabase.from("fornecedores").select("id, name, iban");
     const fornecedorById = Object.fromEntries((fornecedorRows ?? []).map((f) => [f.id, f]));
-    const ibanByFornecedorName = Object.fromEntries((fornecedorRows ?? []).map((f) => [f.name.toLowerCase(), f.iban ?? ""]));
+    const ibanByFornecedorName = Object.fromEntries((fornecedorRows ?? []).map((f) => [nameKey(f.name), f.iban ?? ""]));
 
     // One row per invoice: a split invoice is paid (and transferred) once, for its total.
     return collapseSplitParts(data.map((row) => {
@@ -2069,14 +2071,14 @@ export async function getGuideExpenses(): Promise<Transaction[]> {
         }
         const fornecedor = t.fornecedorId ? fornecedorById[t.fornecedorId] : undefined;
         const payeeIban = fornecedor?.iban
-          || ibanByFornecedorName[t.supplier.toLowerCase()]
-          || ibanByName[t.supplier.toLowerCase()]
+          || ibanByFornecedorName[nameKey(t.supplier)]
+          || ibanByName[nameKey(t.supplier)]
           || "";
         return { ...t, tourName, paidByName: t.supplier, payeeIban };
       }
       const partner = partnerPaymentByMethod(t.paymentMethod);
       if (partner) {
-        return { ...t, tourName, paidByName: partner.name, payeeIban: ibanByName[partner.name.toLowerCase()] ?? "" };
+        return { ...t, tourName, paidByName: partner.name, payeeIban: ibanByName[nameKey(partner.name)] ?? "" };
       }
       if (!sale && !t.paidByTeamId) return { ...t, tourName };
       // The person who logged it wins over the sale's role slot, which can't tell
