@@ -1137,7 +1137,7 @@ export async function analyzeThread(opts: {
   const ex = lastFromUs ? { ...extracted, needs_reply: false, is_notification: false } : extracted;
 
   // Automatic notifications: archive the routine ones, highlight the important.
-  if (opts.notifications?.autoArchive && ex.is_notification && !ex.invoice_attachments.length && !cands.linked.length) {
+  if (opts.notifications?.autoArchive && ex.is_notification && !ex.invoice_attachments.length && !cands.linked.length && !thread.messages.some(isBillingMessage)) {
     const tasks = ex.important ? await syncAgentTasks(opts.threadRowId, null, ex.tasks) : 0;
     const status = await handleNotification({ token: opts.token, thread, threadRowId: opts.threadRowId, important: ex.important, summary: ex.summary, labelName: opts.notifications.labelName });
     return { suggestions: 0, status, tasks };
@@ -1438,9 +1438,18 @@ const NOTIFICATION_SENDERS = /(@|\.)(vercel\.com|github\.com|githubusercontent\.
 /** Words that make a notification worth a look. */
 const IMPORTANT_WORDS = /\b(fail(ed|ure)?|error|erro|falh(ou|a)|crash|security|segurança|vulnerab\w*|alert|incident|outage|down|suspend\w*|billing|payment|pagamento|overdue|quota|limit|exceeded|expir\w*|action required)\b/i;
 
+/** Receipts and invoices from these senders are expenses, not notifications. */
+const BILLING_WORDS = /\b(receipt|recibo|invoice|fatura|factura|credit note|nota de cr[eé]dito)\b/i;
+
+export function isBillingMessage(m: GmailMessage): boolean {
+  return BILLING_WORDS.test(m.subject) || m.attachments.some((a) => /\.pdf$/i.test(a.filename) || a.mimeType === "application/pdf");
+}
+
 export function ruleNotification(thread: GmailThread): { important: boolean } | null {
   const last = thread.messages[thread.messages.length - 1];
   if (!thread.messages.every((m) => NOTIFICATION_SENDERS.test(m.fromEmail))) return null;
+  // Receipts/invoices go through the full analysis, which proposes the expense.
+  if (thread.messages.some(isBillingMessage)) return null;
   return { important: IMPORTANT_WORDS.test(`${last.subject} ${last.snippet}`) };
 }
 
