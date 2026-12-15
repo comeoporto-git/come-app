@@ -311,6 +311,7 @@ async function TourPageContent({
                   emergencyContact={tour.emergencyContact}
                   notionId={tour.saleId}
                   date={tour.date}
+                  requestDate={tour.requestDate}
                   startTime={tour.startTime}
                   endTime={tour.endTime}
                   services={servicesList}

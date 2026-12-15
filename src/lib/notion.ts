@@ -60,6 +60,8 @@ export type Tour = {
   serviceType: string;
   type: string;
   date: string | null;
+  /** Data do Pedido: day the request was received (earliest linked email). */
+  requestDate: string | null;
   client: string;
   clientName: string;
   numGuests: number;
@@ -201,6 +203,7 @@ function mapSaleRow(row: any): Tour {
     serviceType:   row.services?.type ?? "",
     type:          row.type          ?? "",
     date:          row.date ? String(row.date).split("T")[0] : null,
+    requestDate:   row.request_date ? String(row.request_date).split("T")[0] : null,
     client:        row.client_id     ?? "",
     clientName:    row.clients?.name ?? "",
     numGuests:     row.number_of_guests ?? 0,
@@ -1518,6 +1521,8 @@ export async function updateTourServiceInfo(
     serviceId?: string;
     clientId?: string;
     date?: string;
+    /** Data do Pedido; "" clears it. */
+    requestDate?: string | null;
     startTime?: string | null;
     endTime?: string | null;
     /** Transport add-on; the sales trigger adjusts the earning (IN-) for the change. */
@@ -1543,6 +1548,7 @@ export async function updateTourServiceInfo(
   if (data.serviceId !== undefined) updates.service_id  = data.serviceId || null;
   if (data.clientId  !== undefined) updates.client_id   = data.clientId  || null;
   if (data.date      !== undefined) updates.date        = data.date      || null;
+  if (data.requestDate !== undefined) updates.request_date = data.requestDate || null;
   if (data.startTime !== undefined) updates.start_time  = data.startTime || null;
   if (data.endTime   !== undefined) updates.end_time    = data.endTime   || null;
   if (data.transportVehicle !== undefined) updates.transport_vehicle = data.transportVehicle || null;

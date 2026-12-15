@@ -92,6 +92,7 @@ export async function updateTourServiceInfoAction(
     serviceId?: string;
     clientId?: string;
     date?: string;
+    requestDate?: string | null;
     startTime?: string | null;
     endTime?: string | null;
     transportVehicle?: string | null;

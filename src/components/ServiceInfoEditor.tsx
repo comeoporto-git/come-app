@@ -36,6 +36,8 @@ interface Props {
   emergencyContact?: string;
   notionId?: string;
   date?: string | null;
+  /** Data do Pedido: day the request was received. */
+  requestDate?: string | null;
   startTime?: string | null;
   endTime?: string | null;
   services?: { id: string; name: string; transportHours?: number | null }[];
@@ -66,6 +68,7 @@ export function ServiceInfoEditor({
   emergencyContact = "",
   notionId,
   date,
+  requestDate = null,
   startTime,
   endTime,
   services = [],
@@ -85,6 +88,7 @@ export function ServiceInfoEditor({
   const [draftClientId,  setDraftClientId]  = useState(clientId ?? "");
   const [draftNewClient, setDraftNewClient] = useState("");
   const [draftDate,      setDraftDate]      = useState(date ?? "");
+  const [draftRequest,   setDraftRequest]   = useState(requestDate ?? "");
   const [draftStart,     setDraftStart]     = useState(startTime ?? "");
   const [draftEnd,       setDraftEnd]       = useState(endTime ?? "");
   const [draftGuests,    setDraftGuests]    = useState(numGuests > 0 ? String(numGuests) : "");
@@ -123,6 +127,7 @@ export function ServiceInfoEditor({
         serviceId:   draftServiceId || undefined,
         clientId:    resolvedClientId,
         date:        draftDate || undefined,
+        requestDate: draftRequest || null,
         startTime:   draftStart || null,
         endTime:     draftEnd   || null,
         transportVehicle: draftTransportHours ? (draftTransport || null) : null,
@@ -147,6 +152,7 @@ export function ServiceInfoEditor({
     setDraftClientId(clientId ?? "");
     setDraftNewClient("");
     setDraftDate(date ?? "");
+    setDraftRequest(requestDate ?? "");
     setDraftStart(startTime ?? "");
     setDraftEnd(endTime ?? "");
     setDraftGuests(numGuests > 0 ? String(numGuests) : "");
@@ -241,6 +247,7 @@ export function ServiceInfoEditor({
           {(date || startTime) && (
             <ReadField label="Horário" value={[date, startTime && endTime ? `${startTime} – ${endTime}` : startTime].filter(Boolean).join(" | ")} />
           )}
+          <ReadField label="Data do Pedido" value={requestDate || "—"} />
         </>
       ) : (
         <>
@@ -304,6 +311,13 @@ export function ServiceInfoEditor({
           <div>
             <label className="text-xs text-gray-500 mb-1 block">Data</label>
             <input type="date" value={draftDate} onChange={(e) => setDraftDate(e.target.value)} className="input" />
+          </div>
+
+          {/* Request date */}
+          <div>
+            <label className="text-xs text-gray-500 mb-1 block">Data do Pedido</label>
+            <input type="date" value={draftRequest} onChange={(e) => setDraftRequest(e.target.value)} className="input" />
+            <p className="text-xs text-gray-400 mt-1">Preenchida com a data do primeiro email ligado ao serviço.</p>
           </div>
 
           {/* Start / End time */}
