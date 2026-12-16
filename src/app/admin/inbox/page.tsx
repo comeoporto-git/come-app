@@ -6,6 +6,8 @@ import { getThread, type GmailMessage } from "@/lib/gmail";
 import { rememberAppUrl } from "@/lib/inboxSyncRunner";
 import { InboxClient, type InboxThread, type InboxSuggestion, type SaleOption, type ThreadMessage, type AgentTaskView, type SaleChip } from "@/components/inbox/InboxClient";
 import { toAddonThreadId } from "@/lib/inboxAgent";
+import { PushToggle } from "@/components/inbox/PushToggle";
+import { canGetNotifications } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
 // Syncing reads emails and asks the AI for drafts — give server actions room.
@@ -48,6 +50,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const filter: Filter = (FILTERS as readonly string[]).includes(f ?? "") ? (f as Filter) : "pendentes";
 
   const { data: settings } = await supabase.from("inbox_settings").select("*").eq("id", 1).maybeSingle();
+  const showPush = await canGetNotifications(session.user.email);
   const mine = await getGoogleToken(session.user.id, [GMAIL_SCOPE]);
   const ownerId = mine.status === "ok" ? session.user.id : (settings?.owner_user_id as string | null);
   const tok = ownerId ? await getGoogleToken(ownerId, [GMAIL_SCOPE]) : mine;
@@ -174,6 +177,8 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
               O AI lê os emails, prepara respostas com preços, cria vendas e despesas — tudo fica à espera da tua aprovação.
             </p>
           </div>
+          <div className="flex flex-wrap items-start gap-2">
+          {connected && showPush ? <PushToggle /> : null}
           {!connected || !calendarConnected ? (
             <form action={connectGmail}>
               <button type="submit" className="text-sm font-semibold bg-white text-[#32373c] px-4 py-2 rounded-xl shadow-sm hover:bg-gray-50">
@@ -181,6 +186,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
               </button>
             </form>
           ) : null}
+          </div>
         </div>
 
         {ligacao === "sem_gmail" || ligacao === "erro" || (!connected && tok.status !== "no_token") ? (

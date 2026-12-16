@@ -5,12 +5,14 @@
  * Called every 2 minutes by the database (pg_cron → inbox_sync_tick) with the
  * token in inbox_settings.cron_token, or manually with Bearer <CRON_SECRET>.
  * Answers at once and does the work in the background, one run at a time.
- * Then closes the tasks that the work done in the app has completed.
+ * Then announces ready replies on the admins' phones, and closes the tasks
+ * that the work done in the app has completed.
  */
 
 import { NextResponse, after } from "next/server";
 import { runInboxSync } from "@/lib/inboxSyncRunner";
 import { completeTasksFromActivity } from "@/lib/taskAutoComplete";
+import { notifyReadyReplies } from "@/lib/push";
 import { supabase } from "@/lib/notion";
 import { bearerMatches, isCronRequest } from "@/lib/cronAuth";
 
@@ -26,6 +28,12 @@ export async function GET(req: Request) {
   if (!(await authorized(req))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   after(async () => {
     await runInboxSync({ maxAnalyses: 6 });
+    // Phone notification when a reply is ready to send (daytime only).
+    try {
+      await notifyReadyReplies();
+    } catch (e) {
+      console.error("[push] notify run failed:", e);
+    }
     // Tasks the work done in the app has completed (any screen, COME AI, inbox…).
     try {
       const r = await completeTasksFromActivity();
