@@ -2,8 +2,8 @@ import webpush from "web-push";
 import { supabase } from "@/lib/notion";
 
 /**
- * Phone notifications (Web Push) for the admins who turned them on in
- * Caixa de Entrada. The key pair lives in inbox_settings and is created on
+ * Phone notifications (Web Push) for the people in inbox_settings.notify_emails
+ * who turned them on in Caixa de Entrada. The key pair lives in inbox_settings and is created on
  * first use, so nothing has to be configured in Vercel.
  */
 
@@ -33,14 +33,28 @@ export async function getVapidKeys(): Promise<Keys> {
   return cached;
 }
 
+/** Login emails allowed to get notifications (inbox_settings.notify_emails). */
+export async function getNotifyEmails(): Promise<string[]> {
+  const { data } = await supabase.from("inbox_settings").select("notify_emails").eq("id", 1).maybeSingle();
+  return ((data?.notify_emails as string[] | null) ?? []).map((e) => e.toLowerCase());
+}
+
+export async function canGetNotifications(email: string | null | undefined): Promise<boolean> {
+  return !!email && (await getNotifyEmails()).includes(email.toLowerCase());
+}
+
 export type PushMessage = { title: string; body: string; url: string; tag?: string };
 
 /** Sends to every subscribed device. Drops devices the browser says are gone. Returns how many got it. */
 export async function sendPush(msg: PushMessage, userIds?: string[]): Promise<number> {
-  let q = supabase.from("push_subscriptions").select("id, endpoint, p256dh, auth");
+  const allowed = await getNotifyEmails();
+  if (!allowed.length) return 0;
+  let q = supabase.from("push_subscriptions").select("id, endpoint, p256dh, auth, email");
   if (userIds?.length) q = q.in("user_id", userIds);
-  const { data: subs } = await q;
-  if (!subs?.length) return 0;
+  const { data: all } = await q;
+  // Only devices of people on the list, even if someone subscribed before being removed.
+  const subs = (all ?? []).filter((s) => allowed.includes(String(s.email ?? "").toLowerCase()));
+  if (!subs.length) return 0;
 
   const keys = await getVapidKeys();
   const payload = JSON.stringify(msg);

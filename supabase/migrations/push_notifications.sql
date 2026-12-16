@@ -32,3 +32,7 @@ ALTER TABLE inbox_settings ADD COLUMN IF NOT EXISTS notify_from_hour int NOT NUL
 ALTER TABLE inbox_settings ADD COLUMN IF NOT EXISTS notify_until_hour int NOT NULL DEFAULT 22;
 
 COMMIT;
+
+-- Who may turn notifications on (by login email). For now only António.
+ALTER TABLE inbox_settings ADD COLUMN IF NOT EXISTS notify_emails text[] NOT NULL DEFAULT '{antonioantunes831@gmail.com}';
+ALTER TABLE push_subscriptions ADD COLUMN IF NOT EXISTS email text;

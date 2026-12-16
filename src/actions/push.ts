@@ -2,13 +2,15 @@
 
 import { auth } from "@/lib/auth";
 import { supabase } from "@/lib/notion";
-import { getVapidKeys, sendPush } from "@/lib/push";
+import { canGetNotifications, getVapidKeys, sendPush } from "@/lib/push";
 
 /** Phone notifications for the inbox — admins only. */
 
+/** Admins on the notifications list (inbox_settings.notify_emails) only. */
 async function requireAdmin() {
   const session = await auth();
   if (!session || session.user.role !== "Admin") throw new Error("Unauthorized");
+  if (!(await canGetNotifications(session.user.email))) throw new Error("Notificações não disponíveis para esta conta.");
   return session;
 }
 
@@ -25,6 +27,7 @@ export async function savePushSubscriptionAction(sub: Sub, userAgent?: string): 
   const { error } = await supabase.from("push_subscriptions").upsert(
     {
       user_id: session.user.id,
+      email: session.user.email?.toLowerCase() ?? null,
       endpoint: sub.endpoint,
       p256dh: sub.keys.p256dh,
       auth: sub.keys.auth,
