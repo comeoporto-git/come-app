@@ -6,6 +6,7 @@ import { getThread, type GmailMessage } from "@/lib/gmail";
 import { rememberAppUrl } from "@/lib/inboxSyncRunner";
 import { InboxClient, type InboxThread, type InboxSuggestion, type SaleOption, type ThreadMessage, type AgentTaskView, type SaleChip } from "@/components/inbox/InboxClient";
 import { toAddonThreadId } from "@/lib/inboxAgent";
+import { PushToggle } from "@/components/inbox/PushToggle";
 
 export const dynamic = "force-dynamic";
 // Syncing reads emails and asks the AI for drafts — give server actions room.
@@ -174,6 +175,8 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
               O AI lê os emails, prepara respostas com preços, cria vendas e despesas — tudo fica à espera da tua aprovação.
             </p>
           </div>
+          <div className="flex flex-wrap items-start gap-2">
+          {connected ? <PushToggle /> : null}
           {!connected || !calendarConnected ? (
             <form action={connectGmail}>
               <button type="submit" className="text-sm font-semibold bg-white text-[#32373c] px-4 py-2 rounded-xl shadow-sm hover:bg-gray-50">
@@ -181,6 +184,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
               </button>
             </form>
           ) : null}
+          </div>
         </div>
 
         {ligacao === "sem_gmail" || ligacao === "erro" || (!connected && tok.status !== "no_token") ? (
