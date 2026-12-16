@@ -14,7 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const isAccountant = session.user.role === "Accountant";
 
   return (
-    <div className="flex min-h-screen overflow-x-hidden">
+    <div className="flex min-h-screen overflow-x-clip">
       {!isAccountant && (
         <AdminSidebar
           userName={session.user.name ?? ""}

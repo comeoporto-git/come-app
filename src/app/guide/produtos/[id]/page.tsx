@@ -31,7 +31,7 @@ export default async function GuideProdutoDetailPage({ params }: { params: Promi
       </header>
       <main className="max-w-2xl mx-auto px-4 py-8">
         <h1 className="text-lg font-bold text-white mb-6">{service.name}</h1>
-        <ServiceCatalogDetail service={service} canEdit={false} showAdminSections={false} />
+        <ServiceCatalogDetail service={service} canEdit={false} showAdminSections={false} navTopClass="top-[52px]" />
       </main>
     </div>
   );

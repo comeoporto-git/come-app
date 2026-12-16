@@ -19,7 +19,7 @@ export default async function ProdutoDetailPage({ params }: { params: Promise<{ 
       <main className="max-w-2xl mx-auto px-4 py-8">
         <Link href="/admin/produtos" className="text-sm text-white/70 hover:text-white transition-colors">← Produtos & Serviços</Link>
         <h1 className="text-lg font-bold text-white mt-2 mb-6">{service.name}</h1>
-        <ServiceCatalogDetail service={service} canEdit={role === "Admin"} showAdminSections={role === "Admin"} />
+        <ServiceCatalogDetail service={service} canEdit={role === "Admin"} showAdminSections={role === "Admin"} navTopClass="top-12 md:top-0" />
       </main>
     </div>
   );

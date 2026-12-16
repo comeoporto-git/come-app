@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { ServiceDetail } from "@/lib/notion";
 import { SERVICE_TEAM_ROLES, TASK_ROLE_OPTIONS, WEEKDAY_LABELS } from "@/lib/constants";
 import { getOpenStatusForDate, isRowClosed, formatDayHours } from "@/lib/restaurantOpenStatus";
@@ -21,11 +21,13 @@ import {
   reorderServiceRestaurantsAction,
 } from "@/actions/services";
 import { ServicePricingSection } from "@/components/pricing/ServicePricingSection";
+import { SectionNav } from "@/components/SectionNav";
 
 type Props = {
   service: ServiceDetail;
   canEdit: boolean;   // Admin-only actions: pricing, tasks, editing core/steps/restaurants
   showAdminSections: boolean; // Price per pax + List of tasks
+  navTopClass?: string; // `top-*` classes so the sticky section nav clears the page header
 };
 
 function formatDuration(minutes: number | null): string {
@@ -39,24 +41,42 @@ function formatDuration(minutes: number | null): string {
 
 const inputCls = "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors";
 
-export function ServiceCatalogDetail({ service, canEdit, showAdminSections }: Props) {
+export function ServiceCatalogDetail({ service, canEdit, showAdminSections, navTopClass }: Props) {
+  const sections = useMemo(
+    () => [
+      { id: "detalhes", label: "Detalhes" },
+      { id: "passos", label: "Passos" },
+      ...(showAdminSections
+        ? [
+            { id: "precos", label: "Preços e custos" },
+            { id: "tarefas", label: "Tarefas" },
+          ]
+        : []),
+      { id: "restaurantes", label: "Restaurantes" },
+    ],
+    [showAdminSections],
+  );
+
   return (
     <div className="space-y-6">
-      <CoreSection service={service} canEdit={canEdit} />
-      <StepsSection service={service} canEdit={canEdit} />
+      <SectionNav sections={sections} topClass={navTopClass} />
+      <div id="detalhes"><CoreSection service={service} canEdit={canEdit} /></div>
+      <div id="passos"><StepsSection service={service} canEdit={canEdit} /></div>
       {showAdminSections && (
-        <ServicePricingSection
-          serviceId={service.id}
-          tiers={service.tiers}
-          costs={service.costs}
-          transportHours={service.transportHours}
-          availableUntil={service.availableUntil}
-          teamPayments={service.teamPayments}
-          canEdit={canEdit}
-        />
+        <div id="precos">
+          <ServicePricingSection
+            serviceId={service.id}
+            tiers={service.tiers}
+            costs={service.costs}
+            transportHours={service.transportHours}
+            availableUntil={service.availableUntil}
+            teamPayments={service.teamPayments}
+            canEdit={canEdit}
+          />
+        </div>
       )}
-      {showAdminSections && <TasksSection service={service} canEdit={canEdit} />}
-      <RestaurantsSection service={service} canEdit={canEdit} />
+      {showAdminSections && <div id="tarefas"><TasksSection service={service} canEdit={canEdit} /></div>}
+      <div id="restaurantes"><RestaurantsSection service={service} canEdit={canEdit} /></div>
     </div>
   );
 }
