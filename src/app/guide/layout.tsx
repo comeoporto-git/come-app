@@ -13,7 +13,7 @@ export default async function GuideLayout({ children }: { children: React.ReactN
   const fornecedores = isAdmin ? await getFornecedores() : [];
 
   return (
-    <div className="flex min-h-screen overflow-x-hidden">
+    <div className="flex min-h-screen overflow-x-clip">
       {isAdmin && (
         <AdminSidebar
           userName={session.user.name ?? ""}
