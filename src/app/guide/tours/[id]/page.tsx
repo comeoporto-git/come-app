@@ -41,6 +41,7 @@ import { getHonorariosForSale, getAgreedRatesForSale, getDefaultRatesForService 
 import { HonorariosPanel, MyPayCard } from "@/components/HonorariosPanel";
 import { requireRole } from "@/lib/authz";
 import { isMemberOnSale } from "@/lib/notion";
+import { SectionNav } from "@/components/SectionNav";
 
 function formatDate(iso: string | null, startTime: string | null): string {
   if (!iso) return "—";
@@ -113,11 +114,14 @@ export default async function TourDetailPage({ params }: { params: Promise<{ id:
   const email = session.user.email ?? "";
   const memberId = session.user.notionId ?? "";
   const backHref = role === "Admin" ? "/admin/servicos" : "/guide/services";
+  // Admins get the fixed mobile admin bar (h-12) from the guide layout, so the
+  // sticky header has to sit below it on small screens.
+  const headerTop = role === "Admin" ? "top-12 md:top-0" : "top-0";
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
-      <Suspense fallback={<PageSkeleton backHref={backHref} />}>
-        <TourPageContent id={id} role={role} email={email} memberId={memberId} backHref={backHref} />
+      <Suspense fallback={<PageSkeleton backHref={backHref} headerTop={headerTop} />}>
+        <TourPageContent id={id} role={role} email={email} memberId={memberId} backHref={backHref} headerTop={headerTop} />
       </Suspense>
     </div>
   );
@@ -125,10 +129,10 @@ export default async function TourDetailPage({ params }: { params: Promise<{ id:
 
 // ── Skeleton shown while Notion data loads ────────────────────────────────────
 
-function PageSkeleton({ backHref }: { backHref: string }) {
+function PageSkeleton({ backHref, headerTop }: { backHref: string; headerTop: string }) {
   return (
     <>
-      <header className="bg-white border-b border-gray-100 sticky top-0 z-10">
+      <header className={`bg-white border-b border-gray-100 sticky ${headerTop} z-20`}>
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
           <Link href={backHref} className="text-gray-400 hover:text-gray-700">←</Link>
           <div className="flex-1 min-w-0 space-y-1.5">
@@ -160,12 +164,14 @@ async function TourPageContent({
   email,
   memberId,
   backHref,
+  headerTop,
 }: {
   id: string;
   role: string;
   email: string;
   memberId: string;
   backHref: string;
+  headerTop: string;
 }) {
   // Membros da equipa (Guide/Chef/Driver/Logistics) só veem as transações que
   // registaram ou pagaram, seja qual for a função no serviço ou o pago_por.
@@ -267,10 +273,26 @@ async function TourPageContent({
     : [];
   const maxCategoryTotal = Math.max(0, ...categoryBreakdown.map((c) => c.total));
 
+  // Sticky section menu — same order as the page on mobile (left column, then right).
+  // Pills whose section isn't rendered are hidden by SectionNav itself.
+  const navSections = [
+    { id: "info", label: "Info" },
+    { id: "equipa", label: "Equipa" },
+    { id: "tarefas", label: "Tarefas" },
+    ...(showQuotes ? [{ id: "orcamentos", label: "Orçamentos" }] : []),
+    ...(showRegistrations ? [{ id: "inscricoes", label: "Inscrições" }] : []),
+    ...(steps.length > 0 ? [{ id: "passos", label: "Passos" }] : []),
+    ...(restaurants.length > 0 ? [{ id: "restaurantes", label: "Restaurantes" }] : []),
+    ...(canSeeFinancials ? [{ id: "emails", label: "Emails" }] : []),
+    ...(myPay ? [{ id: "meu-pagamento", label: "O meu pagamento" }] : []),
+    ...(canSeeFinancials ? [{ id: "financas", label: "Finanças" }] : []),
+    { id: "despesas", label: "Despesas" },
+  ];
+
   return (
     <>
       {/* Header */}
-      <header className="bg-white border-b border-gray-100 sticky top-0 z-10">
+      <header className={`bg-white border-b border-gray-100 sticky ${headerTop} z-20`}>
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
           <Link href={backHref} className="text-gray-400 hover:text-gray-700">←</Link>
           <div className="flex-1 min-w-0">
@@ -283,6 +305,9 @@ async function TourPageContent({
             </span>
           )}
         </div>
+        <div className="max-w-6xl mx-auto">
+          <SectionNav sections={navSections} embedded variant="light" />
+        </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-5">
@@ -291,7 +316,7 @@ async function TourPageContent({
           {/* Left column: Service Info + Emails + Team */}
           <div className="space-y-5">
             {/* Service Info */}
-            <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <section id="info" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
               {canEditTeam ? (
                 <ServiceInfoEditor
                   tourId={id}
@@ -377,7 +402,7 @@ async function TourPageContent({
             </section>
 
             {/* Team */}
-            <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <section id="equipa" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
               <div className="px-4 py-3 border-b border-gray-50">
                 <h2 className="text-sm font-semibold text-gray-700">Equipa</h2>
               </div>
@@ -446,31 +471,31 @@ async function TourPageContent({
             </section>
 
             {/* Tasks */}
-            <TourTaskList tourId={id} tasks={tasks} canManage={canEditTeam} />
+            <div id="tarefas"><TourTaskList tourId={id} tasks={tasks} canManage={canEditTeam} /></div>
 
             {/* Quotes — event services only, Admin only */}
             {showQuotes && (
-              <SaleQuotes
+              <div id="orcamentos"><SaleQuotes
                 saleId={id}
                 serviceId={tour.service || null}
                 quotes={saleQuotes}
                 templates={quoteTemplates.map((t) => ({ id: t.id, name: t.name, serviceId: t.serviceId, pricePerPax: t.totals.pricePerPax }))}
-              />
+              /></div>
             )}
 
             {/* Registrations — event services only, Admin only */}
             {showRegistrations && (
-              <EventRegistrations
+              <div id="inscricoes"><EventRegistrations
                 tourId={id}
                 saleRef={tour.saleId}
                 registrations={registrations}
                 numGuests={tour.numGuests}
-              />
+              /></div>
             )}
 
             {/* Steps — from the service catalog, visible to everyone */}
             {steps.length > 0 && (
-              <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <section id="passos" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="px-4 py-3 border-b border-gray-50">
                   <h2 className="text-sm font-semibold text-gray-700">Passos do Serviço</h2>
                 </div>
@@ -490,7 +515,7 @@ async function TourPageContent({
 
             {/* Suggested restaurants — from the service catalog, visible to everyone */}
             {restaurants.length > 0 && (
-              <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+              <section id="restaurantes" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="px-4 py-3 border-b border-gray-50">
                   <h2 className="text-sm font-semibold text-gray-700">Restaurantes Sugeridos</h2>
                 </div>
@@ -535,84 +560,87 @@ async function TourPageContent({
             )}
 
             {/* Emails — Super Guide / Admin only */}
-            {canSeeFinancials && <SaleEmails emails={emails} threadIds={tour.threadIds} />}
+            {canSeeFinancials && <div id="emails"><SaleEmails emails={emails} threadIds={tour.threadIds} /></div>}
           </div>
 
           {/* Right column: KPIs + Earnings + Expenses + Actions */}
           <div className="space-y-5">
             {/* Team member's own pay for this service */}
-            {myPay && <MyPayCard line={myPay} />}
+            {myPay && <div id="meu-pagamento"><MyPayCard line={myPay} /></div>}
 
-            {/* Financial KPIs — Super Guide / Admin only */}
-            {canSeeFinancials && (
-              <section className="grid grid-cols-2 gap-3">
-                <KpiCard label="Faturação" value={`€${faturacao.toFixed(2)}`} color="text-emerald-600" />
-                <KpiCard label="Custos"    value={`€${totalSpent.toFixed(2)}`} color="text-red-500" />
-                <KpiCard
-                  label="Lucro"
-                  value={`€${lucro.toFixed(2)}`}
-                  color={lucro >= 0 ? "text-emerald-600" : "text-red-500"}
+            {/* Finance: KPIs, cost categories, honorários, earnings */}
+            <div id="financas" className="space-y-5">
+              {/* Financial KPIs — Super Guide / Admin only */}
+              {canSeeFinancials && (
+                <section className="grid grid-cols-2 gap-3">
+                  <KpiCard label="Faturação" value={`€${faturacao.toFixed(2)}`} color="text-emerald-600" />
+                  <KpiCard label="Custos"    value={`€${totalSpent.toFixed(2)}`} color="text-red-500" />
+                  <KpiCard
+                    label="Lucro"
+                    value={`€${lucro.toFixed(2)}`}
+                    color={lucro >= 0 ? "text-emerald-600" : "text-red-500"}
+                  />
+                  <KpiCard
+                    label="Margem de Lucro"
+                    value={margem !== null ? `${margem.toFixed(1)}%` : "—"}
+                    color={margem !== null && margem >= 0 ? "text-emerald-600" : "text-red-500"}
+                  />
+                </section>
+              )}
+
+              {/* Custos por Categoria — Admin only */}
+              {role === "Admin" && categoryBreakdown.length > 0 && (
+                <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                  <div className="px-4 py-3 border-b border-gray-50">
+                    <h2 className="text-sm font-semibold text-gray-700">Custos por Categoria</h2>
+                  </div>
+                  <ul className="divide-y divide-gray-50">
+                    {categoryBreakdown.map(({ label, total }) => (
+                      <li key={label} className="px-4 py-2.5">
+                        <div className="flex items-center justify-between gap-3 mb-1.5">
+                          <span
+                            className={`text-xs px-2 py-0.5 rounded-full font-medium ${categoriaBadgeClass(label)}`}
+                          >
+                            {label}
+                          </span>
+                          <span className="text-sm font-semibold text-gray-800">
+                            €{total.toFixed(2)}
+                            {totalSpent !== 0 && (
+                              <span className="text-xs font-normal text-gray-400 ml-1">
+                                {((total / Math.abs(totalSpent)) * 100).toFixed(0)}%
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#667470]"
+                            style={{ width: `${maxCategoryTotal > 0 ? (total / maxCategoryTotal) * 100 : 0}%` }}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {/* Honorários per team member — Super Guide / Admin only */}
+              {canSeeFinancials && <HonorariosPanel lines={honorarios} />}
+
+              {/* Earning transactions — Super Guide / Admin only */}
+              {canSeeFinancials && (
+                <EarningList
+                  earnings={earnings}
+                  tourId={id}
+                  isAdmin={role === "Admin"}
+                  tourDate={tour.date}
+                  tourReference={tour.saleId}
                 />
-                <KpiCard
-                  label="Margem de Lucro"
-                  value={margem !== null ? `${margem.toFixed(1)}%` : "—"}
-                  color={margem !== null && margem >= 0 ? "text-emerald-600" : "text-red-500"}
-                />
-              </section>
-            )}
-
-            {/* Custos por Categoria — Admin only */}
-            {role === "Admin" && categoryBreakdown.length > 0 && (
-              <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                <div className="px-4 py-3 border-b border-gray-50">
-                  <h2 className="text-sm font-semibold text-gray-700">Custos por Categoria</h2>
-                </div>
-                <ul className="divide-y divide-gray-50">
-                  {categoryBreakdown.map(({ label, total }) => (
-                    <li key={label} className="px-4 py-2.5">
-                      <div className="flex items-center justify-between gap-3 mb-1.5">
-                        <span
-                          className={`text-xs px-2 py-0.5 rounded-full font-medium ${categoriaBadgeClass(label)}`}
-                        >
-                          {label}
-                        </span>
-                        <span className="text-sm font-semibold text-gray-800">
-                          €{total.toFixed(2)}
-                          {totalSpent !== 0 && (
-                            <span className="text-xs font-normal text-gray-400 ml-1">
-                              {((total / Math.abs(totalSpent)) * 100).toFixed(0)}%
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                      <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-[#667470]"
-                          style={{ width: `${maxCategoryTotal > 0 ? (total / maxCategoryTotal) * 100 : 0}%` }}
-                        />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {/* Honorários per team member — Super Guide / Admin only */}
-            {canSeeFinancials && <HonorariosPanel lines={honorarios} />}
-
-            {/* Earning transactions — Super Guide / Admin only */}
-            {canSeeFinancials && (
-              <EarningList
-                earnings={earnings}
-                tourId={id}
-                isAdmin={role === "Admin"}
-                tourDate={tour.date}
-                tourReference={tour.saleId}
-              />
-            )}
+              )}
+            </div>
 
             {/* Expenses */}
-            <section>
+            <section id="despesas">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-sm font-semibold text-gray-700">
                   Despesas
