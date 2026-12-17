@@ -193,12 +193,19 @@ function header(p: Part | undefined, name: string): string {
 
 function htmlToText(html: string): string {
   return html
+    .replace(/<head[\s\S]*?<\/head>/gi, "")
     .replace(/<style[\s\S]*?<\/style>/gi, "")
     .replace(/<script[\s\S]*?<\/script>/gi, "")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|div|tr|li|h\d)>/gi, "\n")
-    .replace(/<td[^>]*>/gi, " | ")
+    .replace(/<t[dh][^>]*>/gi, " | ")
+    .replace(/<a\s[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, href: string, txt: string) => {
+      const t = txt.replace(/<[^>]+>/g, "").trim();
+      return /^https?:/i.test(href) && t && !t.includes(href) ? `${t} (${href})` : txt;
+    })
     .replace(/<[^>]+>/g, "")
+    .replace(/&#(\d+);/g, (_m, n: string) => String.fromCharCode(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_m, n: string) => String.fromCharCode(parseInt(n, 16)))
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
@@ -249,10 +256,23 @@ export function parseAddress(v: string): { name: string; email: string } {
   return { name: v.trim(), email: v.trim().toLowerCase() };
 }
 
+/**
+ * Prefer the text/plain part, unless it is a stub. Some senders (e.g. booking
+ * platforms) put "Utilize um leitor de email compatível com HTML!" in the plain
+ * part and the real content only in the HTML part.
+ */
+function pickBody(plain: string, htmlText: string): string {
+  const p = plain.trim();
+  if (!p) return htmlText;
+  if (!htmlText) return plain;
+  if (p.length < 200 && htmlText.length > p.length * 3) return htmlText;
+  return plain;
+}
+
 function mapMessage(m: RawMessage): GmailMessage {
   const out = { plain: [] as string[], html: [] as string[], atts: [] as Omit<GmailAttachment, "messageId">[] };
   walk(m.payload, out);
-  const raw = out.plain.length ? out.plain.join("\n") : htmlToText(out.html.join("\n"));
+  const raw = pickBody(out.plain.join("\n"), out.html.length ? htmlToText(out.html.join("\n")) : "");
   const from = header(m.payload, "From");
   const addr = parseAddress(from);
   return {
