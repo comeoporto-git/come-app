@@ -488,6 +488,8 @@ type Extraction = {
     children_3_9: number;
     children_0_2: number;
     transport_vehicle: string | null;
+    /** The service has a "+ Chef" variant and the email doesn't say which one. */
+    chef_unclear: boolean;
   }[];
   sale_updates: { field: SaleField; new_value: string | null; reason: string }[];
   booking_info: {
@@ -532,6 +534,7 @@ const EXTRACTION_SCHEMA = obj({
     children_3_9: int,
     children_0_2: int,
     transport_vehicle: nullable(str),
+    chef_unclear: bool,
   })),
   sale_updates: arr(obj({
     field: { type: "string", enum: Object.keys(SALE_FIELDS) },
@@ -596,7 +599,7 @@ Lê a conversa de email e extrai a informação estruturada. Não inventes: deix
 Regras:
 - linked_sale_id: o sale_id da venda a que esta conversa diz respeito. Usa as vendas "ligadas a esta conversa" se existirem; senão uma venda do mesmo cliente ou da lista de próximas vendas SÓ se for claramente a mesma (mesmo cliente/data/serviço). Caso contrário null.
 - new_booking: true se é um pedido de reserva/orçamento novo que ainda não existe como venda.
-- requests: cada serviço/data pedido (para orçamento, disponibilidade ou reserva). service_id tem de ser um id da lista de serviços (o mais próximo do pedido) ou null. Datas em yyyy-mm-dd (assume o próximo ano em que a data faz sentido se o ano não for dito). guests = total de pessoas incluindo crianças.
+- requests: cada serviço/data pedido (para orçamento, disponibilidade ou reserva). service_id tem de ser um id da lista de serviços (o mais próximo do pedido) ou null. Datas em yyyy-mm-dd (assume o próximo ano em que a data faz sentido se o ano não for dito). guests = total de pessoas incluindo crianças. chef_unclear: true se o serviço existe com e sem chef na lista (ex.: "Old School to New School" e "Old School to New School + Chef") e o email não diz claramente qual dos dois querem; nesse caso service_id é a versão sem chef (a app orçamenta as duas, numa tabela para cada). Senão false.
 - sale_updates: só para a venda ligada, só campos cujo valor no email é NOVO ou DIFERENTE do que está na venda. Para "notes" dá o texto completo novo (notas atuais + o que acrescentar). status só "Confirmed" ou "Cancelled" quando o cliente confirma/cancela explicitamente — aceitar a nossa proposta ou dizer que podemos avançar com a reserva também é confirmar (se a venda está Pending, propõe "Confirmed"). transport_vehicle: se a outra parte diz que assegura o transporte ou não precisa do nosso, propõe "none" (sem transporte); se pede transporte, o veículo. number_of_guests e crianças como número em texto. date yyyy-mm-dd, horas HH:MM. start_time/end_time só quando o cliente indica ou aceita claramente essa hora; nunca as mudes para a duração standard por iniciativa nossa (se há diferença, a resposta pede uma confirmação clara).
 - booking_info: informação partilhada pelo cliente (nomes, contacto, alergias, mobilidade, contacto de emergência, ponto de encontro, notas) — útil para uma venda nova.
 - invoice_attachments: nomes exatos dos ficheiros anexos que são faturas/recibos que a COME tem de pagar ou registar como despesa (fornecedores, restaurantes, transportes, aluguer de material, software como Vercel/Anthropic, seguros, taxas como a do RNAAT…). Notas de crédito/reembolsos também contam (valor negativo). Não incluas faturas emitidas pela COME a clientes.
@@ -695,6 +698,7 @@ Regras:
 - Nunca incluas resumos internos da app (blocos tipo "ID: … Status: Pending Client: … Type: …"), estados internos, notas para a equipa ou nomes de campos. Para resumir uma reserva usa uma frase: data, nº de pessoas, serviço e horário.
 - Lê a última mensagem do cliente até ao fim. Responde a TODAS as perguntas e a TODAS as datas/alternativas propostas (ex.: "se não for possível, pode ser a 7 de outubro?"). Nunca recuses sem propor uma alternativa (outra data, outro serviço, o Barro em vez da casa do chef).
 - Cumprimenta pelo primeiro nome de quem assinou a última mensagem (não de outra pessoa da conversa; se a mensagem não está assinada, usa só "Olá,"/"Hello,").
+- Com e sem chef: se as linhas de preço abaixo têm o mesmo serviço com e sem chef, o marcador {{TABELA_PRECOS}} dá duas tabelas, uma sem chef e outra com chef (põe o marcador uma só vez). Apresenta as duas opções de forma breve e pergunta qual preferem; não digas que o preço é só de uma delas nem dês isso como aviso.
 - Repete a data, o nº de pessoas, o serviço (com ou sem chef) e o horário exatamente como pedidos e confirmados — não troques a data por outra reserva.
 - Hora de fim: se a hora de fim (ou a duração) pedida pelo cliente for diferente da duração standard do serviço ou do horário que indicámos antes, pede SEMPRE uma resposta clara sobre a hora de término: diz qual é o nosso horário standard (início e fim) e pergunta explicitamente se o grupo precisa de terminar a outra hora. Nunca assumas nenhuma das duas horas.
 - Horário: as tours são de manhã (11h00). Se pedirem tarde, propõe a manhã ou ajusta a hora de manhã (ex.: 10h30–14h30) para encaixar no programa do cliente; não aceites tours à tarde sem aprovação.
@@ -743,7 +747,18 @@ ${opts.teamNotes}` : ""}`,
 
 /** Swap {{TABELA_PRECOS}} for the computed table (or append it when the AI forgot). */
 export function withPriceTable(html: string, prices: PricedLine[], language: string): string {
-  const table = priceTableHtml(prices, language === "pt" ? "pt" : "en");
+  const lang = language === "pt" ? "pt" : "en";
+  // The same service with and without chef: one table for each option.
+  const CHEF = /\s*\+\s*chef\s*$/i;
+  const base = (n: string) => n.replace(CHEF, "").trim().toLowerCase();
+  const paired = new Set(prices.filter((l) => CHEF.test(l.serviceName)).map((l) => base(l.serviceName))
+    .filter((b) => prices.some((l) => !CHEF.test(l.serviceName) && base(l.serviceName) === b)));
+  const table = paired.size
+    ? [
+        { title: lang === "pt" ? "Sem chef" : "Without chef", lines: prices.filter((l) => !(CHEF.test(l.serviceName) && paired.has(base(l.serviceName)))) },
+        { title: lang === "pt" ? "Com chef" : "With chef", lines: prices.filter((l) => CHEF.test(l.serviceName) || !paired.has(base(l.serviceName))) },
+      ].map((g) => `<p><strong>${g.title}</strong></p>\n${priceTableHtml(g.lines, lang)}`).join("\n")
+    : priceTableHtml(prices, lang);
   if (!table) return html.replace(/<p>\s*\{\{TABELA_PRECOS\}\}\s*<\/p>/g, "").replace(/\{\{TABELA_PRECOS\}\}/g, "");
   if (html.includes("{{TABELA_PRECOS}}")) {
     return html.replace(/<p>\s*\{\{TABELA_PRECOS\}\}\s*<\/p>/, table).replace(/\{\{TABELA_PRECOS\}\}/, table).replace(/\{\{TABELA_PRECOS\}\}/g, "");
@@ -1281,8 +1296,24 @@ export async function analyzeThread(opts: {
           excludeSaleIds: [...new Set([sale?.id, ...cands.linked.map((s) => s.id)].filter((x): x is string => !!x))],
         })
       : { days: [], calendarChecked: false };
+    // Chef or not unclear: quote both variants in the same table.
+    const chefVariant = (id: string): string | null => {
+      const name = services.find((s) => s.id === id)?.name;
+      if (!name) return null;
+      const base = name.replace(/\s*\+\s*chef\s*$/i, "").trim().toLowerCase();
+      const withChef = base !== name.toLowerCase();
+      return services.find((s) => s.id !== id && (withChef
+        ? s.name.toLowerCase() === base
+        : s.name.replace(/\s*\+\s*chef\s*$/i, "").trim().toLowerCase() === base && /\+\s*chef\s*$/i.test(s.name)))?.id ?? null;
+    };
+    const priced = requests.flatMap((r) => {
+      const other = r.chef_unclear && r.service_id ? chefVariant(r.service_id) : null;
+      if (!other) return [r];
+      const isChef = /\+\s*chef\s*$/i.test(services.find((s) => s.id === r.service_id)?.name ?? "");
+      return isChef ? [{ ...r, service_id: other }, r] : [r, { ...r, service_id: other }];
+    });
     const prices = await priceLines(
-      requests
+      priced
         .filter((r) => r.service_id && (r.guests ?? sale?.number_of_guests))
         .map((r) => ({
           serviceId: r.service_id!,
