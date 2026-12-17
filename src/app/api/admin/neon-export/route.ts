@@ -25,7 +25,11 @@ import { supabase } from "@/lib/notion";
 
 export const maxDuration = 300;
 
-const BATCH = 200;
+// Supabase's API stops any statement after 8 s, and some rows are large
+// (images inside ai_corrections), so batches are capped by size as well as
+// by count, and a batch that still fails is split in half and retried.
+const MAX_ROWS = 100;
+const MAX_BYTES = 256 * 1024;
 
 const md5 = (s: string) => createHash("md5").update(s).digest("hex");
 
@@ -34,12 +38,30 @@ function checksum(rowMd5s: string[]): string {
   return md5([...rowMd5s].sort().join(""));
 }
 
+async function insertBatch(runId: string, tableName: string, rowTexts: string[]): Promise<void> {
+  const { error } = await supabase
+    .from("neon_import_rows")
+    .insert(rowTexts.map((row_text) => ({ run_id: runId, table_name: tableName, row_text })));
+  if (!error) return;
+  if (rowTexts.length === 1) throw new Error(`${tableName}: ${error.message} (row of ${rowTexts[0].length} bytes)`);
+  const half = Math.ceil(rowTexts.length / 2);
+  await insertBatch(runId, tableName, rowTexts.slice(0, half));
+  await insertBatch(runId, tableName, rowTexts.slice(half));
+}
+
 async function store(runId: string, tableName: string, rowTexts: string[]): Promise<void> {
-  for (let i = 0; i < rowTexts.length; i += BATCH) {
-    const chunk = rowTexts.slice(i, i + BATCH).map((row_text) => ({ run_id: runId, table_name: tableName, row_text }));
-    const { error } = await supabase.from("neon_import_rows").insert(chunk);
-    if (error) throw new Error(`${tableName}: ${error.message}`);
+  let batch: string[] = [];
+  let bytes = 0;
+  for (const text of rowTexts) {
+    if (batch.length && (batch.length >= MAX_ROWS || bytes + text.length > MAX_BYTES)) {
+      await insertBatch(runId, tableName, batch);
+      batch = [];
+      bytes = 0;
+    }
+    batch.push(text);
+    bytes += text.length;
   }
+  if (batch.length) await insertBatch(runId, tableName, batch);
 }
 
 export async function GET() {
