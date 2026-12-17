@@ -110,7 +110,16 @@ export async function GET() {
     await store(runId, "__schema__", [JSON.stringify({ tables, columns, constraints, indexes, sequences })]);
 
     for (const table of tables) {
-      const rows = await sql<{ j: string }[]>`SELECT row_to_json(t)::text AS j FROM ${sql(table)} t`;
+      // ai_corrections holds receipt photos inline (data:…;base64, ~340 MB in
+      // all): far over Supabase's 500 MB free plan. They stay in Neon; only
+      // their md5 and length travel, so each row can still be matched later.
+      const rows = table === "ai_corrections"
+        ? await sql<{ j: string }[]>`
+            SELECT ((to_jsonb(t) - 'image_url') || jsonb_build_object(
+              'image_url', CASE WHEN t.image_url ~ '^https?://' THEN t.image_url END,
+              'image_md5', md5(t.image_url), 'image_len', length(t.image_url)))::text AS j
+            FROM ai_corrections t`
+        : await sql<{ j: string }[]>`SELECT row_to_json(t)::text AS j FROM ${sql(table)} t`;
       const texts = rows.map((r) => r.j);
       await store(runId, table, texts);
       report[table] = { rows: texts.length, checksum: checksum(texts.map(md5)) };

@@ -12,9 +12,13 @@ export type AiCorrection = {
 
 export async function saveAiCorrection(correction: AiCorrection): Promise<void> {
   const sql = getDb();
+  // Only a link is kept. A photo sent inline (data:…;base64) is ~250 KB a row
+  // and filled the old database with 340 MB; the receipt itself is stored
+  // with the expense, so the correction does not need its own copy.
+  const imageUrl = /^https?:\/\//.test(correction.image_url) ? correction.image_url : "";
   await sql`
     INSERT INTO ai_corrections (image_url, ai_extracted, human_corrected)
-    VALUES (${correction.image_url}, ${JSON.stringify(correction.ai_extracted)}, ${JSON.stringify(correction.human_corrected)})
+    VALUES (${imageUrl}, ${JSON.stringify(correction.ai_extracted)}, ${JSON.stringify(correction.human_corrected)})
   `;
 }
 
