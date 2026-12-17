@@ -700,7 +700,7 @@ Regras:
 - Horário: as tours são de manhã (11h00). Se pedirem tarde, propõe a manhã ou ajusta a hora de manhã (ex.: 10h30–14h30) para encaixar no programa do cliente; não aceites tours à tarde sem aprovação.
 - Se o email diz "em anexo"/"attached", lembra-te de que esta app ainda não envia anexos: avisa em warnings.
 - internal_note: nota curta em português para o administrador (o que verificar antes de enviar). Pode ser "".
-- proposed_date: se o rascunho propõe uma data diferente da pedida/da venda (porque a pedida não está disponível), essa data em yyyy-mm-dd; senão "".
+- proposed_date: se o rascunho propõe uma data diferente da pedida/da venda (porque a pedida não está disponível), essa data em yyyy-mm-dd; senão "" A tabela {{TABELA_PRECOS}} passa automaticamente a mostrar a proposed_date: não avises que a linha de preço tem a data antiga.
 - warnings: lista de alertas para o administrador (em português), por exemplo: data/nº de pessoas/serviço do rascunho diferente do pedido; variante com/sem chef ambígua ou contrária à regra da agência; pedido à tarde; pergunta do cliente que ficou sem resposta; texto refere um anexo. Lista vazia se não houver.
 
 Segue o guia da empresa (acima).`,
@@ -1312,6 +1312,14 @@ export async function analyzeThread(opts: {
       teamNotes,
       sameBookingNote: [sale, ...cands.linked].filter((x, i, a): x is SaleRow => !!x && a.findIndex((y) => y?.id === x.id) === i).map(saleIdLine).join("\n") || undefined,
     });
+    // The one alternative date the reply offers: the service moves to it.
+    const proposed = /^\d{4}-\d{2}-\d{2}$/.test(draft.proposed_date) && availability.days.some((d) => d.date === draft.proposed_date && d.available)
+      ? draft.proposed_date : null;
+    // The price table shows the date we offer, not the unavailable one asked for.
+    const unavailable = new Set(availability.days.filter((d) => !d.available).map((d) => d.date));
+    if (proposed) {
+      for (const l of prices) if (!l.date || unavailable.has(l.date) || prices.length === 1) l.date = proposed;
+    }
     const payload: ReplyPayload = {
       gmail_thread_id: thread.id,
       ...replyEnvelope(thread, myEmail),
@@ -1325,9 +1333,6 @@ export async function analyzeThread(opts: {
       ],
       internal_note: [draft.internal_note, availability.days.filter((d) => asked.includes(d.date) || d.available).map((d) => `${d.date}: ${d.available ? "disponível" : "indisponível"}${d.reasons.length ? ` (${d.reasons.join("; ")})` : ""}`).join(" · ")].filter(Boolean).join("\n"),
     };
-    // The one alternative date the reply offers: the service moves to it.
-    const proposed = /^\d{4}-\d{2}-\d{2}$/.test(draft.proposed_date) && availability.days.some((d) => d.date === draft.proposed_date && d.available)
-      ? draft.proposed_date : null;
     if (proposed && sale && !sameValue(sale.date, proposed)) {
       // The new date isn't agreed yet: the booking stays as it is (no "Confirmed").
       saleChanges = [...saleChanges.filter((c) => c.field !== "date" && !(c.field === "status" && c.new === "Confirmed")),
