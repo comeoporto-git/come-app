@@ -1062,15 +1062,72 @@ ${open.map((t) => `${t.id} | ${t.name} | ${t.description.slice(0, 300)}`).join("
   return closed;
 }
 
+/**
+ * Of the new tasks (by index), which repeat an open task the team already has in the
+ * same place (the same booking, or the general tasks): another email about the same
+ * thing (a second security alert, a reminder, a forwarded copy) must not add it again.
+ * Returns index → id of the open task it repeats.
+ */
+async function findDuplicateTasks(saleId: string | null, fresh: AgentTask[]): Promise<Map<number, string>> {
+  const out = new Map<number, string>();
+  if (!fresh.length) return out;
+  const base = supabase.from("tasks").select("id, name, task_description").neq("status", "Done").is("parent_task_id", null);
+  const { data } = await (saleId ? base.eq("sale_id", saleId) : base.is("sale_id", null)).order("created_at", { ascending: false }).limit(120);
+  const open = ((data ?? []) as { id: string; name: string | null; task_description: string | null }[]).filter((t) => (t.name ?? "").trim());
+  if (!open.length) return out;
+  const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  // Same name: a duplicate, no question.
+  const byName = new Map(open.map((t) => [norm(t.name ?? ""), t.id]));
+  const rest: number[] = [];
+  fresh.forEach((t, i) => {
+    const same = byName.get(norm(t.name));
+    if (same) out.set(i, same); else rest.push(i);
+  });
+  if (!rest.length) return out;
+  try {
+    const ids = new Set(open.map((t) => t.id));
+    const r = await structured<{ duplicates: { new_index: number; existing_id: string }[] }>({
+      model: TASK_MODEL.inboxExtract,
+      effort: "low",
+      maxTokens: 1500,
+      system: `Uma tarefa nova chegou de um email. Diz quais das tarefas novas repetem uma tarefa que JÁ ESTÁ ABERTA (o mesmo trabalho sobre a mesma coisa, ainda que com outras palavras: ex. dois alertas de segurança da Google sobre a mesma app, dois avisos do mesmo limite, a mesma fatura ou despesa, o mesmo pedido de disponibilidade para o mesmo cliente). Não é repetida se for sobre outro cliente, fatura, data ou valor, ou se pedir um passo diferente. Na dúvida, não é repetida. Devolve só índices e ids das listas.`,
+      content: `## Tarefas novas (índice | nome | descrição)
+${rest.map((i) => `${i} | ${fresh[i].name} | ${fresh[i].description.slice(0, 300)}`).join("\n")}
+
+## Tarefas abertas (id | nome | descrição)
+${open.map((t) => `${t.id} | ${t.name} | ${(t.task_description ?? "").slice(0, 200)}`).join("\n")}`,
+      schema: obj({ duplicates: arr(obj({ new_index: int, existing_id: str })) }),
+    });
+    for (const d of r.duplicates) {
+      if (rest.includes(d.new_index) && ids.has(d.existing_id)) out.set(d.new_index, d.existing_id);
+    }
+  } catch (e) {
+    console.error("[inbox] duplicate task check failed:", e);
+  }
+  return out;
+}
+
 async function syncAgentTasks(threadRowId: string, saleId: string | null, tasks: AgentTask[]): Promise<number> {
   if (!tasks.length) return 0;
   const { data: links } = await supabase.from("inbox_tasks").select("key, task_id").eq("thread_id", threadRowId);
   const byKey = new Map((links ?? []).map((l) => [l.key as string, l.task_id as string]));
+  const batch = tasks.slice(0, 6);
+  // Tasks this conversation has not created yet: do they repeat one the team already has?
+  const freshIdx = batch.flatMap((t, i) => (!t.done && !byKey.has(t.key.trim().toLowerCase().slice(0, 60)) ? [i] : []));
+  const dupOf = await findDuplicateTasks(saleId, freshIdx.map((i) => batch[i]))
+    .then((m) => new Map([...m].map(([j, id]) => [freshIdx[j], id])))
+    .catch(() => new Map<number, string>());
   let n = 0;
-  for (const t of tasks.slice(0, 6)) {
+  for (const [i, t] of batch.entries()) {
     const key = t.key.trim().toLowerCase().slice(0, 60);
     const owner = (TASK_OWNERS as readonly string[]).includes(t.owner) ? t.owner : "Manel";
     const due = /^\d{4}-\d{2}-\d{2}$/.test(t.due_date) ? t.due_date : null;
+    const dup = dupOf.get(i);
+    if (dup) {
+      // Tie this conversation to the task already open, so later emails update or close that one.
+      await supabase.from("inbox_tasks").upsert({ thread_id: threadRowId, task_id: dup, key, updated_at: new Date().toISOString() }, { onConflict: "thread_id,key" });
+      continue;
+    }
     const existingId = byKey.get(key);
     const { data: existing } = existingId
       ? await supabase.from("tasks").select("id, sale_id, status").eq("id", existingId).maybeSingle()
