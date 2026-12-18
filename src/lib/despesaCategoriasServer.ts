@@ -3,7 +3,8 @@
 // uma despesa com fatura é registada/alterada e pelo backfill das antigas.
 
 import { after } from "next/server";
-import { supabase, updateTransactionRow } from "@/lib/notion";
+import { supabase, updateTransactionRow, getCustomFornecedorCategorias, createFornecedorCategoria } from "@/lib/notion";
+import { CATEGORIA_NAMES } from "@/lib/fornecedor-categories";
 import { categorizeInvoiceLines } from "@/lib/invoiceAi";
 import { isBlobFileUrl } from "@/lib/fileUrl";
 import {
@@ -84,14 +85,22 @@ export async function categorizeTransaction(id: string, opts: { force?: boolean 
   const mediaType = mediaTypeOf(tx.fatura_url, res.headers.get("content-type") ?? "");
   const base64 = Buffer.from(await res.arrayBuffer()).toString("base64");
 
-  const categories = [...CATEGORIAS_MISTAS];
-  if (fornecedor?.categoria && !categories.includes(fornecedor.categoria)) categories.push(fornecedor.categoria);
+  // The usual mixed categories, plus any created in the app (including ones the AI
+  // created on earlier receipts, so they get reused) and the supplier's own.
+  const categories = [...new Set([...CATEGORIAS_MISTAS, ...(await getCustomFornecedorCategorias()), ...(fornecedor?.categoria ? [fornecedor.categoria] : [])])];
   const lines = await categorizeInvoiceLines(base64, mediaType, {
     supplier: fornecedor?.name ?? String(tx.notion_id ?? ""),
     supplierCategory: fornecedor?.categoria ?? null,
     categories,
   });
   if (!lines.length) return "skipped";
+
+  // A line that fits none of the existing categories gets a new one: register it
+  // so it shows up in the app's category lists and is offered on the next receipts.
+  const known = new Set([...categories, ...CATEGORIA_NAMES]);
+  for (const nova of new Set(lines.map((l) => l.categoria).filter((c) => !known.has(c)))) {
+    try { await createFornecedorCategoria(nova); } catch (e) { console.error("[despesaCategorias] nova categoria", nova, e); }
+  }
 
   const value: DespesaCategorias = {
     fonte: "ai",

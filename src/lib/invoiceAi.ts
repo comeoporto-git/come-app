@@ -282,7 +282,8 @@ Rules:
 - Discounts, vouchers or "poupança" printed as separate lines: subtract them from the item they apply to; if they apply to the whole receipt, spread them proportionally. Never return negative lines.
 - Bag charges ("saco"), deposits and similar small extras: put them in the category of the bulk of the purchase.
 - The sum of all line amounts must equal the document's grand total.
-- "categoria" must be EXACTLY one of the allowed categories given below.
+- "categoria": use one of the existing categories given below, written exactly as listed, whenever one fits.
+- Only when a line clearly fits none of them, create a new category: a short, general Portuguese noun (1–2 words, first letter capitalised), broad enough to be reused on other receipts (e.g. "Papelaria", "Farmácia", "Brinquedos"). Never create a synonym, a plural, a sub-type or a near-duplicate of an existing category, and never name a category after a single product or brand.
 - Default to the supplier's own category. Only use another category for lines that clearly are something else. Typical meaning:
   Produto = food and drink ingredients (fish, meat, vegetables, bread, cheese, water, juice, coffee…);
   Vinho = wine, beer, spirits and other alcoholic drinks;
@@ -291,6 +292,8 @@ Rules:
   Vestuario = clothing, aprons, uniforms;
   Gasolina = fuel, car wash, tolls.
 - If the document has no item lines (only a total), return one line with the supplier's category and the grand total.`;
+
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 
 export async function categorizeInvoiceLines(
   file: string | Blob,
@@ -310,10 +313,10 @@ export async function categorizeInvoiceLines(
       doc,
       {
         type: "text",
-        text: `Supplier: ${opts.supplier || "?"}\nSupplier's category: ${fallback}\nAllowed categories: ${categories.join(", ")}\n\nReturn every line with its category.`,
+        text: `Supplier: ${opts.supplier || "?"}\nSupplier's category: ${fallback}\nExisting categories: ${categories.join(", ")}\n\nReturn every line with its category.`,
       },
     ],
-    schema: obj({ linhas: arr(obj({ descricao: str, valor: num, categoria: { type: "string", enum: categories } })) }),
+    schema: obj({ linhas: arr(obj({ descricao: str, valor: num, categoria: str })) }),
     effort: "low",
     maxTokens: 12000,
   });
@@ -321,7 +324,18 @@ export async function categorizeInvoiceLines(
     .map((l) => ({
       descricao: String(l.descricao ?? "").trim(),
       valor: Math.round(Math.abs(Number(l.valor) || 0) * 100) / 100,
-      categoria: categories.includes(l.categoria) ? l.categoria : fallback,
+      categoria: normalizeCategory(l.categoria, categories) ?? fallback,
     }))
     .filter((l) => l.valor > 0);
+}
+
+/** An existing category written another way (case, accents) → the existing name;
+ *  otherwise a tidy new name, or null when there is nothing usable. */
+function normalizeCategory(raw: unknown, existing: string[]): string | null {
+  const name = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (!name) return null;
+  const match = existing.find((c) => fold(c) === fold(name));
+  if (match) return match;
+  if (name.length > 24 || !/^[\p{L} ]+$/u.test(name)) return null;
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }
