@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { categoriaBadgeClass, CATEGORIA_NAMES } from "@/lib/fornecedor-categories";
-import { updateFornecedorAction } from "@/actions/transactions";
+import { categoriaBadgeClass } from "@/lib/fornecedor-categories";
+import { updateFornecedorAction, createFornecedorCategoriaAction } from "@/actions/transactions";
 
 type FornecedorRow = {
   id: string;
@@ -17,14 +17,29 @@ type FornecedorRow = {
 
 const UNCATEGORIZED = "__uncategorized__";
 
-export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
+export function FornecedoresList({
+  items,
+  categorias: initialCategorias,
+  customCategorias,
+}: {
+  items: FornecedorRow[];
+  categorias: string[];
+  customCategorias: string[];
+}) {
   const [rows, setRows] = useState(items);
+  const [allCategorias, setAllCategorias] = useState(initialCategorias);
+  // Created in the app: shown as filter chips even before any fornecedor uses them.
+  const [extraChips, setExtraChips] = useState(customCategorias);
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
 
   const categories = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(extraChips);
     let hasUncategorized = false;
     for (const f of rows) {
       if (f.categoria) set.add(f.categoria);
@@ -32,7 +47,7 @@ export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
     }
     const sorted = Array.from(set).sort((a, b) => a.localeCompare(b));
     return hasUncategorized ? [...sorted, UNCATEGORIZED] : sorted;
-  }, [rows]);
+  }, [rows, extraChips]);
 
   const filtered = rows.filter((f) => {
     const matchesSearch = !search.trim() || f.name.toLowerCase().includes(search.trim().toLowerCase());
@@ -51,6 +66,30 @@ export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
     if (res.error) setRows(previous);
   }
 
+  async function handleCreateCategoria(e: React.FormEvent) {
+    e.preventDefault();
+    const typed = newName.trim().replace(/\s+/g, " ");
+    if (!typed) return;
+    const existing = allCategorias.find((c) => c.toLowerCase() === typed.toLowerCase());
+    if (existing) {
+      setCreateError(`A categoria "${existing}" já existe.`);
+      return;
+    }
+    setCreating(true);
+    setCreateError(null);
+    const res = await createFornecedorCategoriaAction(typed);
+    setCreating(false);
+    if (res.error || !res.name) {
+      setCreateError(res.error ?? "Não foi possível criar a categoria.");
+      return;
+    }
+    const name = res.name;
+    setAllCategorias((prev) => [...prev, name].sort((a, b) => a.localeCompare(b)));
+    setExtraChips((prev) => [...prev, name]);
+    setNewName("");
+    setAdding(false);
+  }
+
   return (
     <>
       <input
@@ -61,8 +100,8 @@ export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
         className="w-full bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-2.5 text-sm text-ink placeholder-gray-400 focus:outline-none focus:border-brand/40"
       />
 
-      {categories.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setCategoryFilter("")}
@@ -94,8 +133,58 @@ export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
               </button>
             );
           })}
+          {adding ? (
+            <form onSubmit={handleCreateCategoria} className="flex items-center gap-1">
+              <input
+                autoFocus
+                value={newName}
+                onChange={(e) => {
+                  setNewName(e.target.value);
+                  setCreateError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setAdding(false);
+                    setNewName("");
+                    setCreateError(null);
+                  }
+                }}
+                maxLength={40}
+                placeholder="Nome da categoria"
+                disabled={creating}
+                className="text-xs px-2.5 py-1 rounded-full border border-brand/40 bg-white text-ink w-40 focus:outline-none focus:ring-2 focus:ring-brand/30"
+              />
+              <button
+                type="submit"
+                disabled={creating || !newName.trim()}
+                className="text-xs px-2.5 py-1 rounded-full font-medium bg-brand text-white border border-brand disabled:opacity-50"
+              >
+                {creating ? "A criar…" : "Criar"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdding(false);
+                  setNewName("");
+                  setCreateError(null);
+                }}
+                className="text-xs px-2 py-1 text-gray-400 hover:text-gray-600"
+              >
+                Cancelar
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className="text-xs px-2.5 py-1 rounded-full font-medium border border-dashed border-gray-300 text-gray-500 hover:border-gray-400 hover:text-gray-700 transition-colors"
+            >
+              + Nova categoria
+            </button>
+          )}
         </div>
-      )}
+        {createError && <p className="text-xs text-red-500">{createError}</p>}
+      </div>
 
       <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         {filtered.length === 0 ? (
@@ -127,10 +216,10 @@ export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
                   className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium flex-shrink-0 border-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50 ${categoriaBadgeClass(f.categoria)}`}
                 >
                   <option value="">Sem categoria</option>
-                  {f.categoria && !CATEGORIA_NAMES.includes(f.categoria) && (
+                  {f.categoria && !allCategorias.includes(f.categoria) && (
                     <option value={f.categoria}>{f.categoria}</option>
                   )}
-                  {CATEGORIA_NAMES.map((c) => (
+                  {allCategorias.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>

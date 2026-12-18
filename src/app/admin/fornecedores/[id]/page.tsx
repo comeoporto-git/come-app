@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { redirect, notFound } from "next/navigation";
-import { getFornecedorById, getFornecedores, getTransactionsByFornecedor } from "@/lib/notion";
+import { getFornecedorById, getFornecedores, getTransactionsByFornecedor, getCustomFornecedorCategorias } from "@/lib/notion";
+import { mergeCategorias } from "@/lib/fornecedor-categories";
 import { FornecedorDetailClient } from "@/components/fornecedores/FornecedorDetailClient";
 
 export default async function FornecedorDetailPage({
@@ -13,10 +14,11 @@ export default async function FornecedorDetailPage({
 
   const { id } = await params;
 
-  const [fornecedor, fornecedores, transactions] = await Promise.all([
+  const [fornecedor, fornecedores, transactions, customCategorias] = await Promise.all([
     getFornecedorById(id),
     getFornecedores(),
     getTransactionsByFornecedor(id),
+    getCustomFornecedorCategorias(),
   ]);
 
   if (!fornecedor) notFound();
@@ -28,6 +30,7 @@ export default async function FornecedorDetailPage({
           fornecedor={fornecedor}
           transactions={transactions}
           fornecedores={fornecedores}
+          categorias={mergeCategorias(customCategorias, [fornecedor.categoria])}
         />
       </main>
     </div>

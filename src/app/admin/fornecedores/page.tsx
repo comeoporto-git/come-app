@@ -1,17 +1,20 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { getFornecedoresFresh, getFornecedorStats, getTotalDespesas } from "@/lib/notion";
+import { getFornecedoresFresh, getFornecedorStats, getTotalDespesas, getCustomFornecedorCategorias } from "@/lib/notion";
+import { mergeCategorias } from "@/lib/fornecedor-categories";
 import { FornecedoresList } from "@/components/FornecedoresList";
 
 export default async function FornecedoresPage() {
   const session = await auth();
   if (!session || session.user.role !== "Admin") redirect("/");
 
-  const [fornecedores, stats, totalGeral] = await Promise.all([
+  const [fornecedores, stats, totalGeral, customCategorias] = await Promise.all([
     getFornecedoresFresh(),
     getFornecedorStats(),
     getTotalDespesas(),
+    getCustomFornecedorCategorias(),
   ]);
+  const categorias = mergeCategorias(customCategorias, fornecedores.map((f) => f.categoria));
 
   const items = fornecedores
     .map((f) => {
@@ -42,7 +45,7 @@ export default async function FornecedoresPage() {
           </div>
         </div>
 
-        <FornecedoresList items={items} />
+        <FornecedoresList items={items} categorias={categorias} customCategorias={customCategorias} />
       </main>
     </div>
   );

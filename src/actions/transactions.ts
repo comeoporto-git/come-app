@@ -10,6 +10,7 @@ import {
   closeTour,
   findOrCreateFornecedor,
   updateFornecedor,
+  createFornecedorCategoria,
   markTransferenciaFeita,
   setSocioTransferenciaFeita,
   setComprovativoUrl,
@@ -132,6 +133,24 @@ export async function updateFornecedorAction(
     revalidatePath(`/admin/fornecedores/${id}`);
     revalidatePath("/admin/fornecedores");
     return {};
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { error: msg };
+  }
+}
+
+export async function createFornecedorCategoriaAction(
+  rawName: string,
+): Promise<{ name?: string; error?: string }> {
+  const session = await requireAuth();
+  if (session.user.role !== "Admin") return { error: "Forbidden" };
+  const name = rawName.trim().replace(/\s+/g, " ");
+  if (!name) return { error: "Escreve o nome da categoria." };
+  if (name.length > 40) return { error: "Nome demasiado longo (máx. 40 caracteres)." };
+  try {
+    await createFornecedorCategoria(name);
+    revalidatePath("/admin/fornecedores", "layout");
+    return { name };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     return { error: msg };

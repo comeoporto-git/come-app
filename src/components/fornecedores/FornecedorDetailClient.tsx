@@ -5,7 +5,6 @@ import Link from "next/link";
 import type { Transaction, Fornecedor } from "@/lib/notion";
 import { updateFornecedorAction } from "@/actions/transactions";
 import { EditExpenseModal } from "@/components/EditExpenseModal";
-import { CATEGORIA_NAMES } from "@/lib/fornecedor-categories";
 
 const STATUS_COLORS: Record<string, string> = {
   "Paid":             "bg-green-100 text-green-700",
@@ -18,10 +17,12 @@ export function FornecedorDetailClient({
   fornecedor,
   transactions,
   fornecedores,
+  categorias,
 }: {
   fornecedor: Fornecedor;
   transactions: Transaction[];
   fornecedores: Fornecedor[];
+  categorias: string[];
 }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -106,10 +107,10 @@ export function FornecedorDetailClient({
                       className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand/30 bg-white"
                     >
                       <option value="">Sem categoria</option>
-                      {current.categoria && !CATEGORIA_NAMES.includes(current.categoria) && (
+                      {current.categoria && !categorias.includes(current.categoria) && (
                         <option value={current.categoria}>{current.categoria}</option>
                       )}
-                      {CATEGORIA_NAMES.map((c) => (
+                      {categorias.map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </select>

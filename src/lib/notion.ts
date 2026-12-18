@@ -2464,6 +2464,20 @@ export const getFornecedores = unstable_cache(
   { revalidate: 300, tags: ["fornecedores"] },
 );
 
+/** Categorias criadas na app (tabela fornecedor_categorias). Vazio se a tabela ainda não existir. */
+export async function getCustomFornecedorCategorias(): Promise<string[]> {
+  const { data, error } = await supabase.from("fornecedor_categorias").select("name").order("name");
+  if (error) return [];
+  return (data ?? []).map((r) => r.name as string).filter(Boolean);
+}
+
+export async function createFornecedorCategoria(name: string): Promise<void> {
+  const { error } = await supabase
+    .from("fornecedor_categorias")
+    .upsert({ name }, { onConflict: "name", ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
+}
+
 export async function getTransactionsByFornecedor(fornecedorId: string): Promise<Transaction[]> {
   const { data } = await supabase
     .from("transactions")

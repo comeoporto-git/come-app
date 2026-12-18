@@ -30,3 +30,10 @@ export function categoriaBadgeClass(categoria: string | null | undefined): strin
   if (!categoria) return FALLBACK_COLOR;
   return CATEGORIA_COLORS[categoria] ?? FALLBACK_COLOR;
 }
+
+/** Fixed categories plus any extra ones (created in the app or already in use), sorted. */
+export function mergeCategorias(...extra: (string | null | undefined)[][]): string[] {
+  const set = new Set(CATEGORIA_NAMES);
+  for (const list of extra) for (const c of list) if (c) set.add(c);
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+}
