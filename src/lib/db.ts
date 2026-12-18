@@ -6,9 +6,13 @@ let _sql: ReturnType<typeof postgres> | null = null;
 
 export function getDb() {
   if (!_sql) {
-    _sql = postgres(process.env.DATABASE_URL!, {
+    const url = process.env.DATABASE_URL!;
+    _sql = postgres(url, {
       ssl: dbSslOptions() ?? false,
       max: 5,
+      // Supabase's transaction pooler (port 6543) can't keep prepared
+      // statements between queries.
+      prepare: !/:6543\//.test(url),
     });
   }
   return _sql;
