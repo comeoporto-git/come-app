@@ -273,7 +273,7 @@ export async function submitAiCorrection(
 // limpeza: lê cada linha e diz a que categoria pertence. Usado para dividir a
 // despesa por categoria nas análises (transactions.despesa_categorias).
 
-export type InvoiceLineCategory = { descricao: string; valor: number; categoria: string };
+export type InvoiceLineCategory = { descricao: string; valor: number; categoria: string; subcategoria?: string };
 
 const LINE_CATEGORY_PROMPT = `You read Portuguese receipts and invoices for COME, a food-tour and private-events company in Porto, and sort every purchased line into a spending category.
 
@@ -282,7 +282,8 @@ Rules:
 - Discounts, vouchers or "poupança" printed as separate lines: subtract them from the item they apply to; if they apply to the whole receipt, spread them proportionally. Never return negative lines.
 - Bag charges ("saco"), deposits and similar small extras: put them in the category of the bulk of the purchase.
 - The sum of all line amounts must equal the document's grand total.
-- "categoria" must be EXACTLY one of the allowed categories given below.
+- "categoria": use one of the existing categories given below, written exactly as listed, whenever one fits.
+- Only when a line clearly fits none of them, create a new category: a short, general Portuguese noun (1–2 words, first letter capitalised), broad enough to be reused on other receipts (e.g. "Papelaria", "Farmácia", "Brinquedos"). Never create a synonym, a plural, a sub-type or a near-duplicate of an existing category, and never name a category after a single product or brand.
 - Default to the supplier's own category. Only use another category for lines that clearly are something else. Typical meaning:
   Produto = food and drink ingredients (fish, meat, vegetables, bread, cheese, water, juice, coffee…);
   Vinho = wine, beer, spirits and other alcoholic drinks;
@@ -290,16 +291,34 @@ Rules:
   Decor = flowers, candles, table decoration;
   Vestuario = clothing, aprons, uniforms;
   Gasolina = fuel, car wash, tolls.
+- "subcategoria": only for categories that have subcategories (listed below with their subcategories); "" for every other category. Pick the existing subcategory that fits. Typical meaning:
+  Produto › Peixe e marisco = fish, seafood, shellfish; Carne = meat and poultry; Frutas e legumes = fruit, vegetables, fresh herbs, mushrooms;
+    Queijos e enchidos = cheese, ham, sausages, cured meats; Padaria e pastelaria = bread, pastries, cakes, biscuits;
+    Mercearia = pantry goods (olive oil, salt, sugar, flour, rice, pasta, tins, spices, coffee, tea, eggs, dairy other than cheese);
+    Bebidas = non-alcoholic drinks (water, juice, soft drinks).
+  Vinho › Vinho tinto / Vinho branco / Vinho rosé = still wines by colour; Espumante = sparkling wine, champagne;
+    Vinho do Porto e fortificados = Port, Madeira, Moscatel and other fortified wines; Cerveja = beer, cider; Destilados e licores = spirits, liqueurs, gin, aguardente.
+  Material › Limpeza = cleaning products, sponges, bin bags; Descartáveis = napkins, foil, cling film, disposable cups/plates/cutlery;
+    Utensílios de cozinha = kitchen tools, pans, knives, boards; Embalagens = boxes, containers, bags for packing; Equipamento = appliances and larger equipment, batteries, extension cords;
+    Papelaria e impressão = paper, pens, printing, copies.
+  Decor › Flores e plantas = flowers, plants, greenery; Velas = candles, tealights, candle holders; Têxteis = tablecloths, cloth napkins, runners;
+    Peças decorativas = vases, trays, ornaments, props; Iluminação = fairy lights, lanterns, lamps.
+  Vestuario › Aventais = aprons; Fardas = uniforms, t-shirts, shirts; Acessórios = hats, badges, other accessories.
+  Gasolina › Combustível = fuel; Portagens = tolls; Estacionamento = parking; Lavagem = car wash.
+  Only when a line clearly fits none, create a new subcategory with the same rules as for new categories (short, general, never a near-duplicate).
 - If the document has no item lines (only a total), return one line with the supplier's category and the grand total.`;
+
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 
 export async function categorizeInvoiceLines(
   file: string | Blob,
   mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "application/pdf",
-  opts: { supplier: string; supplierCategory: string | null; categories: string[] },
+  opts: { supplier: string; supplierCategory: string | null; categories: string[]; subcategories?: Record<string, string[]> },
 ): Promise<InvoiceLineCategory[]> {
   const data = await toBase64(file);
   const categories = opts.categories.length ? opts.categories : ["Produto", "Material"];
   const fallback = opts.supplierCategory && categories.includes(opts.supplierCategory) ? opts.supplierCategory : "Produto";
+  const subs = opts.subcategories ?? {};
   const doc = mediaType === "application/pdf"
     ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data } }
     : { type: "image" as const, source: { type: "base64" as const, media_type: mediaType, data } };
@@ -310,18 +329,37 @@ export async function categorizeInvoiceLines(
       doc,
       {
         type: "text",
-        text: `Supplier: ${opts.supplier || "?"}\nSupplier's category: ${fallback}\nAllowed categories: ${categories.join(", ")}\n\nReturn every line with its category.`,
+        text: `Supplier: ${opts.supplier || "?"}\nSupplier's category: ${fallback}\nExisting categories: ${categories.join(", ")}\n` +
+          Object.entries(subs).map(([c, list]) => `Existing subcategories of ${c}: ${list.join(", ")}\n`).join("") +
+          `\nReturn every line with its category and subcategory.`,
       },
     ],
-    schema: obj({ linhas: arr(obj({ descricao: str, valor: num, categoria: { type: "string", enum: categories } })) }),
+    schema: obj({ linhas: arr(obj({ descricao: str, valor: num, categoria: str, subcategoria: str })) }),
     effort: "low",
     maxTokens: 12000,
   });
   return (out.linhas ?? [])
-    .map((l) => ({
-      descricao: String(l.descricao ?? "").trim(),
-      valor: Math.round(Math.abs(Number(l.valor) || 0) * 100) / 100,
-      categoria: categories.includes(l.categoria) ? l.categoria : fallback,
-    }))
+    .map((l) => {
+      const categoria = normalizeCategory(l.categoria, categories) ?? fallback;
+      const subList = subs[categoria];
+      const subcategoria = subList ? normalizeCategory(l.subcategoria, subList) ?? undefined : undefined;
+      return {
+        descricao: String(l.descricao ?? "").trim(),
+        valor: Math.round(Math.abs(Number(l.valor) || 0) * 100) / 100,
+        categoria,
+        ...(subcategoria ? { subcategoria } : {}),
+      };
+    })
     .filter((l) => l.valor > 0);
+}
+
+/** An existing category written another way (case, accents) → the existing name;
+ *  otherwise a tidy new name, or null when there is nothing usable. */
+function normalizeCategory(raw: unknown, existing: string[]): string | null {
+  const name = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (!name) return null;
+  const match = existing.find((c) => fold(c) === fold(name));
+  if (match) return match;
+  if (name.length > 24 || !/^[\p{L} ]+$/u.test(name)) return null;
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }
