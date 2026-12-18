@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import EmailBody from "./EmailBody";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import {
@@ -415,7 +416,7 @@ export function InboxClient(props: {
                       <span className="font-semibold truncate flex-1">{m.fromUs ? "COME" : m.from}</span>
                       <span className="text-gray-400 shrink-0">{m.date ? new Date(m.date).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" }) : ""}</span>
                     </div>
-                    <p className="text-[13px] whitespace-pre-line break-words mt-1 text-ink">{m.body}</p>
+                    <EmailBody body={m.body} />
                     {m.attachments.length > 0 && <p className="text-[11px] text-gray-400 mt-1">{m.attachments.join(", ")}</p>}
                   </li>
                 ))}
