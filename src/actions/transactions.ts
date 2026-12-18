@@ -952,6 +952,8 @@ export async function backfillDespesaCategoriasAction(exclude: string[] = []): P
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   out.remaining = queue.length;
-  revalidatePath("/admin/analytics");
+  // No revalidatePath here: it would re-render the whole Relatórios page (every
+  // transaction) into each round's response, which drops on phones. The button
+  // refreshes the page once at the end.
   return out;
 }
