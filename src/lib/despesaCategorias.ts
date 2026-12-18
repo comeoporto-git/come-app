@@ -30,6 +30,17 @@ export const SUBCATEGORIAS: Record<string, string[]> = {
     "Peixe e marisco", "Carne", "Frutas e legumes", "Queijos e enchidos",
     "Padaria e pastelaria", "Mercearia", "Bebidas",
   ],
+  Vinho: [
+    "Vinho tinto", "Vinho branco", "Vinho rosé", "Espumante",
+    "Vinho do Porto e fortificados", "Cerveja", "Destilados e licores",
+  ],
+  Material: [
+    "Limpeza", "Descartáveis", "Utensílios de cozinha", "Embalagens",
+    "Equipamento", "Papelaria e impressão",
+  ],
+  Decor: ["Flores e plantas", "Velas", "Têxteis", "Peças decorativas", "Iluminação"],
+  Vestuario: ["Aventais", "Fardas", "Acessórios"],
+  Gasolina: ["Combustível", "Portagens", "Estacionamento", "Lavagem"],
 };
 
 /** Subcategoria mostrada quando a despesa não tem detalhe (fatura não lida). */
