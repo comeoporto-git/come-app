@@ -19,6 +19,7 @@ import {
   findTeamMemberIdByName,
   findDuplicateInvoices,
   isSplitPart,
+  updateTransactionRow,
   supabase,
 } from "@/lib/notion";
 import type { Transaction, Fornecedor, TeamSlotRole, DuplicateInvoiceMatch } from "@/lib/notion";
@@ -31,6 +32,8 @@ import { saveSaleTeamRates, type AgreedRateInput } from "@/lib/teamPay";
 import { assertCanModifyTransaction, canWorkOnSale } from "@/lib/txAccess";
 import { isBlobFileUrl } from "@/lib/fileUrl";
 import { foreignVatFields, type ForeignVat } from "@/lib/foreignVat";
+import { categorizeLater, categorizeTransaction } from "@/lib/despesaCategoriasServer";
+import { mergeLinhas, parseDespesaCategorias, podeDividirPorCategoria, type DespesaCategoriaLinha, type DespesaCategorias } from "@/lib/despesaCategorias";
 
 async function requireAuth() {
   const session = await auth();
@@ -208,6 +211,7 @@ export async function markInvoiceCollectedAction(
     precisaDeFatura: "Sim tratado",
     status: data.invoiceId ? "Paid" : "Pending Receipt",
   });
+  if (invoiceImageUrl) categorizeLater(transactionId, { force: true });
   revalidatePath("/super-guide/invoices");
 }
 
@@ -295,6 +299,7 @@ export async function logExpenseAction(
     // Quem registou é sempre o utilizador da sessão; o cliente não o pode definir.
     const fornecedorId = await resolveFornecedorId(data.supplier, data.paymentMethod, data.fornecedorId);
     const id = await createTransaction({ ...data, fornecedorId, status, paidByTeamId, memberTeamId }, session.user.notionId || null);
+    if (data.invoiceImageUrl) categorizeLater(id);
     if (data.tourId) {
       revalidatePath(`/guide/tours/${data.tourId}`);
     } else {
@@ -363,6 +368,7 @@ export async function finishPendingExpenseAction(
       status: newStatus,
       ...(invoiceImageUrl ? { invoiceImageUrl } : {}),
     });
+    if (invoiceImageUrl) categorizeLater(transactionId, { force: true });
     revalidatePath(`/guide/tours/${tourId}`);
     if (supplier && (role === "Guide" || role === "Chef" || role === "Driver" || role === "Logistics" || role === "Decorador")) {
       notifyInvoiceAdded({
@@ -461,6 +467,9 @@ export async function editExpenseAction(
     ...(data.invoiceImageUrl ? { invoiceImageUrl: data.invoiceImageUrl } : {}),
     ...(newStatus ? { status: newStatus } : {}),
   });
+  // New file → read it again; otherwise only fills in (or clears, e.g. now
+  // Honorários or another fornecedor) without touching an existing division.
+  categorizeLater(transactionId, { force: !!data.invoiceImageUrl });
   revalidatePath(`/guide/tours/${tourId}`);
   revalidatePath("/admin/socios");
 }
@@ -497,6 +506,7 @@ export async function convertExpenseToHonorarioAction(
       // doesn't re-enter the payments queue.
       ...(row.transferencia_feita ? {} : { status: hasReceipt ? "Pending Payment" : "Pending Receipt" }),
     });
+    categorizeLater(transactionId); // honorários: drops any division by category
     revalidatePath(`/guide/tours/${tourId}`);
     revalidatePath("/admin/transferencias");
     revalidatePath("/admin/em-falta");
@@ -807,6 +817,7 @@ export async function retryAiScanAction(
       }),
       precisaDeFatura: "Sim",
     });
+    categorizeLater(transactionId, { force: true });
     revalidatePath("/admin/invoices");
     revalidatePath("/super-guide/invoices");
     return { success: true };
@@ -831,4 +842,115 @@ export async function checkDuplicateInvoiceAction(params: {
     console.error("[checkDuplicateInvoiceAction]", e);
     return [];
   }
+}
+
+// ── Divisão da despesa por categoria de gasto ────────────────────────────────
+
+/** Admin / Super Guide corrige à mão a divisão por categoria (null = volta à categoria do fornecedor). */
+export async function setDespesaCategoriasAction(
+  transactionId: string,
+  linhas: DespesaCategoriaLinha[] | null,
+): Promise<{ error?: string }> {
+  const session = await requireAuth();
+  if (session.user.role !== "Admin" && session.user.role !== "Super Guide") return { error: "Forbidden" };
+  const clean = linhas ? mergeLinhas(linhas.filter((l) => l.categoria?.trim() && Number(l.valor) > 0)
+    .map((l) => ({ categoria: l.categoria.trim(), valor: Math.abs(Number(l.valor)), itens: l.itens ?? [] }))) : [];
+  const value: DespesaCategorias | null = clean.length ? { fonte: "manual", linhas: clean } : null;
+  const err = await updateTransactionRow(transactionId, { despesa_categorias: value });
+  if (err) return { error: err };
+  revalidatePath("/admin/analytics");
+  return {};
+}
+
+/** Volta a ler a fatura com a IA e substitui a divisão por categoria. */
+export async function recategorizeExpenseAction(transactionId: string): Promise<{ error?: string; value?: DespesaCategorias | null }> {
+  const session = await requireAuth();
+  if (session.user.role !== "Admin" && session.user.role !== "Super Guide") return { error: "Forbidden" };
+  try {
+    const outcome = await categorizeTransaction(transactionId, { force: true });
+    if (outcome !== "done") return { error: "Não foi possível ler as linhas desta fatura." };
+    const { data } = await supabase.from("transactions").select("despesa_categorias").eq("id", transactionId).maybeSingle();
+    revalidatePath("/admin/analytics");
+    return { value: parseDespesaCategorias(data?.despesa_categorias) };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export type DespesaCategoriasBackfill = {
+  processed: number;
+  done: number;
+  failed: number;
+  /** Ids sem resultado nesta volta: o cliente devolve-os em `exclude` para não os repetir. */
+  skippedIds: string[];
+  remaining: number;
+  errors: string[];
+};
+
+/**
+ * Admin: divide por categoria as despesas de serviços já registadas (fornecedores
+ * de categorias mistas, com fatura, sem honorários). Limitado no tempo e retomável:
+ * chamar de novo até `remaining` ser 0.
+ */
+export async function backfillDespesaCategoriasAction(exclude: string[] = []): Promise<DespesaCategoriasBackfill> {
+  const session = await requireAuth();
+  if (session.user.role !== "Admin") throw new Error("Forbidden");
+  const deadline = Date.now() + 45_000;
+
+  const [{ data: rows, error }, fornecedores] = await Promise.all([
+    supabase
+      .from("transactions")
+      .select("id, fornecedor_id, metodo_pagamento, split_group_id")
+      .lt("valor", 0)
+      .not("sale_id", "is", null)
+      .not("fatura_url", "is", null)
+      .not("fornecedor_id", "is", null)
+      .is("despesa_categorias", null)
+      .or("status.is.null,status.neq.Archived")
+      .or("type.is.null,type.neq.Earning"),
+    getFornecedores(),
+  ]);
+  if (error) throw new Error(error.message);
+  const catById = new Map(fornecedores.map((f) => [f.id, f.categoria ?? null]));
+  const skip = new Set(exclude);
+  const seenGroups = new Set<string>();
+  const candidates = (rows ?? []).filter((r) => {
+    if (skip.has(r.id)) return false;
+    if (!podeDividirPorCategoria({ fornecedorId: r.fornecedor_id, fornecedorCategoria: catById.get(r.fornecedor_id), paymentMethod: r.metodo_pagamento })) return false;
+    // One read per split invoice: the other parts get the same division.
+    if (r.split_group_id) {
+      if (seenGroups.has(r.split_group_id)) return false;
+      seenGroups.add(r.split_group_id);
+    }
+    return true;
+  });
+
+  const out: DespesaCategoriasBackfill = { processed: 0, done: 0, failed: 0, skippedIds: [], remaining: 0, errors: [] };
+  const queue = [...candidates];
+  const worker = async () => {
+    while (queue.length && Date.now() < deadline) {
+      const row = queue.shift()!;
+      out.processed++;
+      try {
+        const outcome = await categorizeTransaction(row.id);
+        if (outcome === "done" || outcome === "copied") {
+          out.done++;
+          if (row.split_group_id) {
+            const { data: parts } = await supabase.from("transactions").select("id").eq("split_group_id", row.split_group_id).is("despesa_categorias", null);
+            for (const p of parts ?? []) await categorizeTransaction(p.id);
+          }
+        } else {
+          out.skippedIds.push(row.id);
+        }
+      } catch (e) {
+        out.failed++;
+        out.skippedIds.push(row.id);
+        if (out.errors.length < 5) out.errors.push(e instanceof Error ? e.message : String(e));
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  out.remaining = queue.length;
+  revalidatePath("/admin/analytics");
+  return out;
 }

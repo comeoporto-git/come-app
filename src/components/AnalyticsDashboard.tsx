@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AnalyticsDateRangePicker, type DateRange } from "@/components/AnalyticsDateRangePicker";
 import type { Tour, Transaction, Fornecedor } from "@/lib/notion";
 import { categoriaBadgeClass } from "@/lib/fornecedor-categories";
+import { custoPorCategoria } from "@/lib/despesaCategorias";
 import { YoYLineChart, type YoYPoint } from "@/components/YoYLineChart";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -897,8 +898,10 @@ export function AnalyticsDashboard({
         if (amount === 0) continue;
         const categoria = tx.fornecedorId ? categoriaByFornecedorId.get(tx.fornecedorId) : null;
         const teamMatch = teamRoles.find((r) => r.name === tx.supplier.trim().toLowerCase());
-        const label = categoria || teamMatch?.label || "Outros";
-        bucket.totals.set(label, (bucket.totals.get(label) ?? 0) + amount);
+        // A fatura com compras de vários tipos (ex.: peixe + vassoura) conta em cada categoria.
+        for (const part of custoPorCategoria(amount, tx, categoria, categoria || teamMatch?.label || "Outros")) {
+          bucket.totals.set(part.label, (bucket.totals.get(part.label) ?? 0) + part.amount);
+        }
       }
     }
     const servicePaxBreakdown = Object.entries(servicePaxMap)

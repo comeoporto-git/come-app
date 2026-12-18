@@ -3,7 +3,7 @@
 // admin backfills) that have no user session.
 
 import Anthropic from "@anthropic-ai/sdk";
-import { TASK_MODEL, responseText } from "@/lib/claude";
+import { TASK_MODEL, responseText, structured, obj, arr, str, num } from "@/lib/claude";
 import {
   buildFewShotExamples,
   buildSupplierContext,
@@ -266,4 +266,62 @@ export async function submitAiCorrection(
 
   await Promise.all(saves);
   revalidatePath("/guide");
+}
+
+// ── Categorias de gasto por linha ────────────────────────────────────────────
+// Uma fatura de supermercado pode juntar comida para um evento e material de
+// limpeza: lê cada linha e diz a que categoria pertence. Usado para dividir a
+// despesa por categoria nas análises (transactions.despesa_categorias).
+
+export type InvoiceLineCategory = { descricao: string; valor: number; categoria: string };
+
+const LINE_CATEGORY_PROMPT = `You read Portuguese receipts and invoices for COME, a food-tour and private-events company in Porto, and sort every purchased line into a spending category.
+
+Rules:
+- List every purchased item line of the document with its description (short, as printed, in Portuguese) and its final amount INCLUDING IVA (what was actually paid for that line, after any line discount).
+- Discounts, vouchers or "poupança" printed as separate lines: subtract them from the item they apply to; if they apply to the whole receipt, spread them proportionally. Never return negative lines.
+- Bag charges ("saco"), deposits and similar small extras: put them in the category of the bulk of the purchase.
+- The sum of all line amounts must equal the document's grand total.
+- "categoria" must be EXACTLY one of the allowed categories given below.
+- Default to the supplier's own category. Only use another category for lines that clearly are something else. Typical meaning:
+  Produto = food and drink ingredients (fish, meat, vegetables, bread, cheese, water, juice, coffee…);
+  Vinho = wine, beer, spirits and other alcoholic drinks;
+  Material = cleaning products, kitchen tools and utensils, disposables (napkins, foil, cups, plates, bags), packaging, batteries, small equipment;
+  Decor = flowers, candles, table decoration;
+  Vestuario = clothing, aprons, uniforms;
+  Gasolina = fuel, car wash, tolls.
+- If the document has no item lines (only a total), return one line with the supplier's category and the grand total.`;
+
+export async function categorizeInvoiceLines(
+  file: string | Blob,
+  mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "application/pdf",
+  opts: { supplier: string; supplierCategory: string | null; categories: string[] },
+): Promise<InvoiceLineCategory[]> {
+  const data = await toBase64(file);
+  const categories = opts.categories.length ? opts.categories : ["Produto", "Material"];
+  const fallback = opts.supplierCategory && categories.includes(opts.supplierCategory) ? opts.supplierCategory : "Produto";
+  const doc = mediaType === "application/pdf"
+    ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data } }
+    : { type: "image" as const, source: { type: "base64" as const, media_type: mediaType, data } };
+  const out = await structured<{ linhas: InvoiceLineCategory[] }>({
+    model: TASK_MODEL.documentRead,
+    system: LINE_CATEGORY_PROMPT,
+    content: [
+      doc,
+      {
+        type: "text",
+        text: `Supplier: ${opts.supplier || "?"}\nSupplier's category: ${fallback}\nAllowed categories: ${categories.join(", ")}\n\nReturn every line with its category.`,
+      },
+    ],
+    schema: obj({ linhas: arr(obj({ descricao: str, valor: num, categoria: { type: "string", enum: categories } })) }),
+    effort: "low",
+    maxTokens: 12000,
+  });
+  return (out.linhas ?? [])
+    .map((l) => ({
+      descricao: String(l.descricao ?? "").trim(),
+      valor: Math.round(Math.abs(Number(l.valor) || 0) * 100) / 100,
+      categoria: categories.includes(l.categoria) ? l.categoria : fallback,
+    }))
+    .filter((l) => l.valor > 0);
 }
