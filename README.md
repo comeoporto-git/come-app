@@ -20,6 +20,19 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Staging
+
+Every change is checked on staging before it reaches production.
+
+- `staging` deploys to https://comeapp-staging.vercel.app (Vercel → Domains, linked to the `staging` branch).
+- `main` deploys to production, https://comeapp.vercel.app.
+
+Flow: work on a feature branch → merge it into `staging` → test on the staging URL → merge `staging` into `main`.
+
+Staging uses the same database, Notion and Gmail as production: what you create, change or send there is real.
+
+Google sign-in on staging needs `https://comeapp-staging.vercel.app/api/auth/callback/google` in the OAuth client's Authorized redirect URIs (Google Cloud Console → Credentials).
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
