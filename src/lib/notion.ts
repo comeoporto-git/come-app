@@ -2550,16 +2550,24 @@ export async function updateFornecedor(
   id: string,
   data: { name?: string; email?: string; contact?: string; iban?: string; contribuinte?: string; categoria?: string },
 ): Promise<void> {
-  const updates = {
-    name:         data.name?.trim()         || undefined,
-    email:        data.email?.trim()        || null,
-    contact:      data.contact?.trim()      || null,
-    iban:         data.iban?.trim()         || null,
-    contribuinte: data.contribuinte?.trim() || null,
-    categoria:    data.categoria?.trim()    || null,
-  };
+  // Only touch the fields that were passed: changing just the categoria
+  // (e.g. from the list) must not wipe email, contact, IBAN or NIF. A field
+  // passed as empty/undefined is cleared.
+  const updates: Record<string, string | null> = {};
+  const name = data.name?.trim();
+  if (name) updates.name = name;
+  for (const k of ["email", "contact", "iban", "contribuinte", "categoria"] as const) {
+    if (k in data) updates[k] = data[k]?.trim() || null;
+  }
+  if (Object.keys(updates).length === 0) return;
   const { error } = await supabase.from("fornecedores").update(updates).eq("id", id);
   if (error) throw new Error(`updateFornecedor: ${error.message}`);
+}
+
+export async function setFornecedoresCategoria(ids: string[], categoria: string | null): Promise<void> {
+  if (ids.length === 0) return;
+  const { error } = await supabase.from("fornecedores").update({ categoria }).in("id", ids);
+  if (error) throw new Error(`setFornecedoresCategoria: ${error.message}`);
 }
 
 // ── Utilities ─────────────────────────────────────────────────────────────────

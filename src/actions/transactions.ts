@@ -11,6 +11,7 @@ import {
   findOrCreateFornecedor,
   updateFornecedor,
   createFornecedorCategoria,
+  setFornecedoresCategoria,
   markTransferenciaFeita,
   setSocioTransferenciaFeita,
   setComprovativoUrl,
@@ -132,6 +133,22 @@ export async function updateFornecedorAction(
     await updateFornecedor(id, data);
     revalidatePath(`/admin/fornecedores/${id}`);
     revalidatePath("/admin/fornecedores");
+    return {};
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { error: msg };
+  }
+}
+
+export async function setFornecedoresCategoriaAction(
+  ids: string[],
+  categoria: string,
+): Promise<{ error?: string }> {
+  const session = await requireAuth();
+  if (session.user.role !== "Admin") return { error: "Forbidden" };
+  try {
+    await setFornecedoresCategoria(ids, categoria.trim() || null);
+    revalidatePath("/admin/fornecedores", "layout");
     return {};
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

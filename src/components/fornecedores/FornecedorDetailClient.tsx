@@ -38,11 +38,12 @@ export function FornecedorDetailClient({
     const get = (k: string) => (fd.get(k) as string)?.trim() || undefined;
     const next = {
       name:         get("name") ?? current.name,
-      email:        get("email"),
-      contact:      get("contact"),
-      iban:         get("iban"),
-      contribuinte: get("contribuinte"),
-      categoria:    get("categoria"),
+      // "" (not undefined) so the field is sent and cleared on the server.
+      email:        get("email") ?? "",
+      contact:      get("contact") ?? "",
+      iban:         get("iban") ?? "",
+      contribuinte: get("contribuinte") ?? "",
+      categoria:    get("categoria") ?? "",
     };
     setSaving(true);
     setError("");

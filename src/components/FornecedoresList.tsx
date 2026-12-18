@@ -3,7 +3,11 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { categoriaBadgeClass } from "@/lib/fornecedor-categories";
-import { updateFornecedorAction, createFornecedorCategoriaAction } from "@/actions/transactions";
+import {
+  updateFornecedorAction,
+  createFornecedorCategoriaAction,
+  setFornecedoresCategoriaAction,
+} from "@/actions/transactions";
 
 type FornecedorRow = {
   id: string;
@@ -34,6 +38,10 @@ export function FornecedoresList({
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkCategoria, setBulkCategoria] = useState<string>("");
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -55,6 +63,46 @@ export function FornecedoresList({
       !categoryFilter || (categoryFilter === UNCATEGORIZED ? !f.categoria : f.categoria === categoryFilter);
     return matchesSearch && matchesCategory;
   });
+
+  const filteredIds = filtered.map((f) => f.id);
+  const allFilteredSelected = filteredIds.length > 0 && filteredIds.every((id) => selected.has(id));
+  const someFilteredSelected = filteredIds.some((id) => selected.has(id));
+
+  function toggleSelected(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAllFiltered() {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allFilteredSelected) for (const id of filteredIds) next.delete(id);
+      else for (const id of filteredIds) next.add(id);
+      return next;
+    });
+  }
+
+  async function handleBulkApply() {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    const value = bulkCategoria || null;
+    const previous = rows;
+    setRows((prev) => prev.map((r) => (selected.has(r.id) ? { ...r, categoria: value } : r)));
+    setBulkSaving(true);
+    setBulkError(null);
+    const res = await setFornecedoresCategoriaAction(ids, bulkCategoria);
+    setBulkSaving(false);
+    if (res.error) {
+      setRows(previous);
+      setBulkError("Não foi possível alterar a categoria. Tenta novamente.");
+      return;
+    }
+    setSelected(new Set());
+  }
 
   async function handleCategoryChange(id: string, newCategoria: string) {
     const previous = rows;
@@ -186,7 +234,60 @@ export function FornecedoresList({
         {createError && <p className="text-xs text-red-500">{createError}</p>}
       </div>
 
+      {selected.size > 0 && (
+        <div className="sticky top-2 z-10 bg-ink text-white rounded-2xl shadow-lg px-4 py-2.5 flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium mr-1">
+            {selected.size} {selected.size === 1 ? "selecionado" : "selecionados"}
+          </span>
+          <select
+            value={bulkCategoria}
+            onChange={(e) => setBulkCategoria(e.target.value)}
+            disabled={bulkSaving}
+            className="text-xs rounded-lg px-2 py-1.5 bg-white text-ink focus:outline-none"
+          >
+            <option value="">Sem categoria</option>
+            {allCategorias.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={handleBulkApply}
+            disabled={bulkSaving}
+            className="text-xs font-medium px-3 py-1.5 rounded-lg bg-white text-ink hover:bg-gray-100 disabled:opacity-50"
+          >
+            {bulkSaving ? "A aplicar…" : "Aplicar categoria"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelected(new Set());
+              setBulkError(null);
+            }}
+            disabled={bulkSaving}
+            className="text-xs px-2 py-1.5 text-white/70 hover:text-white ml-auto"
+          >
+            Limpar seleção
+          </button>
+          {bulkError && <p className="w-full text-xs text-red-300">{bulkError}</p>}
+        </div>
+      )}
+
       <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        {filtered.length > 0 && (
+          <label className="flex items-center gap-3 px-5 py-2 border-b border-gray-50 text-xs text-gray-500 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={allFilteredSelected}
+              ref={(el) => {
+                if (el) el.indeterminate = !allFilteredSelected && someFilteredSelected;
+              }}
+              onChange={toggleAllFiltered}
+              className="w-4 h-4 accent-brand cursor-pointer"
+            />
+            Selecionar todos ({filtered.length})
+          </label>
+        )}
         {filtered.length === 0 ? (
           <div className="px-5 py-10 text-center text-gray-400 text-sm">
             {rows.length === 0 ? "Sem fornecedores registados" : "Nenhum fornecedor encontrado"}
@@ -194,7 +295,19 @@ export function FornecedoresList({
         ) : (
           <ul className="divide-y divide-gray-50">
             {filtered.map((f) => (
-              <li key={f.id} className="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 transition-colors">
+              <li
+                key={f.id}
+                className={`flex items-center gap-3 px-5 py-3.5 transition-colors ${
+                  selected.has(f.id) ? "bg-brand/5" : "hover:bg-gray-50"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={selected.has(f.id)}
+                  onChange={() => toggleSelected(f.id)}
+                  aria-label={`Selecionar ${f.name}`}
+                  className="w-4 h-4 accent-brand cursor-pointer flex-shrink-0"
+                />
                 <Link href={`/admin/fornecedores/${f.id}`} className="flex items-center gap-3 flex-1 min-w-0">
                   <div className="w-8 h-8 rounded-full bg-brand/10 flex items-center justify-center text-xs font-bold text-brand flex-shrink-0">
                     {f.name.charAt(0).toUpperCase()}
