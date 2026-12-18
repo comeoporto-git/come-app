@@ -16,7 +16,7 @@ import {
 } from "@/lib/notion";
 import type { Fornecedor, TeamSlotRole, Transaction } from "@/lib/notion";
 import { categoriaBadgeClass } from "@/lib/fornecedor-categories";
-import { custoPorCategoria } from "@/lib/despesaCategorias";
+import { custoPorCategoria, somarPor, type CustoParte } from "@/lib/despesaCategorias";
 import { getOpenStatusForDate, isRowClosed, formatDayHours } from "@/lib/restaurantOpenStatus";
 import { WEEKDAY_LABELS, EVENT_SERVICE_TYPE } from "@/lib/constants";
 import { redirect, notFound } from "next/navigation";
@@ -62,7 +62,7 @@ function computeCategoryBreakdown(
   transactions: Transaction[],
   fornecedores: Fornecedor[],
   roster: ServicePerson[],
-): { label: string; total: number }[] {
+): { label: string; total: number; subs: { label: string; total: number }[] }[] {
   const categoriaById = new Map(fornecedores.map((f) => [f.id, f.categoria]));
   // Primary slots come first in the roster, so a person's main role wins.
   const roleByTeamId = new Map<string, string>();
@@ -74,7 +74,7 @@ function computeCategoryBreakdown(
     if (name && name !== "—" && !roleByName.has(name)) roleByName.set(name, label);
   }
 
-  const totals = new Map<string, number>();
+  const parts: CustoParte[] = [];
   for (const t of transactions) {
     const amount = Math.abs(t.totalCost);
     if (amount === 0) continue;
@@ -83,14 +83,13 @@ function computeCategoryBreakdown(
     const teamLabel = (t.memberTeamId ? roleByTeamId.get(t.memberTeamId) : undefined)
       ?? roleByName.get(t.supplier.trim().toLowerCase());
     // A fatura com compras de vários tipos (ex.: peixe + vassoura) conta em cada categoria.
-    for (const part of custoPorCategoria(amount, t, categoria, categoria || teamLabel || "Outros")) {
-      totals.set(part.label, (totals.get(part.label) ?? 0) + part.amount);
-    }
+    parts.push(...custoPorCategoria(amount, t, categoria, categoria || teamLabel || "Outros"));
   }
 
-  return Array.from(totals.entries())
-    .map(([label, total]) => ({ label, total }))
-    .sort((a, b) => b.total - a.total);
+  return somarPor(parts, (p) => p.label, (p) => p.amount).map((c) => ({
+    ...c,
+    subs: somarPor(parts.filter((p) => p.label === c.label), (p) => p.sub, (p) => p.amount),
+  }));
 }
 
 const TEAM_SLOT_ROLES: ReadonlyArray<TeamSlotRole> = ["Guide", "Chef", "Driver", "Logistics", "Decorador"];
@@ -597,13 +596,17 @@ async function TourPageContent({
                     <h2 className="text-sm font-semibold text-gray-700">Custos por Categoria</h2>
                   </div>
                   <ul className="divide-y divide-gray-50">
-                    {categoryBreakdown.map(({ label, total }) => (
+                    {categoryBreakdown.map(({ label, total, subs }) => (
                       <li key={label} className="px-4 py-2.5">
+                        <details className="group">
+                        <summary className={`list-none [&::-webkit-details-marker]:hidden ${subs.length ? "cursor-pointer" : "pointer-events-none"}`}>
                         <div className="flex items-center justify-between gap-3 mb-1.5">
                           <span
                             className={`text-xs px-2 py-0.5 rounded-full font-medium ${categoriaBadgeClass(label)}`}
                           >
                             {label}
+                            {subs.length > 0 && <span className="ml-1 opacity-60 group-open:hidden">▸</span>}
+                            {subs.length > 0 && <span className="ml-1 opacity-60 hidden group-open:inline">▾</span>}
                           </span>
                           <span className="text-sm font-semibold text-gray-800">
                             €{total.toFixed(2)}
@@ -620,6 +623,21 @@ async function TourPageContent({
                             style={{ width: `${maxCategoryTotal > 0 ? (total / maxCategoryTotal) * 100 : 0}%` }}
                           />
                         </div>
+                        </summary>
+                        {subs.length > 0 && (
+                          <ul className="mt-2 ml-2 pl-3 border-l border-gray-100 space-y-1">
+                            {subs.map((sub) => (
+                              <li key={sub.label} className="flex items-center justify-between gap-3 text-xs">
+                                <span className="text-gray-600">{sub.label}</span>
+                                <span className="tabular-nums text-gray-700">
+                                  €{sub.total.toFixed(2)}
+                                  <span className="text-gray-400 ml-1">{total > 0 ? ((sub.total / total) * 100).toFixed(0) : 0}%</span>
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        </details>
                       </li>
                     ))}
                   </ul>

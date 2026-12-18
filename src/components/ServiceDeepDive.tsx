@@ -80,7 +80,7 @@ function monthLabel(key: string) {
 
 // ── Stats for one period ──────────────────────────────────────────────────────
 
-type TourFin = { tour: Tour; revenue: number; cost: number; costs: { label: string; fornecedor: string; categoria: string | null; fornLabel: string; amount: number }[] };
+type TourFin = { tour: Tour; revenue: number; cost: number; costs: { label: string; sub?: string; fornecedor: string; categoria: string | null; fornLabel: string; amount: number }[] };
 
 function computeStats(tourFins: TourFin[], allInPeriod: Tour[]) {
   const n = tourFins.length;
@@ -95,6 +95,14 @@ function computeStats(tourFins: TourFin[], allInPeriod: Tour[]) {
   // Cost by type (categoria / team role)
   const byType = new Map<string, number>();
   for (const tf of tourFins) for (const c of tf.costs) byType.set(c.label, (byType.get(c.label) ?? 0) + c.amount);
+  // Detail inside a type (e.g. Produto › Peixe e marisco)
+  const bySub = new Map<string, Map<string, number>>();
+  for (const tf of tourFins) for (const c of tf.costs) {
+    if (!c.sub) continue;
+    const m = bySub.get(c.label) ?? new Map<string, number>();
+    m.set(c.sub, (m.get(c.sub) ?? 0) + c.amount);
+    bySub.set(c.label, m);
+  }
 
   // Cost by pax tier, split by type
   const byTier = new Map<string, { tours: number; revenue: number; cost: number; types: Map<string, number> }>();
@@ -143,7 +151,7 @@ function computeStats(tourFins: TourFin[], allInPeriod: Tour[]) {
     profit, avgProfit: n > 0 ? profit / n : 0,
     margin: totalRevenue > 0 ? (profit / totalRevenue) * 100 : null,
     avgPax: mean(paxes), medPax: median(paxes),
-    byType, byTier, clients, fornecedores,
+    byType, bySub, byTier, clients, fornecedores,
   };
 }
 
@@ -287,7 +295,7 @@ export function ServiceDeepDive({
         // A fatura com compras de vários tipos (ex.: peixe + vassoura) conta em cada categoria.
         const fornLabel = categoria || role || "Outros";
         for (const part of custoPorCategoria(amount, tx, categoria, fornLabel)) {
-          costs.push({ label: part.label, fornecedor: fornName, categoria, fornLabel, amount: part.amount });
+          costs.push({ label: part.label, sub: part.sub, fornecedor: fornName, categoria, fornLabel, amount: part.amount });
         }
       }
       out.set(t.id, { tour: t, revenue, cost, costs });
@@ -347,7 +355,12 @@ export function ServiceDeepDive({
 
   // Cost by type rows
   const typeRows = [...cur.byType.entries()]
-    .map(([label, total]) => ({ label, total, avg: cur.n ? total / cur.n : 0, pct: cur.totalCost ? (total / cur.totalCost) * 100 : 0 }))
+    .map(([label, total]) => ({
+      label, total, avg: cur.n ? total / cur.n : 0, pct: cur.totalCost ? (total / cur.totalCost) * 100 : 0,
+      subs: [...(cur.bySub.get(label)?.entries() ?? [])]
+        .map(([sub, t]) => ({ label: sub, total: t, avg: cur.n ? t / cur.n : 0, pct: cur.totalCost ? (t / cur.totalCost) * 100 : 0 }))
+        .sort((a, b) => b.total - a.total),
+    }))
     .sort((a, b) => b.total - a.total);
   const maxTypeAvg = Math.max(...typeRows.map((r) => r.avg), 1);
   const maxTypePct = Math.max(...typeRows.map((r) => r.pct), 1);
@@ -475,12 +488,29 @@ export function ServiceDeepDive({
       >
         {typeRows.length === 0 ? <p className="text-sm text-gray-400 text-center py-4">Sem despesas no período</p> : (
           <div className="space-y-2">
-            {typeRows.map((r) => (
-              <Bar key={r.label} label={r.label} color={data.colorOf(r.label)}
-                value={costView === "abs" ? r.avg : r.pct}
-                max={costView === "abs" ? maxTypeAvg : maxTypePct}
-                display={costView === "abs" ? `${fmtEur(r.avg)} · ${fmt(r.pct)}%` : `${fmt(r.pct, 1)}% · ${fmtEur(r.avg)}`} />
-            ))}
+            {typeRows.map((r) => {
+              const bar = (
+                <Bar label={r.subs.length ? `${r.label} ▾` : r.label} color={data.colorOf(r.label)}
+                  value={costView === "abs" ? r.avg : r.pct}
+                  max={costView === "abs" ? maxTypeAvg : maxTypePct}
+                  display={costView === "abs" ? `${fmtEur(r.avg)} · ${fmt(r.pct)}%` : `${fmt(r.pct, 1)}% · ${fmtEur(r.avg)}`} />
+              );
+              if (!r.subs.length) return <div key={r.label}>{bar}</div>;
+              // Tap to see the detail inside the type (e.g. Produto › Peixe e marisco)
+              return (
+                <details key={r.label}>
+                  <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer">{bar}</summary>
+                  <div className="space-y-1.5 mt-1.5 mb-2 opacity-80">
+                    {r.subs.map((sr) => (
+                      <Bar key={sr.label} label={sr.label} color={data.colorOf(r.label)}
+                        value={costView === "abs" ? sr.avg : sr.pct}
+                        max={costView === "abs" ? maxTypeAvg : maxTypePct}
+                        display={costView === "abs" ? `${fmtEur(sr.avg)} · ${fmt(sr.pct)}%` : `${fmt(sr.pct, 1)}% · ${fmtEur(sr.avg)}`} />
+                    ))}
+                  </div>
+                </details>
+              );
+            })}
           </div>
         )}
       </Section>

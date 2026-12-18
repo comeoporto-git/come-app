@@ -2470,9 +2470,23 @@ export const getFornecedores = unstable_cache(
 
 /** Categorias criadas na app (tabela fornecedor_categorias). Vazio se a tabela ainda não existir. */
 export async function getCustomFornecedorCategorias(): Promise<string[]> {
-  const { data, error } = await supabase.from("fornecedor_categorias").select("name").order("name");
+  const { data, error } = await supabase.from("fornecedor_categorias").select("name").is("parent", null).order("name");
   if (error) return [];
   return (data ?? []).map((r) => r.name as string).filter(Boolean);
+}
+
+/** Subcategorias criadas (pela IA ou na app) dentro de uma categoria, ex.: Produto. */
+export async function getCustomSubcategorias(parent: string): Promise<string[]> {
+  const { data, error } = await supabase.from("fornecedor_categorias").select("name").eq("parent", parent).order("name");
+  if (error) return [];
+  return (data ?? []).map((r) => r.name as string).filter(Boolean);
+}
+
+export async function createSubcategoria(name: string, parent: string): Promise<void> {
+  const { error } = await supabase
+    .from("fornecedor_categorias")
+    .upsert({ name, parent }, { onConflict: "name", ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
 }
 
 export async function createFornecedorCategoria(name: string): Promise<void> {

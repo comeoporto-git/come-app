@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { recategorizeExpenseAction, setDespesaCategoriasAction } from "@/actions/transactions";
-import type { DespesaCategoriaLinha, DespesaCategorias } from "@/lib/despesaCategorias";
+import { SEM_DETALHE, SUBCATEGORIAS, type DespesaCategoriaLinha, type DespesaCategorias } from "@/lib/despesaCategorias";
 import { categoriaBadgeClass, mergeCategorias } from "@/lib/fornecedor-categories";
 
 /**
@@ -31,6 +31,10 @@ export function DespesaCategoriasEditor({
   const [busy, setBusy] = useState<"" | "ai" | "save">("");
   const [error, setError] = useState("");
   const categorias = mergeCategorias([fornecedorCategoria, ...linhas.map((l) => l.categoria)]);
+  // Subcategorias oferecidas: as fixas e as que já aparecem nesta despesa (criadas pela IA).
+  const subsOf = (categoria: string) => SUBCATEGORIAS[categoria]
+    ? [...new Set([...SUBCATEGORIAS[categoria], ...[...(saved?.linhas ?? []), ...linhas].filter((l) => l.categoria === categoria && l.subcategoria && l.subcategoria !== SEM_DETALHE).map((l) => l.subcategoria!)])]
+    : [];
   const sum = linhas.reduce((s, l) => s + (Number(l.valor) || 0), 0);
   const total = Math.abs(expenseTotal);
 
@@ -86,9 +90,12 @@ export function DespesaCategoriasEditor({
         saved ? (
           <ul className="space-y-1">
             {saved.linhas.map((l) => (
-              <li key={l.categoria} className="text-xs">
+              <li key={`${l.categoria}›${l.subcategoria ?? ""}`} className="text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${categoriaBadgeClass(l.categoria)}`}>{l.categoria}</span>
+                  <span>
+                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${categoriaBadgeClass(l.categoria)}`}>{l.categoria}</span>
+                    {l.subcategoria && <span className="ml-1.5 text-gray-500">{l.subcategoria}</span>}
+                  </span>
                   <span className="tabular-nums text-gray-700">€{l.valor.toFixed(2)}</span>
                 </div>
                 {!!l.itens?.length && <p className="text-[11px] text-gray-400 mt-0.5 line-clamp-2">{l.itens.join(", ")}</p>}
@@ -108,9 +115,15 @@ export function DespesaCategoriasEditor({
           {linhas.map((l, i) => (
             <div key={i}>
               <div className="flex gap-2 items-center">
-                <select value={l.categoria} onChange={(e) => setLinha(i, { categoria: e.target.value })} className="input flex-1 !py-1.5 text-sm">
+                <select value={l.categoria} onChange={(e) => setLinha(i, { categoria: e.target.value, subcategoria: SUBCATEGORIAS[e.target.value]?.[0] })} className="input flex-1 min-w-0 !py-1.5 text-sm">
                   {categorias.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
+                {subsOf(l.categoria).length > 0 && (
+                  <select value={l.subcategoria && l.subcategoria !== SEM_DETALHE ? l.subcategoria : ""} onChange={(e) => setLinha(i, { subcategoria: e.target.value || undefined })} className="input flex-1 min-w-0 !py-1.5 text-sm">
+                    <option value="">Sem detalhe</option>
+                    {subsOf(l.categoria).map((sc) => <option key={sc} value={sc}>{sc}</option>)}
+                  </select>
+                )}
                 <input
                   type="number" step="0.01" min="0" value={l.valor || ""}
                   onChange={(e) => setLinha(i, { valor: parseFloat(e.target.value) || 0 })}

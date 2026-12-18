@@ -273,7 +273,7 @@ export async function submitAiCorrection(
 // limpeza: lê cada linha e diz a que categoria pertence. Usado para dividir a
 // despesa por categoria nas análises (transactions.despesa_categorias).
 
-export type InvoiceLineCategory = { descricao: string; valor: number; categoria: string };
+export type InvoiceLineCategory = { descricao: string; valor: number; categoria: string; subcategoria?: string };
 
 const LINE_CATEGORY_PROMPT = `You read Portuguese receipts and invoices for COME, a food-tour and private-events company in Porto, and sort every purchased line into a spending category.
 
@@ -291,6 +291,12 @@ Rules:
   Decor = flowers, candles, table decoration;
   Vestuario = clothing, aprons, uniforms;
   Gasolina = fuel, car wash, tolls.
+- "subcategoria": only for categories that have subcategories (listed below with their subcategories); "" for every other category. Pick the existing subcategory that fits; for Produto:
+  Peixe e marisco = fish, seafood, shellfish; Carne = meat and poultry; Frutas e legumes = fruit, vegetables, fresh herbs, mushrooms;
+  Queijos e enchidos = cheese, ham, sausages, cured meats; Padaria e pastelaria = bread, pastries, cakes, biscuits;
+  Mercearia = pantry goods (olive oil, salt, sugar, flour, rice, pasta, tins, spices, coffee, tea, eggs, dairy other than cheese);
+  Bebidas = non-alcoholic drinks (water, juice, soft drinks).
+  Only when a line clearly fits none, create a new subcategory with the same rules as for new categories (short, general, never a near-duplicate).
 - If the document has no item lines (only a total), return one line with the supplier's category and the grand total.`;
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
@@ -298,11 +304,12 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toL
 export async function categorizeInvoiceLines(
   file: string | Blob,
   mediaType: "image/jpeg" | "image/png" | "image/webp" | "image/gif" | "application/pdf",
-  opts: { supplier: string; supplierCategory: string | null; categories: string[] },
+  opts: { supplier: string; supplierCategory: string | null; categories: string[]; subcategories?: Record<string, string[]> },
 ): Promise<InvoiceLineCategory[]> {
   const data = await toBase64(file);
   const categories = opts.categories.length ? opts.categories : ["Produto", "Material"];
   const fallback = opts.supplierCategory && categories.includes(opts.supplierCategory) ? opts.supplierCategory : "Produto";
+  const subs = opts.subcategories ?? {};
   const doc = mediaType === "application/pdf"
     ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data } }
     : { type: "image" as const, source: { type: "base64" as const, media_type: mediaType, data } };
@@ -313,19 +320,27 @@ export async function categorizeInvoiceLines(
       doc,
       {
         type: "text",
-        text: `Supplier: ${opts.supplier || "?"}\nSupplier's category: ${fallback}\nExisting categories: ${categories.join(", ")}\n\nReturn every line with its category.`,
+        text: `Supplier: ${opts.supplier || "?"}\nSupplier's category: ${fallback}\nExisting categories: ${categories.join(", ")}\n` +
+          Object.entries(subs).map(([c, list]) => `Existing subcategories of ${c}: ${list.join(", ")}\n`).join("") +
+          `\nReturn every line with its category and subcategory.`,
       },
     ],
-    schema: obj({ linhas: arr(obj({ descricao: str, valor: num, categoria: str })) }),
+    schema: obj({ linhas: arr(obj({ descricao: str, valor: num, categoria: str, subcategoria: str })) }),
     effort: "low",
     maxTokens: 12000,
   });
   return (out.linhas ?? [])
-    .map((l) => ({
-      descricao: String(l.descricao ?? "").trim(),
-      valor: Math.round(Math.abs(Number(l.valor) || 0) * 100) / 100,
-      categoria: normalizeCategory(l.categoria, categories) ?? fallback,
-    }))
+    .map((l) => {
+      const categoria = normalizeCategory(l.categoria, categories) ?? fallback;
+      const subList = subs[categoria];
+      const subcategoria = subList ? normalizeCategory(l.subcategoria, subList) ?? undefined : undefined;
+      return {
+        descricao: String(l.descricao ?? "").trim(),
+        valor: Math.round(Math.abs(Number(l.valor) || 0) * 100) / 100,
+        categoria,
+        ...(subcategoria ? { subcategoria } : {}),
+      };
+    })
     .filter((l) => l.valor > 0);
 }
 

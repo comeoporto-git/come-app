@@ -33,7 +33,7 @@ import { assertCanModifyTransaction, canWorkOnSale } from "@/lib/txAccess";
 import { isBlobFileUrl } from "@/lib/fileUrl";
 import { foreignVatFields, type ForeignVat } from "@/lib/foreignVat";
 import { categorizeLater, categorizeTransaction } from "@/lib/despesaCategoriasServer";
-import { mergeLinhas, parseDespesaCategorias, podeDividirPorCategoria, type DespesaCategoriaLinha, type DespesaCategorias } from "@/lib/despesaCategorias";
+import { faltaSubcategoria, mergeLinhas, parseDespesaCategorias, podeDividirPorCategoria, type DespesaCategoriaLinha, type DespesaCategorias } from "@/lib/despesaCategorias";
 
 async function requireAuth() {
   const session = await auth();
@@ -854,7 +854,7 @@ export async function setDespesaCategoriasAction(
   const session = await requireAuth();
   if (session.user.role !== "Admin" && session.user.role !== "Super Guide") return { error: "Forbidden" };
   const clean = linhas ? mergeLinhas(linhas.filter((l) => l.categoria?.trim() && Number(l.valor) > 0)
-    .map((l) => ({ categoria: l.categoria.trim(), valor: Math.abs(Number(l.valor)), itens: l.itens ?? [] }))) : [];
+    .map((l) => ({ categoria: l.categoria.trim(), subcategoria: l.subcategoria?.trim() || undefined, valor: Math.abs(Number(l.valor)), itens: l.itens ?? [] }))) : [];
   const value: DespesaCategorias | null = clean.length ? { fonte: "manual", linhas: clean } : null;
   const err = await updateTransactionRow(transactionId, { despesa_categorias: value });
   if (err) return { error: err };
@@ -901,12 +901,11 @@ export async function backfillDespesaCategoriasAction(exclude: string[] = []): P
   const [{ data: rows, error }, fornecedores] = await Promise.all([
     supabase
       .from("transactions")
-      .select("id, fornecedor_id, metodo_pagamento, split_group_id")
+      .select("id, fornecedor_id, metodo_pagamento, split_group_id, despesa_categorias")
       .lt("valor", 0)
       .not("sale_id", "is", null)
       .not("fatura_url", "is", null)
       .not("fornecedor_id", "is", null)
-      .is("despesa_categorias", null)
       .or("status.is.null,status.neq.Archived")
       .or("type.is.null,type.neq.Earning"),
     getFornecedores(),
@@ -917,6 +916,9 @@ export async function backfillDespesaCategoriasAction(exclude: string[] = []): P
   const seenGroups = new Set<string>();
   const candidates = (rows ?? []).filter((r) => {
     if (skip.has(r.id)) return false;
+    // Not read yet, or read by the AI before subcategories existed (Produto without detail).
+    const current = parseDespesaCategorias(r.despesa_categorias);
+    if (current && !faltaSubcategoria(current)) return false;
     if (!podeDividirPorCategoria({ fornecedorId: r.fornecedor_id, fornecedorCategoria: catById.get(r.fornecedor_id), paymentMethod: r.metodo_pagamento })) return false;
     // One read per split invoice: the other parts get the same division.
     if (r.split_group_id) {
@@ -933,7 +935,7 @@ export async function backfillDespesaCategoriasAction(exclude: string[] = []): P
       const row = queue.shift()!;
       out.processed++;
       try {
-        const outcome = await categorizeTransaction(row.id);
+        const outcome = await categorizeTransaction(row.id, { force: !!row.despesa_categorias });
         if (outcome === "done" || outcome === "copied") {
           out.done++;
           if (row.split_group_id) {

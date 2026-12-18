@@ -3,12 +3,14 @@
 // uma despesa com fatura é registada/alterada e pelo backfill das antigas.
 
 import { after } from "next/server";
-import { supabase, updateTransactionRow, getCustomFornecedorCategorias, createFornecedorCategoria } from "@/lib/notion";
+import { supabase, updateTransactionRow, getCustomFornecedorCategorias, createFornecedorCategoria, getCustomSubcategorias, createSubcategoria } from "@/lib/notion";
 import { CATEGORIA_NAMES } from "@/lib/fornecedor-categories";
 import { categorizeInvoiceLines } from "@/lib/invoiceAi";
 import { isBlobFileUrl } from "@/lib/fileUrl";
 import {
   CATEGORIAS_MISTAS,
+  SUBCATEGORIAS,
+  SEM_DETALHE,
   mergeLinhas,
   parseDespesaCategorias,
   podeDividirPorCategoria,
@@ -88,10 +90,15 @@ export async function categorizeTransaction(id: string, opts: { force?: boolean 
   // The usual mixed categories, plus any created in the app (including ones the AI
   // created on earlier receipts, so they get reused) and the supplier's own.
   const categories = [...new Set([...CATEGORIAS_MISTAS, ...(await getCustomFornecedorCategorias()), ...(fornecedor?.categoria ? [fornecedor.categoria] : [])])];
+  const subcategories: Record<string, string[]> = {};
+  for (const [cat, fixed] of Object.entries(SUBCATEGORIAS)) {
+    subcategories[cat] = [...new Set([...fixed, ...(await getCustomSubcategorias(cat))])];
+  }
   const lines = await categorizeInvoiceLines(base64, mediaType, {
     supplier: fornecedor?.name ?? String(tx.notion_id ?? ""),
     supplierCategory: fornecedor?.categoria ?? null,
     categories,
+    subcategories,
   });
   if (!lines.length) return "skipped";
 
@@ -101,10 +108,21 @@ export async function categorizeTransaction(id: string, opts: { force?: boolean 
   for (const nova of new Set(lines.map((l) => l.categoria).filter((c) => !known.has(c)))) {
     try { await createFornecedorCategoria(nova); } catch (e) { console.error("[despesaCategorias] nova categoria", nova, e); }
   }
+  for (const l of lines) {
+    if (!l.subcategoria || subcategories[l.categoria]?.includes(l.subcategoria)) continue;
+    subcategories[l.categoria]?.push(l.subcategoria);
+    try { await createSubcategoria(l.subcategoria, l.categoria); } catch (e) { console.error("[despesaCategorias] nova subcategoria", l.subcategoria, e); }
+  }
 
   const value: DespesaCategorias = {
     fonte: "ai",
-    linhas: mergeLinhas(lines.map((l) => ({ categoria: l.categoria, valor: l.valor, itens: l.descricao ? [l.descricao] : [] }))),
+    // A line the AI couldn't place in a subcategory is marked "Sem detalhe", so it isn't re-read on every backfill.
+    linhas: mergeLinhas(lines.map((l) => ({
+      categoria: l.categoria,
+      subcategoria: l.subcategoria ?? (SUBCATEGORIAS[l.categoria] ? SEM_DETALHE : undefined),
+      valor: l.valor,
+      itens: l.descricao ? [l.descricao] : [],
+    }))),
   };
   const err = await updateTransactionRow(id, { despesa_categorias: value });
   if (err) throw new Error(err);
