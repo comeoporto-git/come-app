@@ -895,7 +895,8 @@ export type DespesaCategoriasBackfill = {
 export async function backfillDespesaCategoriasAction(exclude: string[] = []): Promise<DespesaCategoriasBackfill> {
   const session = await requireAuth();
   if (session.user.role !== "Admin") throw new Error("Forbidden");
-  const deadline = Date.now() + 45_000;
+  // Short rounds: a request cut off on a phone (screen off, weak signal) loses little.
+  const deadline = Date.now() + 20_000;
 
   const [{ data: rows, error }, fornecedores] = await Promise.all([
     supabase
