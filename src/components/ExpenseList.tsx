@@ -12,6 +12,8 @@ import type { ServicePerson } from "./WhoPaidPicker";
 import { partnerPaymentByWhoPaid, displayExpenseStatus, isMemberFeeMethod } from "@/lib/constants";
 import { convertExpenseToHonorarioAction } from "@/actions/transactions";
 import { useRouter } from "next/navigation";
+import { custoPorCategoria } from "@/lib/despesaCategorias";
+import { categoriaBadgeClass } from "@/lib/fornecedor-categories";
 
 const STATUS_COLORS: Record<string, string> = {
   Paid: "bg-green-100 text-green-700",
@@ -149,6 +151,22 @@ export function ExpenseList({
                 {!!tx.ivaForeign && <span className="text-amber-600">{foreignVatLabel(tx)}: €{Math.abs(tx.ivaForeign).toFixed(2)}</span>}
               </div>
             )}
+
+            {/* Divisão por categoria (fatura com compras de vários tipos) — Admin / Super Guide */}
+            {(userRole === "Admin" || userRole === "Super Guide") && (() => {
+              const categoria = tx.fornecedorId ? fornecedores.find((f) => f.id === tx.fornecedorId)?.categoria ?? null : null;
+              const parts = custoPorCategoria(Math.abs(tx.totalCost), tx, categoria, categoria || "Outros");
+              if (parts.length < 2) return null;
+              return (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {parts.map((part) => (
+                    <span key={part.label} className={`text-[11px] px-1.5 py-0.5 rounded-full font-medium tabular-nums ${categoriaBadgeClass(part.label)}`}>
+                      {part.label} €{part.amount.toFixed(2)}
+                    </span>
+                  ))}
+                </div>
+              );
+            })()}
 
             {/* Part of an invoice split across services */}
             {tx.splitGroupId && splits[tx.splitGroupId] && (() => {
