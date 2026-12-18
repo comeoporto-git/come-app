@@ -9,13 +9,18 @@ export const AGENT_MODEL = "claude-opus-5-5";
  * Which model each kind of work uses: the cheapest one that does it well.
  * - Opus 5.5 ($4/$20 per M tokens): what the client reads — email replies — and
  *   chat requests that write or rework an email.
- * - Sonnet 5.5 ($2/$10): reading and sorting emails, learning rules for the
- *   guide, everyday COME AI questions and record changes (always confirmed).
+ * - Sonnet 5.5 ($2/$10): learning rules for the guide, everyday COME AI
+ *   questions and record changes (always confirmed).
+ * - Haiku 5.5 ($0.10/$0.50): high-volume reading and extraction — sorting
+ *   emails, closing tasks, CRM research, invoices and supplier quotes.
+ *   Thinking is on by default and counts toward max_tokens: leave room.
  */
-export const MODELS = { top: "claude-opus-5-5", standard: "claude-sonnet-5-5" } as const;
+export const MODELS = { top: "claude-opus-5-5", standard: "claude-sonnet-5-5", light: "claude-haiku-5-5" } as const;
 export const TASK_MODEL = {
   replyDraft: MODELS.top,
-  inboxExtract: MODELS.standard,
+  inboxExtract: MODELS.light,
+  crm: MODELS.light,
+  documentRead: MODELS.light,
   guideLessons: MODELS.standard,
   guideConflicts: MODELS.standard,
   chat: MODELS.standard,
@@ -43,6 +48,15 @@ export const obj = (properties: Record<string, unknown>) => ({
 export const arr = (items: unknown) => ({ type: "array", items });
 
 export class AiRefusalError extends Error {}
+
+/** The answer text of a response (skips thinking and tool blocks). */
+export function responseText(response: Anthropic.Message): string {
+  return response.content
+    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("")
+    .trim();
+}
 
 /**
  * One request whose answer must match `schema` (structured outputs).

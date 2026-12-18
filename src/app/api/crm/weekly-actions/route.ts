@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import Anthropic from "@anthropic-ai/sdk";
+import { TASK_MODEL } from "@/lib/claude";
 import { supabase } from "@/lib/notion";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -107,8 +108,9 @@ Return ONLY a JSON array (no markdown fences):
 
   try {
     const response = await anthropic.messages.create({
-      model: "claude-sonnet-4-6",
-      max_tokens: 4000,
+      model: TASK_MODEL.crm,
+      max_tokens: 16000,
+      output_config: { effort: "medium" },
       messages: [{ role: "user", content: prompt }],
     });
 
