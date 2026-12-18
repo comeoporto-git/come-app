@@ -15,10 +15,10 @@ export default async function ProdutoDetailPage({ params }: { params: Promise<{ 
   if (!service) notFound();
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-2xl mx-auto px-4 py-8">
-        <Link href="/admin/produtos" className="text-sm text-white/70 hover:text-white transition-colors">← Produtos & Serviços</Link>
-        <h1 className="text-lg font-bold text-white mt-2 mb-6">{service.name}</h1>
+    <div className="min-h-screen text-ink">
+      <main className="max-w-2xl px-4 md:px-8 py-8">
+        <Link href="/admin/produtos" className="text-sm text-ink-muted hover:text-ink transition-colors">← Produtos & Serviços</Link>
+        <h2 className="text-lg font-bold text-ink mt-2 mb-6">{service.name}</h2>
         <ServiceCatalogDetail service={service} canEdit={role === "Admin"} showAdminSections={role === "Admin"} navTopClass="top-12 md:top-0" />
       </main>
     </div>

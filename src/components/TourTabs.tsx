@@ -107,17 +107,17 @@ function TourCard({
         isCanceled
           ? "bg-gray-100 border-gray-200 opacity-60"
           : past
-            ? "bg-white/60 border-white/20"
+            ? "bg-white/60 border-line"
             : "bg-white border-gray-100"
-      } text-[#32373c] ${isCanceled ? "" : (ts?.border ?? "")} ${hasDuplicate && !isCanceled ? "ring-2 ring-amber-400" : ""}`}
+      } text-ink ${isCanceled ? "" : (ts?.border ?? "")} ${hasDuplicate && !isCanceled ? "ring-2 ring-amber-400" : ""}`}
     >
       <Link href={`/guide/tours/${tour.id}`} className="block transition-all active:scale-[0.98] cursor-pointer">
         <div className="flex items-start justify-between gap-3 p-5">
           <div className="flex-1 min-w-0 space-y-1">
-            <p className={`text-xs ${past ? "text-[#32373c]/50" : "text-gray-400"}`}>
+            <p className={`text-xs ${past ? "text-ink/50" : "text-gray-400"}`}>
               {tour.saleId}
             </p>
-            <p className={`font-bold text-xs flex items-center gap-1 ${past ? "text-[#32373c]/70" : "text-[#32373c]"}`}>
+            <p className={`font-bold text-xs flex items-center gap-1 ${past ? "text-ink/70" : "text-ink"}`}>
               {formatDate(tour.date)}
               {tour.startTime && (
                 <span>{tour.startTime}{tour.endTime ? ` - ${tour.endTime}` : ""}</span>
@@ -132,8 +132,8 @@ function TourCard({
               <p className="text-xs text-gray-600">{tour.serviceName}</p>
             )}
             {guides ? (
-              <p className={`text-xs ${isMyTour ? "text-[#32373c] font-bold" : "text-gray-400"}`}>
-                🧭 {guides}{tour.numGuests > 0 ? ` · ${tour.numGuests} pax` : ""}
+              <p className={`text-xs ${isMyTour ? "text-ink font-bold" : "text-gray-400"}`}>
+                {guides}{tour.numGuests > 0 ? ` · ${tour.numGuests} pax` : ""}
               </p>
             ) : tour.numGuests > 0 ? (
               <p className="text-xs text-gray-400">{tour.numGuests} pax</p>
@@ -317,8 +317,8 @@ function MultiSelectDropdown({
         }}
         className={`flex items-center gap-1.5 text-sm rounded-xl px-3 py-2 transition-colors ${
           selected.length > 0
-            ? "bg-white text-[#32373c]"
-            : "bg-white/15 text-white hover:bg-white/25"
+            ? "bg-ink text-white"
+            : "bg-bone text-ink hover:bg-gray-50"
         }`}
       >
         {buttonText}
@@ -327,7 +327,7 @@ function MultiSelectDropdown({
         </svg>
       </button>
       {open && (
-        <div className="absolute z-10 mt-1 min-w-[10rem] bg-white text-[#32373c] rounded-xl shadow-lg border border-gray-100 py-1 max-h-64 overflow-y-auto">
+        <div className="absolute z-10 mt-1 min-w-[10rem] bg-white text-ink rounded-xl shadow-lg border border-gray-100 py-1 max-h-64 overflow-y-auto">
           {searchable && (
             <div className="sticky top-0 bg-white px-2 pt-1 pb-1.5 border-b border-gray-100">
               <input
@@ -352,7 +352,7 @@ function MultiSelectDropdown({
                   type="checkbox"
                   checked={selected.includes(opt.value)}
                   onChange={() => toggle(opt.value)}
-                  className="accent-[#32373c]"
+                  className="accent-ink"
                 />
                 {opt.label}
               </label>
@@ -426,8 +426,8 @@ export function TourTabs({
           onClick={() => setTab("upcoming")}
           className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === "upcoming"
-              ? "bg-white text-[#32373c] shadow-sm"
-              : "bg-white/20 text-white/70 hover:bg-white/30"
+              ? "bg-ink text-white"
+              : "bg-white border border-line text-ink-muted hover:bg-gray-50"
           }`}
         >
           Próximas{baseUpcoming.length > 0 ? ` · ${baseUpcoming.length}` : ""}
@@ -436,8 +436,8 @@ export function TourTabs({
           onClick={() => setTab("past")}
           className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === "past"
-              ? "bg-white text-[#32373c] shadow-sm"
-              : "bg-white/20 text-white/70 hover:bg-white/30"
+              ? "bg-ink text-white"
+              : "bg-white border border-line text-ink-muted hover:bg-gray-50"
           }`}
         >
           Anteriores{basePast.length > 0 ? ` · ${basePast.length}` : ""}
@@ -448,7 +448,7 @@ export function TourTabs({
       {/* Search box */}
       <div className="relative">
         <svg
-          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 pointer-events-none"
+          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none"
           viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
           strokeLinecap="round" strokeLinejoin="round"
         >
@@ -460,12 +460,12 @@ export function TourTabs({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Pesquisar serviços…"
-          className="w-full bg-white/15 text-white placeholder-white/40 text-sm rounded-xl pl-9 pr-9 py-2.5 focus:outline-none focus:bg-white/25 transition-colors"
+          className="w-full bg-bone text-ink placeholder-gray-400 text-sm rounded-xl pl-9 pr-9 py-2.5 focus:outline-none focus:bg-white transition-colors"
         />
         {query && (
           <button
             onClick={() => setQuery("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
           >
             ✕
           </button>
@@ -474,7 +474,7 @@ export function TourTabs({
 
       {/* Filters + view toggle */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex bg-white/15 rounded-xl p-0.5" role="group" aria-label="Vista">
+        <div className="flex bg-bone rounded-xl p-0.5" role="group" aria-label="Vista">
           {([
             ["list", "Lista", <path key="p" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />],
             ["calendar", "Calendário", <g key="g"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></g>],
@@ -485,7 +485,7 @@ export function TourTabs({
               onClick={() => setView(value)}
               aria-pressed={view === value}
               className={`flex items-center gap-1.5 text-sm rounded-[10px] px-3 py-1.5 transition-colors ${
-                view === value ? "bg-white text-[#32373c] shadow-sm" : "text-white/80 hover:text-white"
+                view === value ? "bg-ink text-white" : "text-ink hover:text-ink"
               }`}
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -520,7 +520,7 @@ export function TourTabs({
             onChange={(values) => setFilters((f) => ({ ...f, serviceType: values }))}
           />
 
-          <label className="flex items-center gap-1.5 text-sm text-white/70 pl-1 cursor-pointer">
+          <label className="flex items-center gap-1.5 text-sm text-ink-muted pl-1 cursor-pointer">
             <input
               type="checkbox"
               checked={showCancelled}
@@ -533,7 +533,7 @@ export function TourTabs({
           {hasActiveFilters && (
             <button
               onClick={() => setFilters(EMPTY_FILTERS)}
-              className="text-xs text-white/60 hover:text-white/90 underline"
+              className="text-xs text-ink-muted hover:text-ink underline"
             >
               Limpar filtros
             </button>
@@ -562,7 +562,7 @@ export function TourTabs({
         />
       ) : tab === "upcoming" ? (
         visibleUpcoming.length === 0 ? (
-          <p className="text-sm text-white/50 text-center py-8">
+          <p className="text-sm text-ink-muted text-center py-8">
             {query ? "Sem resultados" : "Sem serviços futuros"}
           </p>
         ) : (
@@ -582,7 +582,7 @@ export function TourTabs({
           </ul>
         )
       ) : visiblePast.length === 0 ? (
-        <p className="text-sm text-white/30 text-center py-8">
+        <p className="text-sm text-ink-muted text-center py-8">
           {query ? "Sem resultados" : "Sem serviços anteriores"}
         </p>
       ) : (

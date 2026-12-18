@@ -100,7 +100,7 @@ export function ServiceCalendar({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden text-[#32373c]">
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden text-ink">
         {/* Header */}
         <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-gray-100">
           <div className="flex items-center gap-1">
@@ -113,7 +113,7 @@ export function ServiceCalendar({
             <h3 className="text-sm font-semibold capitalize ml-1">{monthLabel}</h3>
             <span className="text-xs text-gray-400 ml-1">· {monthTotal} serviços</span>
           </div>
-          <button type="button" onClick={goToday} className="text-xs font-medium text-[#667470] hover:text-[#32373c] px-2 py-1 rounded-lg hover:bg-gray-100">
+          <button type="button" onClick={goToday} className="text-xs font-medium text-brand hover:text-ink px-2 py-1 rounded-lg hover:bg-gray-100">
             Hoje
           </button>
         </div>
@@ -143,12 +143,12 @@ export function ServiceCalendar({
                 type="button"
                 onClick={() => setSelected(isSelected ? null : key)}
                 className={`min-h-14 sm:min-h-28 border-b border-r border-gray-50 p-1 sm:p-1.5 text-left align-top flex flex-col gap-1 transition-colors ${
-                  isSelected ? "bg-[#667470]/10" : "hover:bg-gray-50"
+                  isSelected ? "bg-brand/10" : "hover:bg-gray-50"
                 }`}
               >
                 <span
                   className={`text-xs w-6 h-6 flex items-center justify-center rounded-full shrink-0 ${
-                    isToday ? "bg-[#32373c] text-white font-semibold" : "text-gray-500"
+                    isToday ? "bg-ink text-white font-semibold" : "text-gray-500"
                   }`}
                 >
                   {day}
@@ -190,12 +190,12 @@ export function ServiceCalendar({
       {/* Selected day */}
       {selected && (
         <div className="space-y-2">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-white/80">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-ink">
             {new Date(`${selected}T12:00:00`).toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long" })}
             {" · "}{selectedTours.length}
           </h3>
           {selectedTours.length === 0 ? (
-            <p className="text-sm text-white/50 py-4 text-center">Sem serviços neste dia</p>
+            <p className="text-sm text-ink-muted py-4 text-center">Sem serviços neste dia</p>
           ) : (
             <ul className="flex flex-col gap-4">
               {selectedTours.map((t) => renderTour(t, selectedTours))}

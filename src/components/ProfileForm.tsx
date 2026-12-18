@@ -58,7 +58,7 @@ export function ProfileForm({ member }: { member: TeamMember }) {
     <div className="space-y-6">
       {/* Avatar */}
       <div className="flex flex-col items-center gap-3 pt-2">
-        <div className="w-20 h-20 rounded-full bg-[#667470]/15 flex items-center justify-center text-2xl font-bold text-[#667470]">
+        <div className="w-20 h-20 rounded-full bg-brand/15 flex items-center justify-center text-2xl font-bold text-brand">
           {initials}
         </div>
         <span className={`text-xs px-3 py-1 rounded-full font-semibold ${ROLE_COLORS[member.role] ?? "bg-gray-100 text-gray-500"}`}>
@@ -69,7 +69,7 @@ export function ProfileForm({ member }: { member: TeamMember }) {
       {/* Form */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-50">
-          <h2 className="text-sm font-semibold text-[#32373c]">Os teus dados</h2>
+          <h2 className="text-sm font-semibold text-ink">Os teus dados</h2>
         </div>
         <div className="px-5 py-4 space-y-4">
           <Field label="Nome">
@@ -77,7 +77,7 @@ export function ProfileForm({ member }: { member: TeamMember }) {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand/30"
             />
           </Field>
 
@@ -96,7 +96,7 @@ export function ProfileForm({ member }: { member: TeamMember }) {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+351 912 345 678"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand/30"
             />
           </Field>
 
@@ -107,7 +107,7 @@ export function ProfileForm({ member }: { member: TeamMember }) {
                 value={nif}
                 onChange={(e) => setNif(e.target.value)}
                 placeholder="123456789"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand/30"
               />
             </Field>
             <Field label="IBAN">
@@ -116,7 +116,7 @@ export function ProfileForm({ member }: { member: TeamMember }) {
                 value={iban}
                 onChange={(e) => setIban(e.target.value)}
                 placeholder="PT50 0000 0000…"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+                className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand/30"
               />
             </Field>
           </div>
@@ -134,7 +134,7 @@ export function ProfileForm({ member }: { member: TeamMember }) {
       <button
         onClick={handleSave}
         disabled={saving || !dirty || !name.trim()}
-        className="w-full bg-[#32373c] text-white font-semibold py-3.5 rounded-2xl text-sm hover:bg-[#1a2018] transition-colors active:scale-[0.98] disabled:opacity-40"
+        className="w-full bg-ink text-white font-semibold py-3.5 rounded-2xl text-sm hover:bg-port transition-colors active:scale-[0.98] disabled:opacity-40"
       >
         {saving ? "A guardar…" : "Guardar"}
       </button>

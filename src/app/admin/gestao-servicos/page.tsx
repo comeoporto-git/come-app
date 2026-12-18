@@ -20,7 +20,7 @@ function formatDateTime(tour: { date: string | null; startTime: string | null; e
 
 function roleColor(role: string): string {
   const r = role.toLowerCase();
-  if (r.includes("guia") || r.includes("guide")) return "bg-[#667470]/10 text-[#667470] border-[#667470]/20";
+  if (r.includes("guia") || r.includes("guide")) return "bg-brand/10 text-brand border-brand/20";
   if (r.includes("chef"))                         return "bg-red-50 text-red-600 border-red-100";
   if (r.includes("driver") || r.includes("condutor")) return "bg-slate-100 text-slate-600 border-slate-200";
   return "bg-gray-50 text-gray-600 border-gray-100";
@@ -46,55 +46,16 @@ export default async function GestaoToursPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-6 items-start">
-
-          {/* Left: Quick actions */}
-          <div className="flex flex-col gap-3">
-            <Link href="/admin/servicos">
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 hover:border-[#667470]/30 active:scale-[0.98] transition-all cursor-pointer">
-                <div className="w-12 h-12 rounded-2xl bg-[#667470]/10 flex items-center justify-center text-2xl shrink-0">🗓️</div>
-                <div>
-                  <p className="font-bold text-[#32373c]">Serviços</p>
-                  <p className="text-sm text-gray-400">Ver todos os serviços</p>
-                </div>
-                <span className="ml-auto text-gray-300 text-lg">→</span>
-              </div>
-            </Link>
-
-            <Link href="/admin/produtos">
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 hover:border-[#667470]/30 active:scale-[0.98] transition-all cursor-pointer">
-                <div className="w-12 h-12 rounded-2xl bg-[#667470]/10 flex items-center justify-center text-2xl shrink-0">📋</div>
-                <div>
-                  <p className="font-bold text-[#32373c]">Produtos & Serviços</p>
-                  <p className="text-sm text-gray-400">Preços, passos, tarefas, restaurantes</p>
-                </div>
-                <span className="ml-auto text-gray-300 text-lg">→</span>
-              </div>
-            </Link>
-
-            {role === "Admin" && (
-              <Link href="/admin/gestao-servicos/novo">
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 hover:border-[#667470]/30 active:scale-[0.98] transition-all cursor-pointer">
-                  <div className="w-12 h-12 rounded-2xl bg-[#667470]/10 flex items-center justify-center text-2xl shrink-0">➕</div>
-                  <div>
-                    <p className="font-bold text-[#32373c]">Novo Serviço</p>
-                    <p className="text-sm text-gray-400">Criar um novo tipo de serviço</p>
-                  </div>
-                  <span className="ml-auto text-gray-300 text-lg">→</span>
-                </div>
-              </Link>
-            )}
-          </div>
-
+    <div className="min-h-screen text-ink">
+      <main className="max-w-6xl px-4 md:px-8 py-8">
+        <div>
           {/* Right: Alert sections */}
           <div className="space-y-6">
         {/* Equipa em Falta */}
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-[#32373c]">Equipa em Falta</h2>
+              <h2 className="text-sm font-semibold text-ink">Equipa em Falta</h2>
               <p className="text-xs text-gray-400 mt-0.5">Próximos 30 dias · funções por atribuir</p>
             </div>
             {missingStaffServices.length > 0 && (
@@ -104,18 +65,18 @@ export default async function GestaoToursPage() {
             )}
           </div>
           {missingStaffServices.length === 0 ? (
-            <div className="px-5 py-6 text-center text-sm text-gray-400">✅ Toda a equipa atribuída para os próximos 30 dias</div>
+            <div className="px-5 py-6 text-center text-sm text-gray-400">Toda a equipa atribuída para os próximos 30 dias</div>
           ) : (
             <ul className="divide-y divide-gray-50">
               {missingStaffServices.map((t: TourWithMissingStaff) => (
                 <li key={t.id} className="px-5 py-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Link href={`/guide/tours/${t.id}`} className="text-sm font-semibold text-[#32373c] hover:underline">
+                    <Link href={`/guide/tours/${t.id}`} className="text-sm font-semibold text-ink hover:underline">
                       {t.saleId}
                     </Link>
                     {t.serviceName && <span className="text-xs text-gray-400">{t.serviceName}</span>}
                     {t.clientName && t.client && (
-                      <Link href={`/admin/crm/accounts/${t.client}`} className="text-xs font-medium text-[#32373c] hover:underline">
+                      <Link href={`/admin/crm/accounts/${t.client}`} className="text-xs font-medium text-ink hover:underline">
                         {t.clientName}
                       </Link>
                     )}
@@ -142,7 +103,7 @@ export default async function GestaoToursPage() {
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-[#32373c]">Serviços Incompletos</h2>
+              <h2 className="text-sm font-semibold text-ink">Serviços Incompletos</h2>
               <p className="text-xs text-gray-400 mt-0.5">Próximos 30 dias · campos em falta</p>
             </div>
             {incompleteServices.length > 0 && (
@@ -152,7 +113,7 @@ export default async function GestaoToursPage() {
             )}
           </div>
           {incompleteServices.length === 0 ? (
-            <div className="px-5 py-6 text-center text-sm text-gray-400">✅ Tudo em ordem para os próximos 30 dias</div>
+            <div className="px-5 py-6 text-center text-sm text-gray-400">Tudo em ordem para os próximos 30 dias</div>
           ) : (
             <ul className="divide-y divide-gray-50">
               {incompleteServices.map((t) => {
@@ -160,12 +121,12 @@ export default async function GestaoToursPage() {
                 return (
                   <li key={t.id} className="px-5 py-3">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Link href={`/guide/tours/${t.id}`} className="text-sm font-semibold text-[#32373c] hover:underline">
+                      <Link href={`/guide/tours/${t.id}`} className="text-sm font-semibold text-ink hover:underline">
                         {t.saleId}
                       </Link>
                       {t.serviceName && <span className="text-xs text-gray-400">{t.serviceName}</span>}
                       {t.clientName && t.client && (
-                      <Link href={`/admin/crm/accounts/${t.client}`} className="text-xs font-medium text-[#32373c] hover:underline">
+                      <Link href={`/admin/crm/accounts/${t.client}`} className="text-xs font-medium text-ink hover:underline">
                         {t.clientName}
                       </Link>
                     )}
@@ -187,7 +148,7 @@ export default async function GestaoToursPage() {
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-[#32373c]">Serviços Pendentes</h2>
+              <h2 className="text-sm font-semibold text-ink">Serviços Pendentes</h2>
               <p className="text-xs text-gray-400 mt-0.5">Próximos 30 dias · estado Pending</p>
             </div>
             {pendingServices.length > 0 && (
@@ -197,13 +158,13 @@ export default async function GestaoToursPage() {
             )}
           </div>
           {pendingServices.length === 0 ? (
-            <div className="px-5 py-6 text-center text-sm text-gray-400">✅ Sem serviços pendentes nos próximos 15 dias</div>
+            <div className="px-5 py-6 text-center text-sm text-gray-400">Sem serviços pendentes nos próximos 15 dias</div>
           ) : (
             <ul className="divide-y divide-gray-50">
               {pendingServices.map((t) => (
                 <li key={t.id} className="px-5 py-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Link href={`/guide/tours/${t.id}`} className="text-sm font-semibold text-[#32373c] hover:underline">
+                    <Link href={`/guide/tours/${t.id}`} className="text-sm font-semibold text-ink hover:underline">
                       {t.saleId}
                     </Link>
                     {t.serviceName && <span className="text-xs text-gray-400">{t.serviceName}</span>}

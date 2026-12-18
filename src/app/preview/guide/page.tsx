@@ -54,9 +54,9 @@ export default function PreviewGuidePage() {
   const upcoming = MOCK_TOURS.filter((t) => !t.highlight);
 
   return (
-    <div className="min-h-screen bg-[#667470]">
+    <div className="min-h-screen bg-paper">
       {/* Header */}
-      <header className="bg-[#7b8b87] sticky top-0 z-10">
+      <header className="bg-sage sticky top-0 z-10">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
           <Image
             src="https://comeoporto.com/wp-content/uploads/2023/08/cropped-COME-Porto-Food-Tours-Logo-Black-.png"
@@ -67,8 +67,8 @@ export default function PreviewGuidePage() {
            
           />
           <div className="flex items-center gap-4">
-            <span className="text-sm text-white/70 font-medium">Ana</span>
-            <span className="text-xs text-white/40">Sair</span>
+            <span className="text-sm text-ink-muted font-medium">Ana</span>
+            <span className="text-xs text-ink-muted">Sair</span>
           </div>
         </div>
       </header>
@@ -76,20 +76,20 @@ export default function PreviewGuidePage() {
       <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
         {/* Today */}
         <section>
-          <h2 className="text-xs font-bold uppercase tracking-widest text-white/80 mb-3">
+          <h2 className="text-xs font-bold uppercase tracking-widest text-ink mb-3">
             Hoje
           </h2>
           <ul className="space-y-4">
             {todays.map((tour) => (
               <li
                 key={tour.id}
-                className="rounded-2xl p-5 shadow-sm border bg-[#32373c] text-white border-[#32373c] transition-all cursor-pointer"
+                className="rounded-2xl p-5 shadow-sm border bg-ink text-white border-ink transition-all cursor-pointer"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-sm text-white">{tour.service}</p>
-                    <p className="text-xs mt-0.5 text-white/60">{formatDate(tour.date)}</p>
-                    <p className="text-xs mt-1 truncate text-white/60">
+                    <p className="font-semibold text-sm text-ink">{tour.service}</p>
+                    <p className="text-xs mt-0.5 text-ink-muted">{formatDate(tour.date)}</p>
+                    <p className="text-xs mt-1 truncate text-ink-muted">
                       {tour.client} · {tour.numUsers} pax
                     </p>
                   </div>
@@ -99,10 +99,10 @@ export default function PreviewGuidePage() {
                         ⚠️ {tour.restrictions.length} restrição
                       </span>
                     )}
-                    <span className="text-xs bg-[#7b8b87] text-white px-2 py-0.5 rounded-full font-semibold">
+                    <span className="text-xs bg-sage text-white px-2 py-0.5 rounded-full font-semibold">
                       Hoje
                     </span>
-                    <span className="text-xs text-white/40">{tour.saleId}</span>
+                    <span className="text-xs text-ink-muted">{tour.saleId}</span>
                   </div>
                 </div>
               </li>
@@ -112,18 +112,18 @@ export default function PreviewGuidePage() {
 
         {/* Upcoming */}
         <section>
-          <h2 className="text-xs font-bold uppercase tracking-widest text-white/50 mb-3">
+          <h2 className="text-xs font-bold uppercase tracking-widest text-ink-muted mb-3">
             Próximos
           </h2>
           <ul className="space-y-4">
             {upcoming.map((tour) => (
               <li
                 key={tour.id}
-                className="rounded-2xl p-5 shadow-sm border bg-white border-gray-100 text-[#32373c] transition-all cursor-pointer"
+                className="rounded-2xl p-5 shadow-sm border bg-white border-gray-100 text-ink transition-all cursor-pointer"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-sm text-[#32373c]">{tour.service}</p>
+                    <p className="font-semibold text-sm text-ink">{tour.service}</p>
                     <p className="text-xs mt-0.5 text-gray-500">{formatDate(tour.date)}</p>
                     <p className="text-xs mt-1 truncate text-gray-500">
                       {tour.client} · {tour.numUsers} pax
@@ -145,7 +145,7 @@ export default function PreviewGuidePage() {
       </main>
 
       {/* Preview banner */}
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-[#7b8b87] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg">
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-sage text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg">
         Preview Mode — Guide Dashboard
       </div>
     </div>

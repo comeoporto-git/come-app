@@ -168,20 +168,14 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   }));
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
-          <div>
-            <h1 className="text-xl font-bold text-white">Caixa de Entrada</h1>
-            <p className="text-[13px] text-white/60 mt-0.5">
-              O AI lê os emails, prepara respostas com preços, cria vendas e despesas — tudo fica à espera da tua aprovação.
-            </p>
-          </div>
+    <div className="min-h-screen text-ink">
+      <main className="max-w-7xl px-4 md:px-8 py-6">
+        <div className="flex flex-wrap items-end justify-end gap-3 empty:hidden mb-4">
           <div className="flex flex-wrap items-start gap-2">
           {connected && showPush ? <PushToggle /> : null}
           {!connected || !calendarConnected ? (
             <form action={connectGmail}>
-              <button type="submit" className="text-sm font-semibold bg-white text-[#32373c] px-4 py-2 rounded-xl shadow-sm hover:bg-gray-50">
+              <button type="submit" className="text-sm font-semibold bg-white text-ink px-4 py-2 rounded-xl shadow-sm hover:bg-gray-50">
                 {connected ? "Autorizar também o Calendário" : "Ligar Gmail e Calendário"}
               </button>
             </form>
@@ -209,7 +203,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
         {!connected ? (
           <div className="bg-white rounded-2xl p-6 text-sm text-gray-600 space-y-2 max-w-xl">
-            <p className="font-semibold text-[#32373c]">Liga a conta Google da COME</p>
+            <p className="font-semibold text-ink">Liga a conta Google da COME</p>
             <p>
               A app vai pedir acesso ao Gmail (ler emails e enviar respostas <strong>só depois de aprovadas</strong>) e ao Calendário (só leitura,
               para ver os dias &quot;OUT&quot; do Bernardo e outros eventos).

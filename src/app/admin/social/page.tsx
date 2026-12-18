@@ -2,7 +2,6 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/notion";
-import { SocialBreadcrumb } from "@/components/social/SocialBreadcrumb";
 import { SyncButton } from "@/components/social/SyncButton";
 import { getCategorySuggestion, getCategoryBalance } from "@/lib/social-planning";
 
@@ -50,13 +49,11 @@ export default async function SocialDashboardPage() {
   const maxBalanceCount = Math.max(1, ...categoryBalance.map((c) => c.approvedPhotos + c.drafts + c.scheduled + c.published));
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <SocialBreadcrumb crumbs={[]} />
-      <main className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-5xl px-4 md:px-8 py-6 space-y-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-white font-bold text-lg">Redes Sociais</h1>
-            <p className="text-white/60 text-sm mt-0.5">
+            <p className="text-ink-muted text-sm">
               {connected
                 ? `Ligado a "${connection?.folder_name ?? connection?.folder_id}"`
                 : "Nenhuma pasta do Google Drive ligada ainda"}
@@ -72,7 +69,7 @@ export default async function SocialDashboardPage() {
             </p>
             <Link
               href="/admin/social/connect"
-              className="inline-block text-sm font-medium bg-[#32373c] text-white px-5 py-2.5 rounded-xl hover:bg-[#202427] transition-colors"
+              className="inline-block text-sm font-medium bg-ink text-white px-5 py-2.5 rounded-xl hover:bg-port transition-colors"
             >
               Ligar Google Drive →
             </Link>
@@ -85,7 +82,7 @@ export default async function SocialDashboardPage() {
               href="/admin/social/photos?tab=pending"
               className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 hover:shadow-md transition-shadow"
             >
-              <p className="text-2xl font-bold text-[#32373c]">{pendingCount ?? 0}</p>
+              <p className="text-2xl font-bold text-ink">{pendingCount ?? 0}</p>
               <p className="text-xs text-gray-500 mt-1">Fotos pendentes de revisão</p>
             </Link>
             <Link
@@ -109,8 +106,8 @@ export default async function SocialDashboardPage() {
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div>
-                <p className="text-xs font-semibold text-[#667470] uppercase tracking-wide">Publicar a seguir</p>
-                <p className="text-lg font-bold text-[#32373c] mt-1">{suggestion.label}</p>
+                <p className="text-xs font-semibold text-brand uppercase tracking-wide">Publicar a seguir</p>
+                <p className="text-lg font-bold text-ink mt-1">{suggestion.label}</p>
                 <p className="text-xs text-gray-500 mt-1">
                   {suggestion.recentCount === 0
                     ? "Ainda não publicaste nada nesta categoria recentemente."
@@ -123,7 +120,7 @@ export default async function SocialDashboardPage() {
               </div>
               <Link
                 href={`/admin/social/posts?category=${suggestion.category}`}
-                className="text-xs font-semibold bg-[#32373c] hover:bg-[#202427] text-white px-4 py-2 rounded-xl transition-colors shrink-0"
+                className="text-xs font-semibold bg-ink hover:bg-port text-white px-4 py-2 rounded-xl transition-colors shrink-0"
               >
                 Ver categoria →
               </Link>
@@ -137,7 +134,7 @@ export default async function SocialDashboardPage() {
                     <span className="text-[11px] text-gray-500 w-32 shrink-0 truncate">{c.label}</span>
                     <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#667470] rounded-full"
+                        className="h-full bg-brand rounded-full"
                         style={{ width: `${(total / maxBalanceCount) * 100}%` }}
                       />
                     </div>
@@ -152,10 +149,10 @@ export default async function SocialDashboardPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Link
             href="/admin/social/posts"
-            className="bg-white/10 hover:bg-white/15 rounded-2xl border border-white/10 p-5 transition-colors"
+            className="bg-white border border-line-soft hover:bg-gray-50 rounded-2xl  p-5 transition-colors"
           >
-            <p className="text-sm font-semibold text-white">Copy Sugerida</p>
-            <p className="text-xs text-white/60 mt-1">
+            <p className="text-sm font-semibold text-ink">Copy Sugerida</p>
+            <p className="text-xs text-ink-muted mt-1">
               {(inReviewPostCount ?? 0) > 0
                 ? `${inReviewPostCount} por rever${(approvedPostCount ?? 0) > 0 ? ` · ${approvedPostCount} aprovada(s)` : ""}`
                 : "Fotos aprovadas ganham legenda automaticamente."}
@@ -163,19 +160,19 @@ export default async function SocialDashboardPage() {
           </Link>
           <Link
             href="/admin/social/calendar"
-            className="bg-white/10 hover:bg-white/15 rounded-2xl border border-white/10 p-5 transition-colors"
+            className="bg-white border border-line-soft hover:bg-gray-50 rounded-2xl  p-5 transition-colors"
           >
-            <p className="text-sm font-semibold text-white">Calendário</p>
-            <p className="text-xs text-white/60 mt-1">
+            <p className="text-sm font-semibold text-ink">Calendário</p>
+            <p className="text-xs text-ink-muted mt-1">
               {(scheduledPostCount ?? 0) > 0 ? `${scheduledPostCount} agendada(s)` : "Sem publicações agendadas."}
             </p>
           </Link>
           <Link
             href="/admin/social/analytics"
-            className="bg-white/10 hover:bg-white/15 rounded-2xl border border-white/10 p-5 transition-colors"
+            className="bg-white border border-line-soft hover:bg-gray-50 rounded-2xl  p-5 transition-colors"
           >
-            <p className="text-sm font-semibold text-white">Analytics</p>
-            <p className="text-xs text-white/60 mt-1">
+            <p className="text-sm font-semibold text-ink">Analytics</p>
+            <p className="text-xs text-ink-muted mt-1">
               {!igConnected
                 ? "Instagram ainda não ligado."
                 : (publishedPostCount ?? 0) > 0
@@ -185,7 +182,7 @@ export default async function SocialDashboardPage() {
           </Link>
         </div>
 
-        <Link href="/admin/social/brand-brief" className="inline-block text-xs text-white/50 hover:text-white/80 transition-colors">
+        <Link href="/admin/social/brand-brief" className="inline-block text-xs text-ink-muted hover:text-ink transition-colors">
           Editar Brand Brief →
         </Link>
       </main>

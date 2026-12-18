@@ -27,7 +27,7 @@ export type CalculatorService = {
 };
 
 const fieldCls =
-  "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white focus:outline-none focus:border-[#667470] transition-colors";
+  "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white focus:outline-none focus:border-brand transition-colors";
 
 export function PriceCalculator({ services, transport }: { services: CalculatorService[]; transport: TransportOption[] }) {
   const [serviceId, setServiceId] = useState((services.find((s) => s.availableUntil === null) ?? services[0])?.id ?? "");
@@ -148,7 +148,7 @@ export function PriceCalculator({ services, transport }: { services: CalculatorS
               {tiersForYear(service.tiers, year).map((t) => (
                 <span
                   key={t.minPax}
-                  className={`text-xs px-2 py-1 rounded-lg tabular-nums ${q?.tier?.minPax === t.minPax ? "bg-[#32373c] text-white" : "bg-gray-100 text-gray-600"}`}
+                  className={`text-xs px-2 py-1 rounded-lg tabular-nums ${q?.tier?.minPax === t.minPax ? "bg-ink text-white" : "bg-gray-100 text-gray-600"}`}
                 >
                   {tierLabel(t)} pax · {eur(t.pricePerPax)}
                 </span>
@@ -161,7 +161,7 @@ export function PriceCalculator({ services, transport }: { services: CalculatorS
       <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between gap-3 flex-wrap">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-[#32373c] truncate">{service?.name}</h2>
+            <h2 className="text-sm font-semibold text-ink truncate">{service?.name}</h2>
             <p className="text-xs text-gray-400 mt-0.5">
               {guestsNum} {guestsNum === 1 ? "pessoa" : "pessoas"} · preços {year}
             </p>
@@ -171,7 +171,7 @@ export function PriceCalculator({ services, transport }: { services: CalculatorS
               type="button"
               onClick={() => copy("pt")}
               disabled={!rows || guestsNum === 0}
-              className="bg-[#32373c] text-white text-xs font-semibold px-4 py-2 rounded-xl disabled:opacity-40 hover:bg-[#1a2018] transition-colors"
+              className="bg-ink text-white text-xs font-semibold px-4 py-2 rounded-xl disabled:opacity-40 hover:bg-port transition-colors"
             >
               {copied === "pt-ok" ? "Copiado ✓" : copied === "pt-fail" ? "Não foi possível copiar" : "Copiar tabela"}
             </button>
@@ -179,7 +179,7 @@ export function PriceCalculator({ services, transport }: { services: CalculatorS
               type="button"
               onClick={() => copy("en")}
               disabled={!rows || guestsNum === 0}
-              className="border border-[#32373c] text-[#32373c] text-xs font-semibold px-4 py-2 rounded-xl disabled:opacity-40 hover:bg-gray-50 transition-colors"
+              className="border border-ink text-ink text-xs font-semibold px-4 py-2 rounded-xl disabled:opacity-40 hover:bg-gray-50 transition-colors"
             >
               {copied === "en-ok" ? "Copied ✓" : copied === "en-fail" ? "Could not copy" : "Copy table (EN)"}
             </button>
@@ -197,7 +197,7 @@ export function PriceCalculator({ services, transport }: { services: CalculatorS
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {rows.map((r) => (
-                  <tr key={r.label} className={r.strong ? "font-semibold text-[#32373c]" : "text-gray-600"}>
+                  <tr key={r.label} className={r.strong ? "font-semibold text-ink" : "text-gray-600"}>
                     <td className="py-2 pr-4">{r.label}</td>
                     <td className="py-2 pr-4 text-right">{eur(r.excl)}</td>
                     <td className="py-2 text-right">{eur(r.incl)}</td>

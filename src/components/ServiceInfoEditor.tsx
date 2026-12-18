@@ -181,7 +181,7 @@ export function ServiceInfoEditor({
             onClick={() => setEditing(true)}
             aria-label="Editar Informação do Serviço"
             title="Editar Informação do Serviço"
-            className="text-gray-400 hover:text-[#667470] transition-colors p-1 flex-shrink-0"
+            className="text-gray-400 hover:text-brand transition-colors p-1 flex-shrink-0"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
@@ -206,7 +206,7 @@ export function ServiceInfoEditor({
           <div>
             <p className="text-xs text-gray-500 mb-1">Cliente</p>
             {clientId ? (
-              <Link href={`/admin/crm/accounts/${clientId}`} className="text-sm font-medium text-[#667470] hover:underline">
+              <Link href={`/admin/crm/accounts/${clientId}`} className="text-sm font-medium text-brand hover:underline">
                 {clientName || "—"}
               </Link>
             ) : (
@@ -225,7 +225,7 @@ export function ServiceInfoEditor({
           <div>
             <p className="text-xs text-gray-500 mb-1">Contacto</p>
             {phoneNumber ? (
-              <a href={`tel:${phoneNumber}`} className="text-sm text-[#667470] font-medium hover:underline">{phoneNumber}</a>
+              <a href={`tel:${phoneNumber}`} className="text-sm text-brand font-medium hover:underline">{phoneNumber}</a>
             ) : (
               <p className="text-sm text-gray-800 font-medium">—</p>
             )}
@@ -293,7 +293,7 @@ export function ServiceInfoEditor({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-xs text-gray-500">Cliente</label>
-              <button type="button" onClick={() => { setNewClient(!newClient); setDraftNewClient(""); }} className="text-xs text-[#667470] font-medium hover:underline">
+              <button type="button" onClick={() => { setNewClient(!newClient); setDraftNewClient(""); }} className="text-xs text-brand font-medium hover:underline">
                 {newClient ? "← Selecionar existente" : "+ Novo cliente"}
               </button>
             </div>
@@ -385,7 +385,7 @@ export function ServiceInfoEditor({
           {error && <p className="text-xs text-red-500 font-medium px-1">{error}</p>}
 
           <div className="flex gap-2 pt-1">
-            <button onClick={handleSave} disabled={saving} className="flex-1 bg-[#32373c] text-white text-xs font-semibold py-2 rounded-xl disabled:opacity-50 hover:bg-[#1a2018] transition-colors">
+            <button onClick={handleSave} disabled={saving} className="flex-1 bg-ink text-white text-xs font-semibold py-2 rounded-xl disabled:opacity-50 hover:bg-port transition-colors">
               {saving ? "A guardar…" : "Guardar"}
             </button>
             <button onClick={handleCancel} disabled={saving} className="flex-1 border border-gray-200 text-gray-600 text-xs font-semibold py-2 rounded-xl hover:bg-gray-50 transition-colors">
@@ -413,7 +413,7 @@ export function EmergencyContact({ value }: { value: string }) {
   const phone = value.match(/\+?\d[\d\s().-]{6,}\d/)?.[0];
   if (!phone) return <p className="text-sm text-gray-800 font-medium whitespace-pre-line">{value}</p>;
   return (
-    <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-sm text-[#667470] font-medium hover:underline whitespace-pre-line">
+    <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="text-sm text-brand font-medium hover:underline whitespace-pre-line">
       {value}
     </a>
   );

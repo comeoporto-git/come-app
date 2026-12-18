@@ -259,10 +259,10 @@ export function InvoiceCollectionModal({
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => cameraRef.current?.click()}
-                  className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-[#667470]/30 bg-[#667470]/5 hover:bg-[#667470]/10 transition-colors"
+                  className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-brand/30 bg-brand/5 hover:bg-brand/10 transition-colors"
                 >
                   <span className="text-3xl">📷</span>
-                  <span className="text-sm font-semibold text-[#667470]">Tirar Foto</span>
+                  <span className="text-sm font-semibold text-brand">Tirar Foto</span>
                 </button>
                 <button
                   onClick={() => fileRef.current?.click()}
@@ -297,7 +297,7 @@ export function InvoiceCollectionModal({
           {/* STEP: scanning */}
           {step === "scanning" && (
             <div className="flex flex-col items-center py-10 gap-3">
-              <div className="animate-spin rounded-full h-10 w-10 border-4 border-[#667470]/20 border-t-[#667470]" />
+              <div className="animate-spin rounded-full h-10 w-10 border-4 border-brand/20 border-t-brand" />
               <p className="text-sm text-gray-500">A analisar com IA…</p>
             </div>
           )}
@@ -380,7 +380,7 @@ export function InvoiceCollectionModal({
                             <button
                               type="button"
                               onMouseDown={() => selectFornecedor(f)}
-                              className="w-full text-left px-3 py-2.5 text-sm text-[#32373c] hover:bg-[#667470]/10 transition-colors first:rounded-t-xl last:rounded-b-xl"
+                              className="w-full text-left px-3 py-2.5 text-sm text-ink hover:bg-brand/10 transition-colors first:rounded-t-xl last:rounded-b-xl"
                             >
                               {f.name}
                             </button>
@@ -392,7 +392,7 @@ export function InvoiceCollectionModal({
                               type="button"
                               onMouseDown={handleCreateFornecedor}
                               disabled={creatingFornecedor}
-                              className="w-full text-left px-3 py-2.5 text-sm text-[#667470] font-semibold hover:bg-[#667470]/10 transition-colors border-t border-gray-100 first:border-t-0 last:rounded-b-xl disabled:opacity-50"
+                              className="w-full text-left px-3 py-2.5 text-sm text-brand font-semibold hover:bg-brand/10 transition-colors border-t border-gray-100 first:border-t-0 last:rounded-b-xl disabled:opacity-50"
                             >
                               {creatingFornecedor ? "A criar…" : `+ Criar "${fornecedorQuery.trim()}"`}
                             </button>
@@ -463,7 +463,7 @@ export function InvoiceCollectionModal({
               <button
                 onClick={handleConfirm}
                 disabled={saving || form.totalCost === 0}
-                className="w-full bg-[#32373c] text-white font-semibold py-3.5 rounded-2xl text-sm disabled:opacity-50 hover:bg-[#1a2018] active:scale-[0.98] transition-colors"
+                className="w-full bg-ink text-white font-semibold py-3.5 rounded-2xl text-sm disabled:opacity-50 hover:bg-port active:scale-[0.98] transition-colors"
               >
                 {saving ? "A guardar…" : "Confirmar Fatura"}
               </button>

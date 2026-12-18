@@ -2,7 +2,6 @@ import { auth, signIn } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getGoogleContacts } from "@/lib/google-contacts";
 import { getAllCRMContacts } from "@/lib/notion";
-import { CRMBreadcrumb } from "@/components/crm/CRMBreadcrumb";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -46,17 +45,16 @@ export default async function GoogleContactsPage({
   // ── State: People API not enabled ────────────────────────────────────────
   if (result.status === "api_disabled") {
     return (
-      <div className="min-h-screen bg-[#667470] text-[#32373c]">
-        <CRMBreadcrumb crumbs={[{ label: "CRM", href: "/admin/crm" }, { label: "Google Contacts" }]} />
-        <main className="max-w-2xl mx-auto px-4 py-12 flex flex-col items-center text-center gap-5">
+      <div className="min-h-screen text-ink">
+        <main className="max-w-2xl px-4 md:px-8 py-12 flex flex-col items-center text-center gap-5">
           <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center shadow-sm text-3xl">⚙️</div>
           <div>
-            <h1 className="text-xl font-bold text-white">People API não está ativa</h1>
-            <p className="text-white/70 text-sm mt-2 max-w-sm">
+            <h2 className="text-xl font-bold text-ink">People API não está ativa</h2>
+            <p className="text-ink-muted text-sm mt-2 max-w-sm">
               A Google People API precisa de ser ativada no Google Cloud Console para este projeto.
             </p>
           </div>
-          <div className="bg-white rounded-2xl p-5 text-left text-sm text-[#32373c] space-y-2 w-full max-w-sm">
+          <div className="bg-white rounded-2xl p-5 text-left text-sm text-ink space-y-2 w-full max-w-sm">
             <p className="font-semibold">Como ativar:</p>
             <ol className="list-decimal list-inside space-y-1 text-gray-600">
               <li>Vai a <a href="https://console.cloud.google.com/apis/library/people.googleapis.com?project=come-app-493117" target="_blank" className="text-blue-600 underline">Google Cloud Console → People API</a></li>
@@ -65,7 +63,7 @@ export default async function GoogleContactsPage({
             </ol>
           </div>
           <form action={authorizeContacts}>
-            <button type="submit" className="text-sm font-medium bg-white text-[#32373c] px-5 py-2.5 rounded-xl shadow-sm border border-gray-200 hover:bg-gray-50 transition-colors">
+            <button type="submit" className="text-sm font-medium bg-white text-ink px-5 py-2.5 rounded-xl shadow-sm border border-gray-200 hover:bg-gray-50 transition-colors">
               Re-autorizar após ativar API
             </button>
           </form>
@@ -77,9 +75,8 @@ export default async function GoogleContactsPage({
   // ── State: not authorized yet ─────────────────────────────────────────────
   if (result.status === "no_token" || result.status === "no_scope") {
     return (
-      <div className="min-h-screen bg-[#667470] text-[#32373c]">
-        <CRMBreadcrumb crumbs={[{ label: "CRM", href: "/admin/crm" }, { label: "Google Contacts" }]} />
-        <main className="max-w-2xl mx-auto px-4 py-12 flex flex-col items-center text-center gap-6">
+      <div className="min-h-screen text-ink">
+        <main className="max-w-2xl px-4 md:px-8 py-12 flex flex-col items-center text-center gap-6">
           <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center shadow-sm">
             <svg viewBox="0 0 48 48" className="w-9 h-9">
               <path fill="#4285F4" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -90,8 +87,8 @@ export default async function GoogleContactsPage({
           </div>
 
           <div>
-            <h1 className="text-xl font-bold text-white">Autorizar acesso ao Google Contacts</h1>
-            <p className="text-white/70 text-sm mt-2 max-w-sm">
+            <h2 className="text-xl font-bold text-ink">Autorizar acesso ao Google Contacts</h2>
+            <p className="text-ink-muted text-sm mt-2 max-w-sm">
               {result.status === "no_scope"
                 ? "A tua sessão Google não inclui permissão para ler contactos. Clica em autorizar para adicionar o acesso."
                 : "Nenhum token Google encontrado. Inicia sessão com Google para ligar os teus contactos."}
@@ -101,7 +98,7 @@ export default async function GoogleContactsPage({
           <form action={authorizeContacts}>
             <button
               type="submit"
-              className="flex items-center gap-2 bg-white hover:bg-gray-50 text-[#32373c] text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm border border-gray-200 transition-colors"
+              className="flex items-center gap-2 bg-white hover:bg-gray-50 text-ink text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm border border-gray-200 transition-colors"
             >
               <svg viewBox="0 0 48 48" className="w-4 h-4">
                 <path fill="#4285F4" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -119,10 +116,9 @@ export default async function GoogleContactsPage({
 
   if (result.status === "error") {
     return (
-      <div className="min-h-screen bg-[#667470] text-[#32373c]">
-        <CRMBreadcrumb crumbs={[{ label: "CRM", href: "/admin/crm" }, { label: "Google Contacts" }]} />
-        <main className="max-w-2xl mx-auto px-4 py-12 text-center">
-          <p className="text-white/70 text-sm">Erro ao carregar contactos Google. Tenta novamente mais tarde.</p>
+      <div className="min-h-screen text-ink">
+        <main className="max-w-2xl px-4 md:px-8 py-12 text-center">
+          <p className="text-ink-muted text-sm">Erro ao carregar contactos Google. Tenta novamente mais tarde.</p>
         </main>
       </div>
     );
@@ -144,15 +140,13 @@ export default async function GoogleContactsPage({
   const notInCRM = filtered.filter((c) => !c.email || !crmEmailMap.has(c.email.toLowerCase()));
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <CRMBreadcrumb crumbs={[{ label: "CRM", href: "/admin/crm" }, { label: "Google Contacts" }]} />
-      <main className="max-w-5xl mx-auto px-4 py-6 space-y-5">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-5xl px-4 md:px-8 py-6 space-y-5">
 
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-white font-bold text-lg">Google Contacts</h1>
-            <p className="text-white/60 text-sm mt-0.5">
+            <p className="text-ink-muted text-sm">
               {allContacts.length} contactos · {inCRM.length} já no CRM
             </p>
           </div>
@@ -160,7 +154,7 @@ export default async function GoogleContactsPage({
             <button
               type="submit"
               title="Re-sincronizar / re-autorizar"
-              className="text-xs text-white/50 hover:text-white transition-colors px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15"
+              className="text-xs text-ink-muted hover:text-ink transition-colors px-3 py-1.5 rounded-lg bg-white border border-line-soft hover:bg-gray-50"
             >
               Re-autorizar
             </button>
@@ -173,10 +167,10 @@ export default async function GoogleContactsPage({
             name="q"
             defaultValue={params.q ?? ""}
             placeholder="Pesquisar por nome, email ou empresa…"
-            className="flex-1 bg-white rounded-xl px-4 py-2.5 text-sm border border-gray-100 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#667470]/30 placeholder:text-gray-300"
+            className="flex-1 bg-white rounded-xl px-4 py-2.5 text-sm border border-gray-100 shadow-sm focus:outline-none focus:ring-2 focus:ring-brand/30 placeholder:text-gray-300"
           />
           {query && (
-            <Link href="/admin/crm/google-contacts" className="px-4 py-2.5 bg-white/20 text-white text-sm rounded-xl hover:bg-white/30 transition-colors">
+            <Link href="/admin/crm/google-contacts" className="px-4 py-2.5 bg-white border border-line text-ink text-sm rounded-xl hover:bg-gray-50 transition-colors">
               ✕
             </Link>
           )}
@@ -184,7 +178,7 @@ export default async function GoogleContactsPage({
 
         {/* Stats chips */}
         <div className="flex gap-2 flex-wrap">
-          <span className="text-xs font-medium bg-white/15 text-white px-3 py-1 rounded-full">
+          <span className="text-xs font-medium bg-bone text-ink px-3 py-1 rounded-full">
             {filtered.length} resultado{filtered.length !== 1 ? "s" : ""}
           </span>
           {inCRM.length > 0 && (
@@ -193,7 +187,7 @@ export default async function GoogleContactsPage({
             </span>
           )}
           {notInCRM.length > 0 && (
-            <span className="text-xs font-medium bg-white/10 text-white/60 px-3 py-1 rounded-full">
+            <span className="text-xs font-medium bg-white border border-line-soft text-ink-muted px-3 py-1 rounded-full">
               {notInCRM.length} por importar
             </span>
           )}
@@ -224,7 +218,7 @@ export default async function GoogleContactsPage({
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-[#32373c] truncate">{contact.displayName}</p>
+                      <p className="text-sm font-semibold text-ink truncate">{contact.displayName}</p>
                       <p className="text-xs text-gray-400 truncate">
                         {[contact.jobTitle, contact.company].filter(Boolean).join(" · ")}
                       </p>
@@ -260,12 +254,12 @@ export default async function GoogleContactsPage({
                   {contact.photoUrl ? (
                     <Image src={contact.photoUrl} alt="" width={36} height={36} className="rounded-full shrink-0" />
                   ) : (
-                    <div className="w-9 h-9 rounded-full bg-[#667470]/10 flex items-center justify-center text-sm font-bold text-[#667470] shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-brand/10 flex items-center justify-center text-sm font-bold text-brand shrink-0">
                       {contact.displayName[0]?.toUpperCase()}
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-[#32373c] truncate">{contact.displayName}</p>
+                    <p className="text-sm font-semibold text-ink truncate">{contact.displayName}</p>
                     <p className="text-xs text-gray-400 truncate">
                       {[contact.jobTitle, contact.company].filter(Boolean).join(" · ")}
                     </p>
@@ -279,7 +273,7 @@ export default async function GoogleContactsPage({
                       name: contact.company ?? contact.displayName,
                       email: contact.email ?? "",
                     }))}`}
-                    className="text-xs font-medium text-[#667470] hover:text-[#32373c] bg-[#667470]/10 hover:bg-[#667470]/20 px-2.5 py-1 rounded-full transition-colors shrink-0"
+                    className="text-xs font-medium text-brand hover:text-ink bg-brand/10 hover:bg-brand/20 px-2.5 py-1 rounded-full transition-colors shrink-0"
                   >
                     + Criar conta
                   </Link>

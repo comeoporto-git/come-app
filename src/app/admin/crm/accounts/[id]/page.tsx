@@ -33,9 +33,9 @@ export default async function AccountDetailPage({ params }: { params: Promise<{ 
   const isClient = account.stage === "Client";
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <CRMBreadcrumb crumbs={[{ label: "CRM", href: "/admin/crm" }, { label: account.name }]} />
-      <main className="max-w-5xl mx-auto px-4 py-6">
+    <div className="min-h-screen text-ink">
+      <CRMBreadcrumb crumbs={[{ label: "Pipeline", href: "/admin/crm" }, { label: account.name }]} />
+      <main className="max-w-5xl px-4 md:px-8 py-6">
         {/* Client layout: Contactos | Histórico de Vendas, then Kanban, then Atividade
             Other layout:  Contactos | Atividade */}
         <AccountDetailClient

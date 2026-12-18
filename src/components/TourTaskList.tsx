@@ -20,7 +20,7 @@ const PRIORITY_COLORS: Record<string, string> = {
 const ROLE_COLORS: Record<string, string> = {
   Admin:       "bg-purple-50 text-purple-600 border-purple-100",
   "Super Guide": "bg-purple-50 text-purple-600 border-purple-100",
-  Guide:       "bg-[#667470]/10 text-[#667470] border-[#667470]/20",
+  Guide:       "bg-brand/10 text-brand border-brand/20",
   Chef:        "bg-red-50 text-red-600 border-red-100",
   Driver:      "bg-slate-100 text-slate-600 border-slate-200",
   Logistics:   "bg-orange-50 text-orange-600 border-orange-100",
@@ -30,7 +30,7 @@ const ROLE_COLORS: Record<string, string> = {
   Manel:       "bg-amber-50 text-amber-700 border-amber-200",
 };
 
-const inputCls = "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors";
+const inputCls = "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors";
 
 function formatDueDate(iso: string | null): string {
   if (!iso) return "";
@@ -258,7 +258,7 @@ export function TourTaskList({
         title="Arrastar para reordenar"
         aria-label="Arrastar para reordenar"
         className={`shrink-0 -my-1 -mr-2 p-2 text-gray-300 hover:text-gray-400 select-none touch-none ${
-          dragId === id ? "cursor-grabbing text-[#667470]" : "cursor-grab"
+          dragId === id ? "cursor-grabbing text-brand" : "cursor-grab"
         }`}
       >
         <svg width={small ? 10 : 12} height={small ? 15 : 18} viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="2" r="1.5" /><circle cx="8" cy="2" r="1.5" /><circle cx="2" cy="8" r="1.5" /><circle cx="8" cy="8" r="1.5" /><circle cx="2" cy="14" r="1.5" /><circle cx="8" cy="14" r="1.5" /></svg>
@@ -276,7 +276,7 @@ export function TourTaskList({
         disabled={pending}
         aria-label={`Marcar tarefa como ${STATUS_LABELS[nextStatus(status)]}`}
         className={`${small ? "w-4 h-4" : "w-5 h-5"} rounded-full border-2 shrink-0 mt-0.5 flex items-center justify-center transition-colors disabled:opacity-50 ${
-          isDone ? "bg-emerald-500 border-emerald-500" : "border-gray-300 hover:border-[#667470]"
+          isDone ? "bg-emerald-500 border-emerald-500" : "border-gray-300 hover:border-brand"
         }`}
       >
         {isDone && (
@@ -341,7 +341,7 @@ export function TourTaskList({
             >
               {renderCheckbox(sub, true)}
               <div className="flex-1 min-w-0">
-                <p className={`text-sm ${isDone ? "text-gray-400 line-through" : "text-[#32373c]"}`}>{sub.name}</p>
+                <p className={`text-sm ${isDone ? "text-gray-400 line-through" : "text-ink"}`}>{sub.name}</p>
                 {sub.description && (
                   <p className={`text-xs mt-0.5 whitespace-pre-line ${isDone ? "text-gray-300" : "text-gray-500"}`}>{sub.description}</p>
                 )}
@@ -372,7 +372,7 @@ export function TourTaskList({
             <button
               type="button"
               onClick={() => startAddingSubtask(parent.id)}
-              className="text-xs text-[#667470] hover:text-[#32373c] font-medium"
+              className="text-xs text-brand hover:text-ink font-medium"
             >
               + Subtarefa
             </button>
@@ -389,7 +389,7 @@ export function TourTaskList({
         <div className="flex items-center gap-3">
           {topLevel.length > 0 && <span className="text-xs text-gray-400">{doneCount}/{topLevel.length}</span>}
           {canManage && !adding && (
-            <button type="button" onClick={() => { setEditingId(null); setAddingSubtaskFor(null); setAdding(true); }} className="text-xs text-[#667470] hover:text-[#32373c] font-medium">
+            <button type="button" onClick={() => { setEditingId(null); setAddingSubtaskFor(null); setAdding(true); }} className="text-xs text-brand hover:text-ink font-medium">
               + Adicionar
             </button>
           )}
@@ -435,7 +435,7 @@ export function TourTaskList({
                   >
                     {renderCheckbox(task, false)}
                     <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-semibold ${isDone ? "text-gray-400 line-through" : "text-[#32373c]"}`}>{task.name}</p>
+                      <p className={`text-sm font-semibold ${isDone ? "text-gray-400 line-through" : "text-ink"}`}>{task.name}</p>
                       {task.description && (
                         <p className={`text-sm mt-0.5 whitespace-pre-line ${isDone ? "text-gray-300" : "text-gray-500"}`}>{task.description}</p>
                       )}
@@ -576,14 +576,14 @@ function TaskForm({
       </div>
       {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
       <div className="flex gap-2">
-        <button onClick={handleSave} disabled={saving || !name.trim()} className="bg-[#32373c] text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-[#1a2018] transition-colors">
+        <button onClick={handleSave} disabled={saving || !name.trim()} className="bg-ink text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-port transition-colors">
           {saving ? "A guardar…" : "Guardar"}
         </button>
         <button onClick={onCancel} disabled={saving} className="border border-gray-200 text-gray-600 text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors">
           Cancelar
         </button>
         {onAddSubtask && (
-          <button onClick={onAddSubtask} disabled={saving} className="text-[#667470] text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors">
+          <button onClick={onAddSubtask} disabled={saving} className="text-brand text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors">
             + Subtarefa
           </button>
         )}

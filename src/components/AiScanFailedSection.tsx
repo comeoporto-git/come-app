@@ -31,7 +31,7 @@ export function AiScanFailedSection({
         <div className="p-5 flex items-center gap-4 border-b border-gray-100">
           <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center text-2xl shrink-0">⚠️</div>
           <div className="flex-1">
-            <p className="font-bold text-[#32373c]">Scan IA Falhou</p>
+            <p className="font-bold text-ink">Scan IA Falhou</p>
             <p className="text-sm text-gray-400">Foto guardada · campos por preencher</p>
           </div>
           <span className="text-xs bg-amber-500 text-white font-bold px-2.5 py-1 rounded-full shrink-0">
@@ -46,8 +46,8 @@ export function AiScanFailedSection({
                 className="w-full text-left px-5 py-3.5 flex items-center gap-3 hover:bg-gray-50 active:bg-gray-100 transition-colors"
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#32373c] truncate">{t.supplier || "—"}</p>
-                  {t.tourName && <p className="text-xs text-gray-500 truncate">🗓 {t.tourName}</p>}
+                  <p className="text-sm font-semibold text-ink truncate">{t.supplier || "—"}</p>
+                  {t.tourName && <p className="text-xs text-gray-500 truncate">{t.tourName}</p>}
                   <p className="text-xs text-gray-400 mt-0.5">{formatDate(t.date)}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">

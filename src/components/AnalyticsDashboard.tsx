@@ -78,13 +78,13 @@ function KpiCard({ label, value, sub, accent = false, subAccent = false }: {
 }) {
   return (
     <div className={`rounded-2xl border p-3 sm:p-4 flex flex-col gap-1 min-w-0 overflow-hidden ${
-      accent ? "bg-[#32373c] border-[#32373c] text-white" : "bg-white border-gray-100 shadow-sm"
+      accent ? "bg-ink border-ink text-white" : "bg-white border-gray-100 shadow-sm"
     }`}>
       <p className={`text-[11px] font-medium uppercase tracking-wide leading-tight ${accent ? "text-white/50" : "text-gray-400"}`}>{label}</p>
-      <p className={`text-2xl sm:text-3xl font-bold ${accent ? "text-white" : "text-[#32373c]"}`}>{value}</p>
+      <p className={`text-2xl sm:text-3xl font-bold ${accent ? "text-white" : "text-ink"}`}>{value}</p>
       {sub && (
         <p className={`text-xs ${
-          subAccent ? "text-amber-300 font-semibold" : accent ? "text-white/40" : "text-gray-400"
+          subAccent ? "text-amber-300 font-semibold" : accent ? "text-white/50" : "text-gray-400"
         }`}>{sub}</p>
       )}
     </div>
@@ -94,13 +94,13 @@ function KpiCard({ label, value, sub, accent = false, subAccent = false }: {
 function MiniStat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="bg-gray-50 rounded-xl p-3 text-center overflow-hidden">
-      <p className="text-xl font-bold text-[#32373c] truncate">{value}</p>
+      <p className="text-xl font-bold text-ink truncate">{value}</p>
       <p className="text-xs text-gray-400 mt-0.5">{label}</p>
     </div>
   );
 }
 
-function HBar({ label, value, max, color = "bg-[#667470]", labelWidth = "w-20 sm:w-36", formatValue }: {
+function HBar({ label, value, max, color = "bg-brand", labelWidth = "w-20 sm:w-36", formatValue }: {
   label: string; value: number; max: number; color?: string; labelWidth?: string;
   formatValue?: (v: number) => string;
 }) {
@@ -110,7 +110,7 @@ function HBar({ label, value, max, color = "bg-[#667470]", labelWidth = "w-20 sm
   return (
     <div className="group/hbar relative flex items-center gap-2 sm:gap-3 rounded-lg hover:bg-gray-50 transition-colors cursor-default">
       <div className="absolute left-1/2 bottom-full mb-1 -translate-x-1/2 opacity-0 group-hover/hbar:opacity-100 transition-opacity z-20 pointer-events-none">
-        <div className="bg-[#32373c] text-white text-[11px] font-semibold rounded px-2 py-0.5 whitespace-nowrap shadow">
+        <div className="bg-ink text-white text-[11px] font-semibold rounded px-2 py-0.5 whitespace-nowrap shadow">
           {displayed} · {realPct}%
         </div>
       </div>
@@ -129,7 +129,7 @@ function SectionCard({ title, sub, children }: {
   return (
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm [transform:translateZ(0)]">
       <div className="px-4 sm:px-5 py-4 border-b border-gray-50">
-        <h2 className="text-sm font-semibold text-[#32373c]">{title}</h2>
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
         {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
       </div>
       <div className="px-4 sm:px-5 py-4">{children}</div>
@@ -173,7 +173,7 @@ function VBars({ entries, max, color, colors, formatValue, formatValues, barHeig
             )}
             <div className="w-full relative" style={{ height: `${barHeight}px` }}>
               <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full -mt-1 opacity-0 group-hover/vbar:opacity-100 transition-opacity z-30 pointer-events-none">
-                <div className="bg-[#32373c] text-white text-[11px] font-semibold rounded px-2 py-0.5 whitespace-nowrap shadow">
+                <div className="bg-ink text-white text-[11px] font-semibold rounded px-2 py-0.5 whitespace-nowrap shadow">
                   {tooltipLabel}
                 </div>
               </div>
@@ -232,7 +232,7 @@ function StackedVBars({ data, max, barHeight = 88, formatValue }: {
             )}
             <div className="w-full relative" style={{ height: `${barHeight}px` }}>
               <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full -mt-1 opacity-0 group-hover/svbar:opacity-100 transition-opacity z-30 pointer-events-none">
-                <div className="bg-[#32373c] text-white text-[11px] font-semibold rounded px-2 py-1.5 whitespace-nowrap shadow space-y-1">
+                <div className="bg-ink text-white text-[11px] font-semibold rounded px-2 py-1.5 whitespace-nowrap shadow space-y-1">
                   <div className="border-b border-white/20 pb-1 mb-0.5">{fmtVal(total)}</div>
                   {entries.map(([status, value]) => (
                     <div key={status} className={`flex items-center gap-1.5 transition-opacity ${activeStatus && activeStatus !== status ? "opacity-40" : ""}`}>
@@ -275,14 +275,14 @@ function StackedVBars({ data, max, barHeight = 88, formatValue }: {
 
 function IvaToggle({ value, onChange }: { value: "com" | "sem"; onChange: (v: "com" | "sem") => void }) {
   return (
-    <div className="inline-flex rounded-lg bg-white/10 p-0.5 text-xs font-semibold shrink-0">
+    <div className="inline-flex rounded-lg bg-white border border-line-soft p-0.5 text-xs font-semibold shrink-0">
       {(["com", "sem"] as const).map((mode) => (
         <button
           key={mode}
           type="button"
           onClick={() => onChange(mode)}
           className={`px-2.5 py-1 rounded-md transition-colors ${
-            value === mode ? "bg-white text-[#32373c] shadow-sm" : "text-white/60 hover:text-white"
+            value === mode ? "bg-ink text-white" : "text-ink-muted hover:text-ink"
           }`}
         >
           {mode === "com" ? "Com IVA" : "Sem IVA"}
@@ -317,7 +317,7 @@ function ProfitRow({ label, services, ivaMode, gross, net, tours }: {
         className={`w-full text-left py-2.5 space-y-1.5 ${expandable ? "cursor-pointer" : "cursor-default"}`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-medium text-[#32373c] truncate flex items-center gap-1.5">
+          <span className="text-sm font-medium text-ink truncate flex items-center gap-1.5">
             {expandable && (
               <svg
                 className={`w-2.5 h-2.5 text-gray-300 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
@@ -388,11 +388,11 @@ function YoYCard({ label, cy, py, pyYear, higherIsBetter = true, accent = false 
   const good = pct == null ? null : (pct >= 0) === higherIsBetter;
   return (
     <div className={`rounded-2xl border p-4 flex flex-col gap-1 min-w-0 ${
-      accent ? "bg-[#32373c] border-[#32373c] text-white" : "bg-white border-gray-100 shadow-sm"
+      accent ? "bg-ink border-ink text-white" : "bg-white border-gray-100 shadow-sm"
     }`}>
       <p className={`text-[11px] font-medium uppercase tracking-wide ${accent ? "text-white/50" : "text-gray-400"}`}>{label}</p>
       <p className={`text-2xl sm:text-3xl font-bold tabular-nums truncate ${
-        accent ? (cy < 0 ? "text-red-300" : "text-white") : "text-[#32373c]"
+        accent ? (cy < 0 ? "text-red-300" : "text-white") : "text-ink"
       }`}>{fmtEur(cy)}</p>
       <p className={`text-xs ${accent ? "text-white/50" : "text-gray-400"}`}>
         {pyYear}: <span className="tabular-nums font-medium">{fmtEur(py)}</span>
@@ -425,7 +425,7 @@ function ServicePaxBreakdownRow({ service, totalTours, paxBuckets }: {
         onClick={() => setOpen((v) => !v)}
         className="w-full text-left py-2.5 flex items-center justify-between gap-2 cursor-pointer"
       >
-        <span className="text-sm font-medium text-[#32373c] truncate flex items-center gap-1.5">
+        <span className="text-sm font-medium text-ink truncate flex items-center gap-1.5">
           <svg
             className={`w-2.5 h-2.5 text-gray-300 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
             viewBox="0 0 16 16" fill="currentColor"
@@ -614,7 +614,7 @@ export function AnalyticsDashboard({
     const maxMonthly      = Math.max(...monthlyEntries.map(([, v]) => v), 1);
     // A month key > CURRENT_MONTH is definitively future
     const monthlyIsFuture = monthlyEntries.map(([k]) => k > CURRENT_MONTH);
-    const monthlyColors   = monthlyIsFuture.map((f) => f ? "bg-[#667470]/40" : "bg-[#667470]");
+    const monthlyColors   = monthlyIsFuture.map((f) => f ? "bg-brand/40" : "bg-brand");
     const hasFutureMonths = monthlyIsFuture.some(Boolean);
 
     // By status (all tours, including cancelled)
@@ -1025,7 +1025,7 @@ export function AnalyticsDashboard({
       <div className="flex flex-wrap gap-2">
         {serviceLinks.map((s) => (
           <Link key={s.id} href={`${deepDiveBase}/servicos/${s.id}`}
-            className="text-xs font-medium bg-gray-50 hover:bg-[#667470] hover:text-white text-[#32373c] rounded-lg px-3 py-1.5 transition-colors">
+            className="text-xs font-medium bg-gray-50 hover:bg-brand hover:text-white text-ink rounded-lg px-3 py-1.5 transition-colors">
             {s.name} <span className="opacity-50">· {s.count}</span>
           </Link>
         ))}
@@ -1046,7 +1046,7 @@ export function AnalyticsDashboard({
       {/* ── Period picker + range label ── */}
       <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <AnalyticsDateRangePicker value={dateRange} onChange={setDateRange} />
-        <p className="text-xs text-white/40 font-medium">{a.rangeLbl}</p>
+        <p className="text-xs text-ink-muted font-medium">{a.rangeLbl}</p>
       </div>
 
       {/* ── Category buttons ── */}
@@ -1057,8 +1057,8 @@ export function AnalyticsDashboard({
             onClick={() => setCategory(id)}
             className={`shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
               category === id
-                ? "bg-white text-[#32373c] shadow-sm"
-                : "bg-white/10 text-white/70 hover:bg-white/20 hover:text-white"
+                ? "bg-ink text-white"
+                : "bg-white border border-line-soft text-ink-muted hover:bg-gray-50 hover:text-ink"
             }`}
           >
             <span>{icon}</span>
@@ -1135,7 +1135,7 @@ export function AnalyticsDashboard({
           <SectionCard title="Por Ano" sub="Todo o histórico disponível · independente do filtro de período">
             <div className="space-y-8">
               <div>
-                <p className="text-xs font-semibold text-[#667470] uppercase tracking-wide mb-3">Serviços realizados</p>
+                <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-3">Serviços realizados</p>
                 <StackedVBars
                   data={yearlyData.map((d) => ({
                     label: String(d.year),
@@ -1193,13 +1193,13 @@ export function AnalyticsDashboard({
             <VBars
               entries={a.monthlyEntries.map(([k, v]) => [monthLabel(k), v])}
               max={a.maxMonthly}
-              color="bg-[#667470]"
+              color="bg-brand"
               colors={a.monthlyColors}
             />
             {a.hasFutureMonths && (
               <ChartLegend items={[
-                { color: "bg-[#667470]",    label: "Passado" },
-                { color: "bg-[#667470]/40", label: "Futuro (estimado)" },
+                { color: "bg-brand",    label: "Passado" },
+                { color: "bg-brand/40", label: "Futuro (estimado)" },
               ]} />
             )}
           </SectionCard>
@@ -1237,13 +1237,13 @@ export function AnalyticsDashboard({
                       <div className="w-full relative" style={{ height: "72px" }}>
                         {count > 0 && (
                           <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full -mt-1 opacity-0 group-hover/daybar:opacity-100 transition-opacity z-30 pointer-events-none">
-                            <div className="bg-[#32373c] text-white text-[11px] font-semibold rounded px-2 py-0.5 whitespace-nowrap shadow">
+                            <div className="bg-ink text-white text-[11px] font-semibold rounded px-2 py-0.5 whitespace-nowrap shadow">
                               {a.DAYS_PT[i]}: {count}
                             </div>
                           </div>
                         )}
                         <div
-                          className={`absolute bottom-0 w-full rounded-t-md ${isWeekend ? "bg-[#667470]" : "bg-[#667470]/60"}`}
+                          className={`absolute bottom-0 w-full rounded-t-md ${isWeekend ? "bg-brand" : "bg-brand/60"}`}
                           style={{ height: `${pct}%`, minHeight: count > 0 ? "4px" : "0" }}
                         />
                       </div>
@@ -1263,10 +1263,10 @@ export function AnalyticsDashboard({
           <div className="space-y-6">
             {a.guideWork.length > 0 && (
               <div>
-                <p className="text-xs font-semibold text-[#667470] uppercase tracking-wide mb-2.5">Guias</p>
+                <p className="text-xs font-semibold text-brand uppercase tracking-wide mb-2.5">Guias</p>
                 <div className="space-y-2.5">
                   {a.guideWork.map(([name, count]) => (
-                    <HBar key={name} label={name} value={count} max={a.maxTeam} color="bg-[#667470]" />
+                    <HBar key={name} label={name} value={count} max={a.maxTeam} color="bg-brand" />
                   ))}
                 </div>
               </div>
@@ -1339,7 +1339,7 @@ export function AnalyticsDashboard({
       {category === "financeiro" && (
         <div className="space-y-6">
           <div>
-            <p className="text-xs text-white/40 font-semibold uppercase tracking-wide px-1 mb-2">YTD · {ytd.label}</p>
+            <p className="text-xs text-ink-muted font-semibold uppercase tracking-wide px-1 mb-2">YTD · {ytd.label}</p>
             <div className="grid sm:grid-cols-3 gap-3">
               <YoYCard label="Faturação YTD" cy={ytd.revenue.cy} py={ytd.revenue.py} pyYear={ytd.pyYear} />
               <YoYCard label="Despesas YTD" cy={ytd.costs.cy} py={ytd.costs.py} pyYear={ytd.pyYear} higherIsBetter={false} />
@@ -1367,7 +1367,7 @@ export function AnalyticsDashboard({
           )}
 
           <div className="flex items-center justify-between px-1">
-            <p className="text-xs text-white/40 font-semibold uppercase tracking-wide">Análise de lucro</p>
+            <p className="text-xs text-ink-muted font-semibold uppercase tracking-wide">Análise de lucro</p>
             <IvaToggle value={ivaMode} onChange={setIvaMode} />
           </div>
 
@@ -1429,16 +1429,16 @@ export function AnalyticsDashboard({
                     const margin     = ivaMode === "com" ? g.margin     : g.marginNet;
                     return (
                       <div key={g.label} className="bg-gray-50 rounded-xl p-3.5 space-y-2">
-                        <p className="text-xs font-semibold text-[#667470] uppercase tracking-wide">{g.label}</p>
+                        <p className="text-xs font-semibold text-brand uppercase tracking-wide">{g.label}</p>
                         <p className="text-xs text-gray-400">{fmt(g.services)} serviços</p>
                         <div className="grid grid-cols-2 gap-2 pt-1">
                           <div>
                             <p className="text-[10px] text-gray-400 uppercase">Custo médio</p>
-                            <p className="text-base font-bold text-[#32373c]">{fmtEur(avgCost)}</p>
+                            <p className="text-base font-bold text-ink">{fmtEur(avgCost)}</p>
                           </div>
                           <div>
                             <p className="text-[10px] text-gray-400 uppercase">Receita média</p>
-                            <p className="text-base font-bold text-[#32373c]">{fmtEur(avgRevenue)}</p>
+                            <p className="text-base font-bold text-ink">{fmtEur(avgRevenue)}</p>
                           </div>
                         </div>
                         <div className="flex items-center justify-between pt-1 border-t border-gray-100">
@@ -1459,7 +1459,7 @@ export function AnalyticsDashboard({
                       label={g.label}
                       value={ivaMode === "com" ? g.avgCost : g.avgCostNet}
                       max={ivaMode === "com" ? a.maxGuideAvgCost : a.maxGuideAvgCostNet}
-                      color={g.label === "Bernardo" ? "bg-[#667470]" : "bg-orange-400"}
+                      color={g.label === "Bernardo" ? "bg-brand" : "bg-orange-400"}
                       labelWidth="w-24 sm:w-32"
                       formatValue={fmtEur}
                     />
@@ -1471,7 +1471,7 @@ export function AnalyticsDashboard({
         </div>
       )}
 
-      <p className="text-xs text-white/30 text-center pb-4">
+      <p className="text-xs text-ink-muted text-center pb-4">
         Dados calculados a partir do Notion · atualizado a cada página carregada
       </p>
     </div>

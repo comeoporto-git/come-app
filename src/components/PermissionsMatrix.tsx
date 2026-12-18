@@ -42,7 +42,7 @@ export function PermissionsMatrix({ features, roles, permissions, defaults }: Pr
 
   const roleColors: Record<string, string> = {
     "Admin":       "text-purple-700",
-    "Guide":       "text-[#667470]",
+    "Guide":       "text-brand",
     "Super Guide": "text-blue-600",
     "Accountant":  "text-orange-600",
     "Chef":        "text-red-600",
@@ -93,7 +93,7 @@ export function PermissionsMatrix({ features, roles, permissions, defaults }: Pr
                           ${hasError
                             ? "border-red-400 bg-red-50"
                             : enabled
-                              ? "border-[#667470] bg-[#667470] hover:bg-[#597568] hover:border-[#597568]"
+                              ? "border-brand bg-brand hover:bg-[#597568] hover:border-[#597568]"
                               : "border-gray-200 bg-white hover:border-gray-400"
                           }
                         `}
@@ -117,7 +117,7 @@ export function PermissionsMatrix({ features, roles, permissions, defaults }: Pr
       </table>
 
       <p className="text-xs text-gray-400 mt-6">
-        <span className="inline-block w-2 h-2 rounded-full bg-[#667470] mr-1.5 align-middle" />
+        <span className="inline-block w-2 h-2 rounded-full bg-brand mr-1.5 align-middle" />
         Acesso activo
         <span className="mx-3 text-gray-200">·</span>
         <span className="text-orange-500 font-medium">custom</span> — diferente do padrão

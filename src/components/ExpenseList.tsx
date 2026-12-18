@@ -101,7 +101,7 @@ export function ExpenseList({
             key={tx.id}
             onClick={() => !isClosed && setEditing(tx)}
             className={`bg-white rounded-xl border border-gray-100 shadow-sm p-3 space-y-1 transition-colors ${
-              !isClosed ? "cursor-pointer hover:border-[#667470]/30 active:scale-[0.99]" : ""
+              !isClosed ? "cursor-pointer hover:border-brand/30 active:scale-[0.99]" : ""
             }`}
           >
             <div className="flex items-start justify-between gap-2">
@@ -114,7 +114,7 @@ export function ExpenseList({
                 </div>
                 <p className="text-xs text-gray-400">{tx.date ?? "—"}</p>
                 {payerName(tx) && (
-                  <p className="text-xs font-medium text-[#667470]">Pago por: {payerName(tx)}</p>
+                  <p className="text-xs font-medium text-brand">Pago por: {payerName(tx)}</p>
                 )}
               </div>
               <div className="text-right shrink-0">
@@ -182,7 +182,7 @@ export function ExpenseList({
             {(tx.status === "Pending Receipt" || tx.status === "Pending Payment") && !isClosed && (
               <button
                 onClick={(e) => { e.stopPropagation(); setPendingToFinish(tx); }}
-                className="mt-1 text-xs text-[#667470] font-semibold hover:underline"
+                className="mt-1 text-xs text-brand font-semibold hover:underline"
               >
                 + Adicionar Recibo
               </button>
@@ -191,7 +191,7 @@ export function ExpenseList({
             {isAdmin && tx.paymentMethod !== "Honorários" && (
               <button
                 onClick={(e) => { e.stopPropagation(); setConverting(tx); }}
-                className="mt-1 block text-xs text-[#667470] font-semibold hover:underline"
+                className="mt-1 block text-xs text-brand font-semibold hover:underline"
               >
                 ⇄ Converter em Honorário
               </button>
@@ -200,7 +200,7 @@ export function ExpenseList({
             {canSplit && (
               <button
                 onClick={(e) => { e.stopPropagation(); setSplitting(tx); }}
-                className="mt-1 block text-xs text-[#667470] font-semibold hover:underline"
+                className="mt-1 block text-xs text-brand font-semibold hover:underline"
               >
                 ⇄ Dividir por serviços
               </button>
@@ -307,7 +307,7 @@ function ConvertToHonorarioModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div className="w-full max-w-sm max-h-[90vh] flex flex-col bg-white rounded-2xl p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
         <div>
-          <h3 className="text-base font-semibold text-[#32373c]">Converter em Honorário</h3>
+          <h3 className="text-base font-semibold text-ink">Converter em Honorário</h3>
           <p className="text-xs text-gray-500 mt-1">
             {transaction.supplier} · €{Math.abs(transaction.totalCost).toFixed(2)}
           </p>
@@ -324,7 +324,7 @@ function ConvertToHonorarioModal({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Procurar membro…"
-                className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-[#667470]"
+                className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-brand"
               />
             )}
             <div className="overflow-y-auto min-h-0 space-y-2">
@@ -337,10 +337,10 @@ function ConvertToHonorarioModal({
                 type="button"
                 onClick={() => setMember(m.name)}
                 className={`w-full flex items-center justify-between p-3 rounded-xl border-2 text-left transition-colors ${
-                  member === m.name ? "border-[#667470] bg-[#667470]/5" : "border-gray-200 bg-gray-50 hover:bg-gray-100"
+                  member === m.name ? "border-brand bg-brand/5" : "border-gray-200 bg-gray-50 hover:bg-gray-100"
                 }`}
               >
-                <span className="text-sm font-semibold text-[#32373c]">{m.name}</span>
+                <span className="text-sm font-semibold text-ink">{m.name}</span>
                 <span className="text-xs text-gray-500">{m.role}</span>
               </button>
             ))}
@@ -366,7 +366,7 @@ function ConvertToHonorarioModal({
             type="button"
             onClick={handleConfirm}
             disabled={saving || !member}
-            className="flex-1 py-2.5 rounded-xl bg-[#32373c] text-white text-sm font-semibold disabled:opacity-50"
+            className="flex-1 py-2.5 rounded-xl bg-ink text-white text-sm font-semibold disabled:opacity-50"
           >
             {saving ? "A converter…" : "Converter"}
           </button>

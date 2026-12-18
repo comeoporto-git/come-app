@@ -58,8 +58,8 @@ export function InvoiceQueue({
           onClick={() => setTab("pending")}
           className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === "pending"
-              ? "bg-white text-[#32373c] shadow-sm"
-              : "bg-white/20 text-white/70 hover:bg-white/30"
+              ? "bg-ink text-white"
+              : "bg-white border border-line text-ink-muted hover:bg-gray-50"
           }`}
         >
           Por Tratar
@@ -75,8 +75,8 @@ export function InvoiceQueue({
           onClick={() => setTab("done")}
           className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === "done"
-              ? "bg-white text-[#32373c] shadow-sm"
-              : "bg-white/20 text-white/70 hover:bg-white/30"
+              ? "bg-ink text-white"
+              : "bg-white border border-line text-ink-muted hover:bg-gray-50"
           }`}
         >
           Tratadas{treated.length > 0 ? ` · ${treated.length}` : ""}
@@ -85,8 +85,8 @@ export function InvoiceQueue({
           onClick={() => setTab("failed")}
           className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-colors ${
             tab === "failed"
-              ? "bg-white text-[#32373c] shadow-sm"
-              : "bg-white/20 text-white/70 hover:bg-white/30"
+              ? "bg-ink text-white"
+              : "bg-white border border-line text-ink-muted hover:bg-gray-50"
           }`}
         >
           Scan Falhou
@@ -106,18 +106,18 @@ export function InvoiceQueue({
           {tab === "pending" ? (
             <>
               <div className="text-5xl mb-3">🎉</div>
-              <p className="text-white font-semibold">Tudo tratado!</p>
-              <p className="text-white/50 text-sm mt-1">Sem faturas em falta.</p>
+              <p className="text-ink font-semibold">Tudo tratado!</p>
+              <p className="text-ink-muted text-sm mt-1">Sem faturas em falta.</p>
             </>
           ) : tab === "failed" ? (
             <>
               <div className="text-5xl mb-3">✅</div>
-              <p className="text-white/50 text-sm">Sem scans falhados.</p>
+              <p className="text-ink-muted text-sm">Sem scans falhados.</p>
             </>
           ) : (
             <>
               <div className="text-5xl mb-3">📂</div>
-              <p className="text-white/50 text-sm">Sem faturas tratadas ainda.</p>
+              <p className="text-ink-muted text-sm">Sem faturas tratadas ainda.</p>
             </>
           )}
         </div>
@@ -130,24 +130,24 @@ export function InvoiceQueue({
                 className={`w-full text-left rounded-2xl p-4 border shadow-sm transition-all ${
                   isClickable
                     ? "bg-white border-gray-100 hover:shadow-md active:scale-[0.98] cursor-pointer"
-                    : "bg-white/70 border-white/20 cursor-default"
+                    : "bg-white/70 border-line cursor-default"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0 space-y-1">
-                    <p className="font-semibold text-sm text-[#32373c] truncate">
+                    <p className="font-semibold text-sm text-ink truncate">
                       {t.supplier || "—"}
                     </p>
                     {t.tourName && (
                       <p className="text-xs text-gray-500 truncate">
-                        🗓 {t.tourName}
+                        {t.tourName}
                       </p>
                     )}
                     <p className="text-xs text-gray-400">{formatDate(t.date)}</p>
                     <p className="text-xs text-gray-500">{t.paymentMethod}</p>
                   </div>
                   <div className="flex flex-col items-end gap-2 shrink-0">
-                    <p className="text-sm font-bold text-[#32373c]">
+                    <p className="text-sm font-bold text-ink">
                       €{t.totalCost.toFixed(2)}
                     </p>
                     {tab === "done" ? (
@@ -171,7 +171,7 @@ export function InvoiceQueue({
                   <button
                     onClick={() => handleRetry(t)}
                     disabled={retrying === t.id}
-                    className="w-full py-2 rounded-xl text-sm font-semibold bg-white/20 text-white hover:bg-white/30 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="w-full py-2 rounded-xl text-sm font-semibold bg-white border border-line text-ink hover:bg-gray-50 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {retrying === t.id ? (
                       <>
@@ -182,7 +182,7 @@ export function InvoiceQueue({
                         A fazer scan…
                       </>
                     ) : (
-                      <>✨ Re-scan com AI</>
+                      <>Re-scan com AI</>
                     )}
                   </button>
                   {retryMsg[t.id] && (

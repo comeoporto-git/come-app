@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { getCRMAccounts, getCRMTopClients } from "@/lib/notion";
 import { PipelineBoard } from "@/components/crm/PipelineBoard";
 import { TopClientsLeaderboard } from "@/components/crm/TopClientsLeaderboard";
-import { CRMBreadcrumb } from "@/components/crm/CRMBreadcrumb";
 
 export default async function CRMPage() {
   const session = await auth();
@@ -24,9 +23,8 @@ export default async function CRMPage() {
     });
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <CRMBreadcrumb crumbs={[{ label: "CRM" }]} />
-      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-7xl px-4 md:px-8 py-6 space-y-6">
         <PipelineBoard accounts={accounts} />
         <TopClientsLeaderboard clients={topClients} />
       </main>

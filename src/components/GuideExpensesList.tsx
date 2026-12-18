@@ -124,14 +124,14 @@ function GuideExpenseRow({
       >
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <p className="text-sm font-semibold text-[#32373c] truncate">{expense.supplier}</p>
+            <p className="text-sm font-semibold text-ink truncate">{expense.supplier}</p>
             {isPendingPayment && (
               <span className="text-xs bg-orange-100 text-orange-700 font-semibold px-2 py-0.5 rounded-full shrink-0">A pagar</span>
             )}
           </div>
           <p className="text-xs text-gray-400 mt-0.5">{dateStr}</p>
           {expense.paidByName && !isPendingPayment && (
-            <p className="text-xs font-medium text-[#667470] mt-0.5">Pago por: {expense.paidByName}</p>
+            <p className="text-xs font-medium text-brand mt-0.5">Pago por: {expense.paidByName}</p>
           )}
           {expense.payeeIban && (
             <IbanCopy iban={expense.payeeIban} />
@@ -141,7 +141,7 @@ function GuideExpenseRow({
               Serviço:{" "}
               <Link
                 href={`/guide/tours/${expense.tourId}`}
-                className="text-[#667470] font-medium hover:underline"
+                className="text-brand font-medium hover:underline"
               >
                 {expense.tourName}
               </Link>
@@ -177,15 +177,15 @@ function GuideExpenseRow({
             rel="noopener noreferrer"
             className="flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg font-medium hover:bg-emerald-100 transition-colors"
           >
-            📄 Ver Comprovativo
+            Ver Comprovativo
           </a>
         ) : (
           <button
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
-            className="flex items-center gap-1.5 text-xs text-[#667470] border border-dashed border-[#667470]/40 bg-[#667470]/5 px-3 py-1.5 rounded-lg font-medium hover:bg-[#667470]/10 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 text-xs text-brand border border-dashed border-brand/40 bg-brand/5 px-3 py-1.5 rounded-lg font-medium hover:bg-brand/10 transition-colors disabled:opacity-50"
           >
-            {uploading ? "A carregar…" : "📎 Carregar Comprovativo"}
+            {uploading ? "A carregar…" : "Carregar Comprovativo"}
           </button>
         )}
 
@@ -327,7 +327,7 @@ export function GuideExpensesList({ expenses, fornecedores = [] }: { expenses: T
             id="payee-filter"
             value={activeFilter}
             onChange={(e) => setPayeeFilter(e.target.value)}
-            className="flex-1 min-w-0 text-xs text-[#32373c] border border-gray-200 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:border-[#667470]"
+            className="flex-1 min-w-0 text-xs text-ink border border-gray-200 rounded-lg px-2 py-1.5 bg-white focus:outline-none focus:border-brand"
           >
             <option value="">Todos ({expenses.length})</option>
             {payeeOptions.map((name) => (
@@ -400,7 +400,7 @@ export function GuideExpensesList({ expenses, fornecedores = [] }: { expenses: T
                   <div className="flex flex-col min-w-0">
                     <button
                       onClick={() => setPayeeFilter(activeFilter === supplier ? "" : supplier)}
-                      className="text-left text-xs font-medium text-[#32373c] hover:text-[#667470] hover:underline"
+                      className="text-left text-xs font-medium text-ink hover:text-brand hover:underline"
                       title={activeFilter === supplier ? "Mostrar todos" : `Filtrar por ${supplier}`}
                     >
                       {supplier}
@@ -416,7 +416,7 @@ export function GuideExpensesList({ expenses, fornecedores = [] }: { expenses: T
                 );
               })}
               <div className="flex items-center justify-between pt-2 mt-1 border-t border-green-200">
-                <span className="text-xs font-bold text-[#32373c]">Total</span>
+                <span className="text-xs font-bold text-ink">Total</span>
                 <span className="text-xs font-bold text-red-700">€{grandTotal.toFixed(2)}</span>
               </div>
             </div>
@@ -492,10 +492,10 @@ function BulkComprovativoButton({ payee, expenses }: { payee: string; expenses: 
       <button
         onClick={handleClick}
         disabled={uploading}
-        className="text-[11px] text-[#667470] border border-dashed border-[#667470]/40 bg-white px-2 py-1 rounded-lg font-medium hover:bg-[#667470]/10 transition-colors disabled:opacity-50"
+        className="text-[11px] text-brand border border-dashed border-brand/40 bg-white px-2 py-1 rounded-lg font-medium hover:bg-brand/10 transition-colors disabled:opacity-50"
         title={`Carregar um comprovativo para ${expenses.length} despesas de ${payee} (€${total.toFixed(2)})`}
       >
-        {uploading ? "A carregar…" : `📎 Comprovativo (${expenses.length})`}
+        {uploading ? "A carregar…" : `Comprovativo (${expenses.length})`}
       </button>
     </>
   );
@@ -508,7 +508,7 @@ function BankFileBar({ expenses, total, onClear }: { expenses: Transaction[]; to
       <div className="min-w-0">
         {expenses.length > 0 ? (
           <>
-            <p className="text-xs font-semibold text-[#32373c]">
+            <p className="text-xs font-semibold text-ink">
               {lines.length} transferência{lines.length === 1 ? "" : "s"} · €{total.toFixed(2)}
             </p>
             <p className="text-[11px] text-gray-400">
@@ -552,7 +552,7 @@ function IbanCopy({ iban }: { iban: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="flex items-center gap-1.5 mt-0.5 text-xs text-gray-500 font-mono hover:text-[#667470] active:scale-95 transition-all"
+      className="flex items-center gap-1.5 mt-0.5 text-xs text-gray-500 font-mono hover:text-brand active:scale-95 transition-all"
       title="Toque para copiar IBAN"
     >
       <span>{iban}</span>

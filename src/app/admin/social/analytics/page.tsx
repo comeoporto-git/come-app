@@ -2,7 +2,6 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import { supabase } from "@/lib/notion";
-import { SocialBreadcrumb } from "@/components/social/SocialBreadcrumb";
 import { InstagramConnectForm } from "@/components/social/InstagramConnectForm";
 import { InstagramSyncButton } from "@/components/social/InstagramSyncButton";
 import { InstagramReconnectButton } from "@/components/social/InstagramReconnectButton";
@@ -46,12 +45,11 @@ export default async function SocialAnalyticsPage() {
 
   if (!connected) {
     return (
-      <div className="min-h-screen bg-[#667470] text-[#32373c]">
-        <SocialBreadcrumb crumbs={[{ label: "Analytics" }]} />
-        <main className="max-w-xl mx-auto px-4 py-10 space-y-5">
+      <div className="min-h-screen text-ink">
+        <main className="max-w-xl px-4 md:px-8 py-10 space-y-5">
           <div>
-            <h1 className="text-white font-bold text-lg">Ligar Instagram</h1>
-            <p className="text-white/60 text-sm mt-1">
+            <h2 className="text-ink font-bold text-lg">Ligar Instagram</h2>
+            <p className="text-ink-muted text-sm mt-1">
               Liga a conta Instagram Business do negócio para veres métricas das publicações e uma análise gerada por
               AI. Isto nunca publica nada automaticamente — apenas lê dados.
             </p>
@@ -76,14 +74,12 @@ export default async function SocialAnalyticsPage() {
   const typedPosts = (posts ?? []) as unknown as PublishedPostRow[];
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <SocialBreadcrumb crumbs={[{ label: "Analytics" }]} />
-      <main className="max-w-5xl mx-auto px-4 py-6 space-y-5">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-5xl px-4 md:px-8 py-6 space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-white font-bold text-lg">Analytics</h1>
-            <p className="text-white/60 text-sm mt-0.5">{typedPosts.length} publicação(ões) publicada(s)</p>
-            <p className="text-[11px] text-white/30 mt-1">
+            <p className="text-ink text-sm">{typedPosts.length} publicação(ões) publicada(s)</p>
+            <p className="text-[11px] text-ink-muted mt-1">
               IG Business Account: {connection?.ig_business_account_id} · Page: {connection?.fb_page_id}
             </p>
           </div>
@@ -112,7 +108,7 @@ export default async function SocialAnalyticsPage() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-[#32373c] truncate">{post.caption ?? "Sem legenda"}</p>
+                    <p className="text-sm text-ink truncate">{post.caption ?? "Sem legenda"}</p>
                     <p className="text-xs text-gray-400">
                       {post.published_at ? new Date(post.published_at).toLocaleDateString("pt-PT") : ""}
                     </p>
@@ -137,7 +133,7 @@ export default async function SocialAnalyticsPage() {
 function Metric({ label, value }: { label: string; value: number | null | undefined }) {
   return (
     <div className="w-14">
-      <p className="text-sm font-semibold text-[#32373c]">{value ?? "–"}</p>
+      <p className="text-sm font-semibold text-ink">{value ?? "–"}</p>
       <p className="text-[10px] text-gray-400">{label}</p>
     </div>
   );

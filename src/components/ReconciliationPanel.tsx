@@ -220,7 +220,7 @@ function FlaggedCard({
         <button
           onClick={handleClear}
           disabled={isPending}
-          className="text-xs font-semibold text-[#667470] hover:text-[#32373c] transition-colors disabled:opacity-50 px-2 py-1 rounded-lg hover:bg-gray-50"
+          className="text-xs font-semibold text-brand hover:text-ink transition-colors disabled:opacity-50 px-2 py-1 rounded-lg hover:bg-gray-50"
         >
           {isPending ? "A processar…" : "Marcar como OK"}
         </button>

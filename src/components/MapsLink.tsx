@@ -20,9 +20,9 @@ export function MapsLink({ location }: { location: string }) {
     <a
       href={googleUrl}
       onClick={handleClick}
-      className="text-sm text-[#667470] font-medium hover:underline flex items-center gap-1"
+      className="text-sm text-brand font-medium hover:underline flex items-center gap-1"
     >
-      📍 {location}
+      {location}
     </a>
   );
 }

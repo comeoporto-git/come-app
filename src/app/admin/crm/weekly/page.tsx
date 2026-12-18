@@ -2,7 +2,6 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getWeeklyActions, getLatestWeeklyActionsWeek } from "@/lib/notion";
 import { WeeklyActionsClient } from "@/components/crm/WeeklyActionsClient";
-import { CRMBreadcrumb } from "@/components/crm/CRMBreadcrumb";
 
 function getMondayOfThisWeek(): string {
   const now = new Date();
@@ -24,9 +23,8 @@ export default async function WeeklyActionsPage() {
   const actions = await getWeeklyActions(weekOf);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <CRMBreadcrumb crumbs={[{ label: "CRM", href: "/admin/crm" }, { label: "Ações da Semana" }]} />
-      <main className="max-w-3xl mx-auto px-4 py-6">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-3xl px-4 md:px-8 py-6">
         <WeeklyActionsClient actions={actions} weekOf={weekOf} />
       </main>
     </div>

@@ -16,7 +16,7 @@ import {
 } from "@/actions/registrations";
 
 const TICKET_COLORS: Record<string, string> = {
-  Bilhete: "bg-[#667470]/10 text-[#667470] border-[#667470]/20",
+  Bilhete: "bg-brand/10 text-brand border-brand/20",
   Convite: "bg-purple-50 text-purple-600 border-purple-100",
 };
 const PAYMENT_COLORS: Record<string, string> = {
@@ -37,7 +37,7 @@ const FILTER_LABELS: Record<Filter, string> = {
   dietary: "Restrições",
 };
 
-const inputCls = "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors";
+const inputCls = "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors";
 
 const EMPTY: SaleRegistrationInput = {
   name: "",
@@ -201,17 +201,17 @@ export function EventRegistrations({
             <button
               type="button"
               onClick={() => exportCsv(items, `Participantes - ${saleRef || tourId}.csv`)}
-              className="text-xs text-gray-400 hover:text-[#32373c] font-medium"
+              className="text-xs text-gray-400 hover:text-ink font-medium"
             >
               Exportar
             </button>
           )}
           {mode === "idle" && (
             <>
-              <button type="button" onClick={() => { setEditingId(null); setMode("bulk"); }} className="text-xs text-[#667470] hover:text-[#32373c] font-medium">
+              <button type="button" onClick={() => { setEditingId(null); setMode("bulk"); }} className="text-xs text-brand hover:text-ink font-medium">
                 Colar lista
               </button>
-              <button type="button" onClick={() => { setEditingId(null); setMode("add"); }} className="text-xs text-[#667470] hover:text-[#32373c] font-medium">
+              <button type="button" onClick={() => { setEditingId(null); setMode("add"); }} className="text-xs text-brand hover:text-ink font-medium">
                 + Adicionar
               </button>
             </>
@@ -252,7 +252,7 @@ export function EventRegistrations({
                   type="button"
                   onClick={() => setFilter(f)}
                   className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors ${
-                    filter === f ? "bg-[#32373c] text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                    filter === f ? "bg-ink text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"
                   }`}
                 >
                   {FILTER_LABELS[f]}
@@ -266,7 +266,7 @@ export function EventRegistrations({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Procurar nome…"
-                  className="ml-auto border border-gray-200 rounded-full px-3 py-1 text-xs text-[#32373c] placeholder:text-gray-400 focus:outline-none focus:border-[#667470] w-36"
+                  className="ml-auto border border-gray-200 rounded-full px-3 py-1 text-xs text-ink placeholder:text-gray-400 focus:outline-none focus:border-brand w-36"
                 />
               )}
             </div>
@@ -299,7 +299,7 @@ export function EventRegistrations({
           type="button"
           onClick={() => { setExpanded(!expanded); setEditingId(null); }}
           aria-expanded={expanded}
-          className={`w-full px-4 py-2.5 text-xs font-semibold text-[#667470] hover:bg-gray-50 flex items-center justify-center gap-1.5 transition-colors ${expanded ? "border-b border-gray-50" : ""}`}
+          className={`w-full px-4 py-2.5 text-xs font-semibold text-brand hover:bg-gray-50 flex items-center justify-center gap-1.5 transition-colors ${expanded ? "border-b border-gray-50" : ""}`}
         >
           {expanded ? "Esconder participantes" : `Mostrar participantes (${items.length})`}
           <svg className={`w-3.5 h-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
@@ -330,7 +330,7 @@ export function EventRegistrations({
               <li key={r.id} className="px-4 py-3 flex items-start gap-3">
                 <span className="w-6 text-xs text-gray-400 font-medium text-right shrink-0 mt-0.5">{n}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#32373c]">{r.name}</p>
+                  <p className="text-sm font-semibold text-ink">{r.name}</p>
                   <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                     <span className={`text-xs border px-1.5 py-0.5 rounded-md font-medium ${TICKET_COLORS[r.ticketType]}`}>
                       {r.ticketType}
@@ -359,7 +359,7 @@ export function EventRegistrations({
                     {r.paymentDate && <span className="text-xs text-gray-400">{formatDate(r.paymentDate)}</span>}
                   </div>
                   {r.dietaryRestrictions && (
-                    <p className="text-xs font-bold text-red-600 mt-1.5 whitespace-pre-line">🍽️ {r.dietaryRestrictions}</p>
+                    <p className="text-xs font-bold text-red-600 mt-1.5 whitespace-pre-line">{r.dietaryRestrictions}</p>
                   )}
                   {(r.email || r.phone) && (
                     <p className="text-xs text-gray-400 mt-1">{[r.email, r.phone].filter(Boolean).join(" · ")}</p>
@@ -371,7 +371,7 @@ export function EventRegistrations({
                   type="button"
                   onClick={() => { setMode("idle"); setEditingId(r.id); }}
                   aria-label="Editar inscrição"
-                  className="shrink-0 p-1 -m-1 text-gray-300 hover:text-[#667470] transition-colors"
+                  className="shrink-0 p-1 -m-1 text-gray-300 hover:text-brand transition-colors"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 20h9" />
@@ -387,7 +387,7 @@ export function EventRegistrations({
   );
 }
 
-function Stat({ label, value, color = "text-[#32373c]" }: { label: string; value: string; color?: string }) {
+function Stat({ label, value, color = "text-ink" }: { label: string; value: string; color?: string }) {
   return (
     <div className="bg-gray-50 rounded-xl px-3 py-2">
       <p className="text-[11px] text-gray-500">{label}</p>
@@ -495,7 +495,7 @@ function RegistrationForm({
       <textarea rows={2} value={data.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Notas (opcional)" className={`${inputCls} resize-none`} />
       {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
       <div className="flex gap-2">
-        <button onClick={handleSave} disabled={saving || !data.name.trim()} className="bg-[#32373c] text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-[#1a2018] transition-colors">
+        <button onClick={handleSave} disabled={saving || !data.name.trim()} className="bg-ink text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-port transition-colors">
           {saving ? "A guardar…" : "Guardar"}
         </button>
         <button onClick={onCancel} disabled={saving} className="border border-gray-200 text-gray-600 text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors">
@@ -567,7 +567,7 @@ function BulkAddForm({
       </div>
       {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
       <div className="flex gap-2">
-        <button onClick={handleSave} disabled={saving || names.length === 0} className="bg-[#32373c] text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-[#1a2018] transition-colors">
+        <button onClick={handleSave} disabled={saving || names.length === 0} className="bg-ink text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-port transition-colors">
           {saving ? "A guardar…" : `Adicionar ${names.length || ""}`.trim()}
         </button>
         <button onClick={onCancel} disabled={saving} className="border border-gray-200 text-gray-600 text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors">

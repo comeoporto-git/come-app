@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { supabase } from "@/lib/notion";
 import { getDriveToken } from "@/lib/google-drive";
 import { connectDriveFolder } from "@/actions/social";
-import { SocialBreadcrumb } from "@/components/social/SocialBreadcrumb";
 
 const DRIVE_CONNECTION_ID = "00000000-0000-0000-0000-000000000002";
 
@@ -36,17 +35,16 @@ export default async function SocialConnectPage() {
 
   if (tokenResult.status === "api_disabled") {
     return (
-      <div className="min-h-screen bg-[#667470] text-[#32373c]">
-        <SocialBreadcrumb crumbs={[{ label: "Ligar Google Drive" }]} />
-        <main className="max-w-2xl mx-auto px-4 py-12 flex flex-col items-center text-center gap-5">
+      <div className="min-h-screen text-ink">
+        <main className="max-w-2xl px-4 md:px-8 py-12 flex flex-col items-center text-center gap-5">
           <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center shadow-sm text-3xl">⚙️</div>
           <div>
-            <h1 className="text-xl font-bold text-white">Google Drive API não está ativa</h1>
-            <p className="text-white/70 text-sm mt-2 max-w-sm">
+            <h2 className="text-xl font-bold text-ink">Google Drive API não está ativa</h2>
+            <p className="text-ink-muted text-sm mt-2 max-w-sm">
               A Google Drive API precisa de ser ativada no Google Cloud Console para este projeto.
             </p>
           </div>
-          <div className="bg-white rounded-2xl p-5 text-left text-sm text-[#32373c] space-y-2 w-full max-w-sm">
+          <div className="bg-white rounded-2xl p-5 text-left text-sm text-ink space-y-2 w-full max-w-sm">
             <p className="font-semibold">Como ativar:</p>
             <ol className="list-decimal list-inside space-y-1 text-gray-600">
               <li>Vai a <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" className="text-blue-600 underline">Google Cloud Console → Drive API</a></li>
@@ -55,7 +53,7 @@ export default async function SocialConnectPage() {
             </ol>
           </div>
           <form action={authorizeDrive}>
-            <button type="submit" className="text-sm font-medium bg-white text-[#32373c] px-5 py-2.5 rounded-xl shadow-sm border border-gray-200 hover:bg-gray-50 transition-colors">
+            <button type="submit" className="text-sm font-medium bg-white text-ink px-5 py-2.5 rounded-xl shadow-sm border border-gray-200 hover:bg-gray-50 transition-colors">
               Re-autorizar após ativar API
             </button>
           </form>
@@ -66,9 +64,8 @@ export default async function SocialConnectPage() {
 
   if (tokenResult.status === "no_token" || tokenResult.status === "no_scope") {
     return (
-      <div className="min-h-screen bg-[#667470] text-[#32373c]">
-        <SocialBreadcrumb crumbs={[{ label: "Ligar Google Drive" }]} />
-        <main className="max-w-2xl mx-auto px-4 py-12 flex flex-col items-center text-center gap-6">
+      <div className="min-h-screen text-ink">
+        <main className="max-w-2xl px-4 md:px-8 py-12 flex flex-col items-center text-center gap-6">
           <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center shadow-sm">
             <svg viewBox="0 0 48 48" className="w-9 h-9">
               <path fill="#4285F4" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -78,8 +75,8 @@ export default async function SocialConnectPage() {
             </svg>
           </div>
           <div>
-            <h1 className="text-xl font-bold text-white">Autorizar acesso ao Google Drive</h1>
-            <p className="text-white/70 text-sm mt-2 max-w-sm">
+            <h2 className="text-xl font-bold text-ink">Autorizar acesso ao Google Drive</h2>
+            <p className="text-ink-muted text-sm mt-2 max-w-sm">
               {tokenResult.status === "no_scope"
                 ? "A tua sessão Google não inclui permissão para ler o Drive. Clica em autorizar para adicionar o acesso."
                 : "Nenhum token Google encontrado. Inicia sessão com Google para ligar o Drive."}
@@ -88,7 +85,7 @@ export default async function SocialConnectPage() {
           <form action={authorizeDrive}>
             <button
               type="submit"
-              className="flex items-center gap-2 bg-white hover:bg-gray-50 text-[#32373c] text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm border border-gray-200 transition-colors"
+              className="flex items-center gap-2 bg-white hover:bg-gray-50 text-ink text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm border border-gray-200 transition-colors"
             >
               Autorizar Google Drive
             </button>
@@ -100,10 +97,9 @@ export default async function SocialConnectPage() {
 
   if (tokenResult.status === "error") {
     return (
-      <div className="min-h-screen bg-[#667470] text-[#32373c]">
-        <SocialBreadcrumb crumbs={[{ label: "Ligar Google Drive" }]} />
-        <main className="max-w-2xl mx-auto px-4 py-12 text-center">
-          <p className="text-white/70 text-sm">Erro ao ligar ao Google Drive. Tenta novamente mais tarde.</p>
+      <div className="min-h-screen text-ink">
+        <main className="max-w-2xl px-4 md:px-8 py-12 text-center">
+          <p className="text-ink-muted text-sm">Erro ao ligar ao Google Drive. Tenta novamente mais tarde.</p>
         </main>
       </div>
     );
@@ -111,12 +107,11 @@ export default async function SocialConnectPage() {
 
   // ── Status: ok — token works, show the folder form ─────────────────────────
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <SocialBreadcrumb crumbs={[{ label: "Ligar Google Drive" }]} />
-      <main className="max-w-xl mx-auto px-4 py-10 space-y-6">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-xl px-4 md:px-8 py-10 space-y-6">
         <div>
-          <h1 className="text-white font-bold text-lg">Ligar pasta do Google Drive</h1>
-          <p className="text-white/60 text-sm mt-1">
+          <h2 className="text-ink font-bold text-lg">Ligar pasta do Google Drive</h2>
+          <p className="text-ink-muted text-sm mt-1">
             As fotos desta pasta (e todas as subpastas) serão analisadas e mostradas no ecrã de revisão.
           </p>
         </div>
@@ -129,7 +124,7 @@ export default async function SocialConnectPage() {
               required
               defaultValue={connection?.folder_id ?? ""}
               placeholder="ex: 1AbCdEfGhIjKlMnOpQrStUvWxYz"
-              className="mt-1 w-full bg-gray-50 rounded-xl px-4 py-2.5 text-sm border border-gray-100 focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+              className="mt-1 w-full bg-gray-50 rounded-xl px-4 py-2.5 text-sm border border-gray-100 focus:outline-none focus:ring-2 focus:ring-brand/30"
             />
             <p className="text-[11px] text-gray-400 mt-1">
               O ID está no URL da pasta no Google Drive: drive.google.com/drive/folders/<strong>ID</strong>
@@ -141,18 +136,18 @@ export default async function SocialConnectPage() {
               name="folderName"
               defaultValue={connection?.folder_name ?? ""}
               placeholder="ex: Fotos COME"
-              className="mt-1 w-full bg-gray-50 rounded-xl px-4 py-2.5 text-sm border border-gray-100 focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+              className="mt-1 w-full bg-gray-50 rounded-xl px-4 py-2.5 text-sm border border-gray-100 focus:outline-none focus:ring-2 focus:ring-brand/30"
             />
           </div>
           <button
             type="submit"
-            className="w-full bg-[#32373c] hover:bg-[#202427] text-white text-sm font-semibold py-2.5 rounded-xl transition-colors"
+            className="w-full bg-ink hover:bg-port text-white text-sm font-semibold py-2.5 rounded-xl transition-colors"
           >
             {connection?.folder_id ? "Atualizar pasta" : "Ligar pasta"}
           </button>
         </form>
 
-        <a href="/admin/social/photos" className="block text-center text-sm text-white/60 hover:text-white transition-colors">
+        <a href="/admin/social/photos" className="block text-center text-sm text-ink-muted hover:text-ink transition-colors">
           Ir para revisão de fotos →
         </a>
       </main>

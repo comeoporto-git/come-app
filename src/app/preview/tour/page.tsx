@@ -16,13 +16,13 @@ const MOCK_FORNECEDORES = [
 
 export default function PreviewTourPage() {
   return (
-    <div className="min-h-screen bg-[#667470] pb-24">
-      <header className="bg-[#7b8b87] sticky top-0 z-10">
+    <div className="min-h-screen bg-paper pb-24">
+      <header className="bg-sage sticky top-0 z-10">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-          <span className="text-white/60 text-lg">←</span>
+          <span className="text-ink-muted text-lg">←</span>
           <div className="flex-1 min-w-0">
-            <h1 className="text-base font-semibold text-white truncate">Porto Food & Wine Tour</h1>
-            <p className="text-xs text-white/50">domingo, 12 de abril, 13:11</p>
+            <h1 className="text-base font-semibold text-ink truncate">Porto Food & Wine Tour</h1>
+            <p className="text-xs text-ink-muted">domingo, 12 de abril, 13:11</p>
           </div>
         </div>
       </header>
@@ -31,7 +31,7 @@ export default function PreviewTourPage() {
         {/* Guest Info */}
         <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div className="px-4 py-3 border-b border-gray-50">
-            <h2 className="text-sm font-semibold text-[#32373c]">Informação do Grupo</h2>
+            <h2 className="text-sm font-semibold text-ink">Informação do Grupo</h2>
           </div>
           <div className="px-4 py-3 space-y-2">
             {[
@@ -41,18 +41,18 @@ export default function PreviewTourPage() {
             ].map(([label, value]) => (
               <div key={label} className="flex items-center justify-between">
                 <span className="text-xs text-gray-500">{label}</span>
-                <span className="text-sm text-[#32373c] font-medium">{value}</span>
+                <span className="text-sm text-ink font-medium">{value}</span>
               </div>
             ))}
             <div className="flex items-center justify-between">
               <span className="text-xs text-gray-500">Telefone</span>
-              <a href="tel:+351912345678" className="text-sm font-medium text-[#667470] underline underline-offset-2">
+              <a href="tel:+351912345678" className="text-sm font-medium text-brand underline underline-offset-2">
                 +351 912 345 678
               </a>
             </div>
             <div>
               <p className="text-xs text-gray-500 mb-1">Notas</p>
-              <p className="text-sm text-[#32373c]">Celebrating anniversary. Couple prefers outdoor seating when possible.</p>
+              <p className="text-sm text-ink">Celebrating anniversary. Couple prefers outdoor seating when possible.</p>
             </div>
           </div>
         </section>
@@ -72,7 +72,7 @@ export default function PreviewTourPage() {
         {/* Expenses */}
         <section>
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold text-[#32373c]">
+            <h2 className="text-sm font-semibold text-ink">
               Despesas <span className="text-gray-400 font-normal">€47.80</span>
             </h2>
             <AddExpenseButton tourId="preview-tour" fornecedores={MOCK_FORNECEDORES} userRole="Super Guide" />
@@ -86,11 +86,11 @@ export default function PreviewTourPage() {
               <li key={tx.supplier} className="bg-white rounded-xl border border-gray-100 shadow-sm p-3 space-y-1">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-medium text-[#32373c]">{tx.supplier}</p>
+                    <p className="text-sm font-medium text-ink">{tx.supplier}</p>
                     <p className="text-xs text-gray-400">2024-04-12</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-semibold text-[#32373c]">€{tx.total.toFixed(2)}</p>
+                    <p className="text-sm font-semibold text-ink">€{tx.total.toFixed(2)}</p>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                       tx.status === "Paid" ? "bg-green-100 text-green-700" : "bg-orange-100 text-orange-700"
                     }`}>
@@ -100,7 +100,7 @@ export default function PreviewTourPage() {
                 </div>
                 <div className="text-xs text-gray-400">IVA 13%: €{tx.iva13.toFixed(2)}</div>
                 {tx.status === "Pending Receipt" && (
-                  <button className="mt-1 text-xs text-[#667470] font-semibold hover:underline">
+                  <button className="mt-1 text-xs text-brand font-semibold hover:underline">
                     + Adicionar Recibo
                   </button>
                 )}
@@ -110,12 +110,12 @@ export default function PreviewTourPage() {
         </section>
 
         {/* Close Tour */}
-        <button className="w-full bg-[#32373c] text-white font-semibold py-3.5 rounded-2xl text-sm tracking-wide">
+        <button className="w-full bg-ink text-white font-semibold py-3.5 rounded-2xl text-sm tracking-wide">
           Fechar Tour e Despesas
         </button>
       </main>
 
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-[#7b8b87] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg">
+      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-sage text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg">
         Preview Mode — Tour Detail
       </div>
     </div>

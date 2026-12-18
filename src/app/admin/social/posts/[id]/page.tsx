@@ -76,9 +76,9 @@ export default async function SocialPostDetailPage({ params }: { params: Promise
   const candidatePhotos = ((candidateRows ?? []) as CarouselPhoto[]).filter((p) => !usedIds.has(p.id));
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <SocialBreadcrumb crumbs={[{ label: "Copy", href: "/admin/social/posts" }, { label: typedPost.photo?.filename ?? "Publicação" }]} />
-      <main className="max-w-5xl mx-auto px-4 py-6">
+    <div className="min-h-screen text-ink">
+      <SocialBreadcrumb crumbs={[{ label: "Textos", href: "/admin/social/posts" }, { label: typedPost.photo?.filename ?? "Publicação" }]} />
+      <main className="max-w-5xl px-4 md:px-8 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="space-y-3">
             <div className="relative aspect-square bg-black/20 rounded-2xl overflow-hidden">
@@ -93,13 +93,13 @@ export default async function SocialPostDetailPage({ params }: { params: Promise
               )}
             </div>
             <div className="flex items-center justify-between">
-              <p className="text-xs text-white/50">
+              <p className="text-xs text-ink-muted">
                 {typedPost.photo?.filename}
                 {typedPost.photo?.parent_folder_name && ` · ${typedPost.photo.parent_folder_name}`}
               </p>
               <div className="flex items-center gap-2">
                 <PostCategoryPicker postId={typedPost.id} category={typedPost.category} />
-                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/10 text-white/70">
+                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white border border-line-soft text-ink-muted">
                   {STATUS_LABEL[typedPost.status] ?? typedPost.status}
                 </span>
               </div>
@@ -117,7 +117,7 @@ export default async function SocialPostDetailPage({ params }: { params: Promise
                 <a
                   href={`/api/social/photo/${typedPost.photo.id}`}
                   download
-                  className="block text-center text-sm font-semibold bg-white/10 hover:bg-white/15 text-white py-2.5 rounded-xl transition-colors"
+                  className="block text-center text-sm font-semibold bg-white border border-line-soft hover:bg-gray-50 text-ink py-2.5 rounded-xl transition-colors"
                 >
                   ⬇ Descarregar {extraPhotos.length > 0 ? "capa" : "foto"}
                 </a>
@@ -126,7 +126,7 @@ export default async function SocialPostDetailPage({ params }: { params: Promise
                     key={photo.id}
                     href={`/api/social/photo/${photo.id}`}
                     download
-                    className="block text-center text-sm font-semibold bg-white/10 hover:bg-white/15 text-white py-2.5 rounded-xl transition-colors"
+                    className="block text-center text-sm font-semibold bg-white border border-line-soft hover:bg-gray-50 text-ink py-2.5 rounded-xl transition-colors"
                   >
                     ⬇ Foto {i + 2}
                   </a>

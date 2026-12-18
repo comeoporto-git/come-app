@@ -141,7 +141,7 @@ function ExpensePicker({
                     className="text-[10px] text-blue-400 hover:text-blue-600 cursor-pointer"
                     onClick={(ev) => { ev.stopPropagation(); window.open(e.invoiceImageUrl!, "_blank", "noopener,noreferrer"); }}
                   >
-                    📄 Ver fatura
+                    Ver fatura
                   </span>
                 )}
               </div>
@@ -228,12 +228,12 @@ function CommentThread({
             rows={1}
             maxLength={2000}
             placeholder="Escrever comentário… (Enter para enviar)"
-            className="flex-1 text-xs bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-[#667470] resize-y min-h-[30px]"
+            className="flex-1 text-xs bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 outline-none focus:border-brand resize-y min-h-[30px]"
           />
           <button
             disabled={pending || !text.trim()}
             onClick={submit}
-            className="text-[10px] font-semibold text-white bg-[#32373c] hover:bg-[#32373c]/80 px-3 py-1.5 rounded-lg disabled:opacity-40 transition-colors"
+            className="text-[10px] font-semibold text-white bg-ink hover:bg-ink/80 px-3 py-1.5 rounded-lg disabled:opacity-40 transition-colors"
           >
             {pending ? "…" : "Enviar"}
           </button>
@@ -365,7 +365,7 @@ function LedgerRow({
                 {" · "}
                 <Link
                   href={`/guide/tours/${m.tourId}`}
-                  className="text-[#667470] font-medium hover:underline"
+                  className="text-brand font-medium hover:underline"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {m.tourName}
@@ -389,7 +389,7 @@ function LedgerRow({
             <a href={m.invoiceImageUrl} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-[10px] text-blue-500 hover:text-blue-700"
               onClick={(e) => e.stopPropagation()}>
-              📄 Ver fatura
+              Ver fatura
             </a>
           )}
         </div>
@@ -416,7 +416,7 @@ function LedgerRow({
             isPartial ? "text-yellow-700 bg-yellow-100 hover:bg-yellow-200" : "text-blue-600 bg-blue-50 hover:bg-blue-100"
           }`}
         >
-          {open ? "Fechar" : isPartial ? "🔗 Mais" : "🔗 Ligar"}
+          {open ? "Fechar" : isPartial ? "Mais" : "Ligar"}
         </button>
       )}
       {!isMatched && placeholderId && (
@@ -426,10 +426,10 @@ function LedgerRow({
       )}
       <button
         onClick={() => setCommenting((c) => !c)}
-        className={`text-[10px] transition-colors ${comments.length > 0 ? "font-semibold text-[#667470] hover:text-[#32373c]" : "text-gray-400 hover:text-blue-500"}`}
+        className={`text-[10px] transition-colors ${comments.length > 0 ? "font-semibold text-brand hover:text-ink" : "text-gray-400 hover:text-blue-500"}`}
         title="Comentários"
       >
-        💬 {comments.length > 0 ? comments.length : "Comentar"}
+        {comments.length > 0 ? comments.length : "Comentar"}
       </button>
       <DeleteButton transactionId={bankTxn.transaction_id} onDeleted={handleDeleted} />
     </>
@@ -463,7 +463,7 @@ function LedgerRow({
             type="checkbox"
             checked={isSelected}
             onChange={() => onToggle(bankTxn.transaction_id)}
-            className="w-4 h-4 rounded border-gray-300 cursor-pointer accent-[#32373c] shrink-0"
+            className="w-4 h-4 rounded border-gray-300 cursor-pointer accent-ink shrink-0"
           />
           {badge}
           <span className="flex-1" />
@@ -523,7 +523,7 @@ function LedgerRow({
             type="checkbox"
             checked={isSelected}
             onChange={() => onToggle(bankTxn.transaction_id)}
-            className="w-4 h-4 rounded border-gray-300 text-blue-600 cursor-pointer accent-[#32373c]"
+            className="w-4 h-4 rounded border-gray-300 text-blue-600 cursor-pointer accent-ink"
           />
         </div>
 
@@ -612,8 +612,8 @@ function AutoMatchButton() {
   return (
     <div className="flex flex-col gap-1">
       <button onClick={run} disabled={pending}
-        className="flex items-center gap-2 px-4 py-2 bg-[#32373c] hover:bg-[#32373c]/80 text-white text-xs font-semibold rounded-xl transition-colors disabled:opacity-50">
-        {pending ? <><span className="animate-spin">⚙️</span> A processar…</> : <>🤖 Correspondência Automática</>}
+        className="flex items-center gap-2 px-4 py-2 bg-ink hover:bg-ink/80 text-white text-xs font-semibold rounded-xl transition-colors disabled:opacity-50">
+        {pending ? <><span className="animate-spin">⚙️</span> A processar…</> : <>Correspondência Automática</>}
       </button>
       {result && (
         <p className={`text-[10px] font-semibold ${result.matched > 0 ? "text-green-600" : "text-gray-400"}`}>
@@ -915,7 +915,7 @@ export function BankLedger({
           <p className="text-xs text-gray-400 mt-1">Total de Saídas</p>
         </div>
         <div className={`col-span-2 md:col-span-1 rounded-2xl border shadow-sm p-4 text-center ${saldo >= 0 ? "bg-white border-gray-100" : "bg-red-50 border-red-100"}`}>
-          <p className={`text-base sm:text-lg font-bold tabular-nums ${saldo >= 0 ? "text-[#32373c]" : "text-red-500"}`}>{fmtEur(saldo)}</p>
+          <p className={`text-base sm:text-lg font-bold tabular-nums ${saldo >= 0 ? "text-ink" : "text-red-500"}`}>{fmtEur(saldo)}</p>
           <p className="text-xs text-gray-400 mt-1">Saldo</p>
         </div>
       </div>
@@ -923,7 +923,7 @@ export function BankLedger({
       {/* Match status KPIs */}
       <div className="grid grid-cols-3 gap-2">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 text-center overflow-hidden">
-          <p className="text-xl font-bold text-[#32373c] truncate">{periodTxns.length}</p>
+          <p className="text-xl font-bold text-ink truncate">{periodTxns.length}</p>
           <p className="text-xs text-gray-400 mt-1 leading-tight">Transações no banco</p>
         </div>
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 text-center overflow-hidden">
@@ -943,7 +943,7 @@ export function BankLedger({
         <div className="flex-1 min-w-0">
           <input value={search} onChange={(e) => setSearch(e.target.value)}
             placeholder="Pesquisar por descrição, fornecedor, fatura, valor, comentário…"
-            className="w-full text-xs bg-white border border-gray-200 rounded-xl px-3 py-2 outline-none focus:border-[#667470] transition-colors" />
+            className="w-full text-xs bg-white border border-gray-200 rounded-xl px-3 py-2 outline-none focus:border-brand transition-colors" />
         </div>
       </div>
 
@@ -1020,7 +1020,7 @@ export function BankLedger({
 
       {/* Bulk action bar */}
       {selectedIds.size > 0 && (
-        <div className="flex items-center gap-3 bg-[#32373c] text-white rounded-xl px-4 py-2.5 shadow-lg">
+        <div className="flex items-center gap-3 bg-ink text-white rounded-xl px-4 py-2.5 shadow-lg">
           <span className="text-sm font-semibold flex-1">
             {selectedIds.size} movimento{selectedIds.size !== 1 ? "s" : ""} selecionado{selectedIds.size !== 1 ? "s" : ""}
           </span>
@@ -1030,11 +1030,11 @@ export function BankLedger({
                 onClick={() => setBulkConfirm(true)}
                 className="text-xs font-semibold bg-red-500 hover:bg-red-600 px-3 py-1.5 rounded-lg transition-colors"
               >
-                🗑 Apagar selecionados
+                Apagar selecionados
               </button>
               <button
                 onClick={() => setSelectedIds(new Set())}
-                className="text-xs text-white/60 hover:text-white transition-colors"
+                className="text-xs text-ink-muted hover:text-ink transition-colors"
               >
                 Cancelar
               </button>
@@ -1051,7 +1051,7 @@ export function BankLedger({
               </button>
               <button
                 onClick={() => setBulkConfirm(false)}
-                className="text-xs text-white/60 hover:text-white transition-colors"
+                className="text-xs text-ink-muted hover:text-ink transition-colors"
               >
                 Voltar
               </button>
@@ -1068,7 +1068,7 @@ export function BankLedger({
             checked={allVisibleSelected}
             ref={(el) => { if (el) el.indeterminate = someVisibleSelected && !allVisibleSelected; }}
             onChange={toggleSelectAll}
-            className="w-4 h-4 rounded border-gray-300 cursor-pointer accent-[#32373c] mt-0.5"
+            className="w-4 h-4 rounded border-gray-300 cursor-pointer accent-ink mt-0.5"
             title="Selecionar todos visíveis"
           />
           <span>Data</span>

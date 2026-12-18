@@ -41,7 +41,7 @@ function ChatCard({ id }: { id: string }) {
     getSuggestionsAction([id]).then((r) => { if (alive) setS((r[0] as unknown as InboxSuggestion) ?? null); }).catch(() => alive && setS(null));
     return () => { alive = false; };
   }, [id]);
-  if (s === undefined) return <p className="text-[11px] text-[#32373c]/50 my-1">A preparar proposta…</p>;
+  if (s === undefined) return <p className="text-[11px] text-ink/50 my-1">A preparar proposta…</p>;
   if (s === null) return null;
   return <div className="my-2 -mx-1 text-left"><SuggestionCard s={s} saleOptions={[]} /></div>;
 }
@@ -171,7 +171,7 @@ function renderMarkdown(text: string, isStreaming: boolean) {
 
   if (isStreaming) {
     elements.push(
-      <span key="cursor" className="inline-block w-1.5 h-3.5 bg-[#32373c]/40 animate-pulse ml-0.5 align-text-bottom rounded-sm" />
+      <span key="cursor" className="inline-block w-1.5 h-3.5 bg-ink/40 animate-pulse ml-0.5 align-text-bottom rounded-sm" />
     );
   }
 
@@ -188,7 +188,7 @@ function inlineFormat(text: string): React.ReactNode {
     if (link) {
       const [, label, href] = link;
       return href.startsWith("/")
-        ? <Link key={i} href={href} className="font-semibold underline decoration-dotted underline-offset-2 hover:text-[#111514]">{inlineFormat(label)}</Link>
+        ? <Link key={i} href={href} className="font-semibold underline decoration-dotted underline-offset-2 hover:text-ink">{inlineFormat(label)}</Link>
         : <a key={i} href={href} target="_blank" rel="noopener noreferrer" className="underline">{label}</a>;
     }
     if (part.startsWith("**") && part.endsWith("**"))
@@ -498,7 +498,7 @@ export function AiChat() {
         onClick={() => setOpen((v) => !v)}
         aria-label="COME AI"
         className={`fixed bottom-5 right-5 z-50 w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-all active:scale-95 ${
-          open ? "bg-[#32373c] text-white" : "bg-[#111514] text-white hover:bg-[#32373c]"
+          open ? "bg-ink text-white" : "bg-ink text-white hover:bg-port"
         }`}
       >
         {open ? (
@@ -528,7 +528,7 @@ export function AiChat() {
           style={{ maxHeight: "min(620px, calc(100vh - 6rem))" }}
         >
           {/* Header */}
-          <div className="bg-[#111514] px-4 py-3 flex items-center gap-3 flex-none">
+          <div className="bg-ink px-4 py-3 flex items-center gap-3 flex-none">
             {view === "chat" && (
               <button
                 onClick={backToList}
@@ -588,17 +588,17 @@ export function AiChat() {
               )}
               {loadingList ? (
                 <div className="flex items-center justify-center py-12">
-                  <div className="w-4 h-4 border-2 border-[#111514]/20 border-t-[#111514] rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-ink/20 border-t-ink rounded-full animate-spin" />
                 </div>
               ) : conversations.length === 0 ? (
                 <div className="py-12 text-center space-y-3 px-6">
-                  <p className="text-[13px] text-[#32373c]/50">
+                  <p className="text-[13px] text-ink/50">
                     Sem conversas anteriores.
                   </p>
                   <button
                     onClick={startNew}
                     disabled={creatingConv}
-                    className="text-[13px] font-semibold text-white bg-[#111514] px-4 py-2 rounded-xl hover:bg-[#32373c] transition-colors disabled:opacity-40"
+                    className="text-[13px] font-semibold text-white bg-ink px-4 py-2 rounded-xl hover:bg-port transition-colors disabled:opacity-40"
                   >
                     {creatingConv ? "A criar…" : "Iniciar conversa"}
                   </button>
@@ -609,24 +609,24 @@ export function AiChat() {
                     <button
                       key={conv.id}
                       onClick={() => openConversation(conv.id)}
-                      className="w-full text-left px-4 py-3 hover:bg-[#f5f5f0] transition-colors group flex items-start gap-3"
+                      className="w-full text-left px-4 py-3 hover:bg-paper transition-colors group flex items-start gap-3"
                     >
-                      <div className="w-7 h-7 rounded-lg bg-[#111514]/8 flex items-center justify-center flex-none mt-0.5">
-                        <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5 text-[#32373c]/40">
+                      <div className="w-7 h-7 rounded-lg bg-ink/8 flex items-center justify-center flex-none mt-0.5">
+                        <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5 text-ink/40">
                           <path d="M2 3a1 1 0 011-1h10a1 1 0 011 1v7a1 1 0 01-1 1H8.5l-2.5 2v-2H3a1 1 0 01-1-1V3z" />
                         </svg>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[13px] font-medium text-[#32373c] truncate">
+                        <p className="text-[13px] font-medium text-ink truncate">
                           {conv.title ?? "Conversa sem título"}
                         </p>
-                        <p className="text-[11px] text-[#32373c]/40 mt-0.5">
+                        <p className="text-[11px] text-ink/40 mt-0.5">
                           {formatDate(conv.updated_at)}
                         </p>
                       </div>
                       <button
                         onClick={(e) => handleDelete(e, conv.id)}
-                        className="opacity-0 group-hover:opacity-100 text-[#32373c]/30 hover:text-red-500 transition-all flex-none"
+                        className="opacity-0 group-hover:opacity-100 text-ink/30 hover:text-red-500 transition-all flex-none"
                         aria-label="Eliminar conversa"
                       >
                         <svg viewBox="0 0 16 16" fill="currentColor" className="w-3.5 h-3.5">
@@ -646,11 +646,11 @@ export function AiChat() {
               <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0">
                 {loadingMessages ? (
                   <div className="flex items-center justify-center py-12">
-                    <div className="w-4 h-4 border-2 border-[#111514]/20 border-t-[#111514] rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-ink/20 border-t-ink rounded-full animate-spin" />
                   </div>
                 ) : messages.length === 0 ? (
                   <div className="space-y-3">
-                    <p className="text-[12px] text-[#32373c]/50 text-center">
+                    <p className="text-[12px] text-ink/50 text-center">
                       Pergunta-me sobre serviços, finanças, CRM ou equipa.
                     </p>
                     <div className="space-y-2">
@@ -658,7 +658,7 @@ export function AiChat() {
                         <button
                           key={s}
                           onClick={() => send(s)}
-                          className="w-full text-left text-[12px] bg-[#f5f5f0] hover:bg-[#ebebea] text-[#32373c] px-3 py-2 rounded-xl transition-colors"
+                          className="w-full text-left text-[12px] bg-paper hover:bg-[#ebebea] text-ink px-3 py-2 rounded-xl transition-colors"
                         >
                           {s}
                         </button>
@@ -671,8 +671,8 @@ export function AiChat() {
                       <div
                         className={`${msg.role === "assistant" && msg.content.includes("[[sugestao:") ? "w-full" : "max-w-[85%]"} text-[13px] leading-relaxed px-3 py-2 rounded-xl break-words ${
                           msg.role === "user"
-                            ? "bg-[#111514] text-white rounded-br-sm whitespace-pre-wrap"
-                            : "bg-[#f5f5f0] text-[#32373c] rounded-bl-sm"
+                            ? "bg-ink text-white rounded-br-sm whitespace-pre-wrap"
+                            : "bg-paper text-ink rounded-bl-sm"
                         }`}
                       >
                         {msg.role === "user"
@@ -688,7 +688,7 @@ export function AiChat() {
               {/* Input */}
               <div className="border-t border-black/8 p-3 flex-none">
                 {(dictation.listening || dictation.error) && (
-                  <p className={`text-[12px] mb-2 px-1 ${dictation.error ? "text-red-600" : "text-[#32373c]/70"}`}>
+                  <p className={`text-[12px] mb-2 px-1 ${dictation.error ? "text-red-600" : "text-ink/70"}`}>
                     {dictation.error ?? (dictation.interim ? `“${dictation.interim}”` : `A ouvir…${voiceMode ? " (envia quando parares de falar)" : ""}`)}
                   </p>
                 )}
@@ -701,7 +701,7 @@ export function AiChat() {
                     onKeyDown={handleKey}
                     placeholder="Faz uma pergunta…"
                     disabled={streaming}
-                    className="flex-1 resize-none text-[13px] bg-[#f5f5f0] text-[#32373c] placeholder-[#32373c]/35 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-[#111514]/20 transition-all disabled:opacity-50 min-h-[36px] max-h-[120px] overflow-y-auto"
+                    className="flex-1 resize-none text-[13px] bg-paper text-ink placeholder-ink/35 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-ink/20 transition-all disabled:opacity-50 min-h-[36px] max-h-[120px] overflow-y-auto"
                     style={{ scrollbarWidth: "none" }}
                   />
                   {dictation.supported && (
@@ -709,7 +709,7 @@ export function AiChat() {
                       onClick={() => (dictation.listening ? dictation.stop() : dictation.start())}
                       disabled={streaming}
                       aria-label={dictation.listening ? "Parar de ouvir" : "Falar"}
-                      className={`flex-none w-9 h-9 rounded-xl flex items-center justify-center transition-colors active:scale-95 disabled:opacity-30 ${dictation.listening ? "bg-red-500 text-white animate-pulse" : "bg-[#f5f5f0] text-[#32373c] hover:bg-[#ebebea]"}`}
+                      className={`flex-none w-9 h-9 rounded-xl flex items-center justify-center transition-colors active:scale-95 disabled:opacity-30 ${dictation.listening ? "bg-red-500 text-white animate-pulse" : "bg-paper text-ink hover:bg-[#ebebea]"}`}
                     >
                       <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
                         <path fillRule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clipRule="evenodd" />
@@ -719,7 +719,7 @@ export function AiChat() {
                   <button
                     onClick={() => send()}
                     disabled={!input.trim() || streaming}
-                    className="flex-none w-9 h-9 rounded-xl bg-[#111514] text-white flex items-center justify-center hover:bg-[#32373c] transition-colors disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
+                    className="flex-none w-9 h-9 rounded-xl bg-ink text-white flex items-center justify-center hover:bg-port transition-colors disabled:opacity-30 disabled:cursor-not-allowed active:scale-95"
                   >
                     <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
                       <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />

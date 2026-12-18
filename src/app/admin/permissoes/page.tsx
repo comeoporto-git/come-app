@@ -23,15 +23,15 @@ export default async function PermissoesPage() {
   const defaults = buildDefaults();
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-8 space-y-6">
         {/* Role legend */}
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <h2 className="text-sm font-semibold text-gray-700 mb-4">Roles</h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             {([
               { role: "Admin",       color: "bg-purple-100 text-purple-700", desc: "Acesso total à plataforma" },
-              { role: "Guide",       color: "bg-[#667470]/10 text-[#667470]", desc: "Tour do dia e despesas" },
+              { role: "Guide",       color: "bg-brand/10 text-brand", desc: "Tour do dia e despesas" },
               { role: "Super Guide", color: "bg-blue-100 text-blue-700",    desc: "Guide + faturas em falta" },
               { role: "Accountant",  color: "bg-orange-100 text-orange-700", desc: "Portal de contabilidade" },
               { role: "Chef",        color: "bg-red-100 text-red-700",       desc: "Igual ao Guide" },

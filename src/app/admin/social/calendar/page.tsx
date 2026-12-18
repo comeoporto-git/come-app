@@ -1,7 +1,6 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { supabase } from "@/lib/notion";
-import { SocialBreadcrumb } from "@/components/social/SocialBreadcrumb";
 import { PostCalendar, type CalendarPost } from "@/components/social/PostCalendar";
 
 export default async function SocialCalendarPage() {
@@ -23,12 +22,10 @@ export default async function SocialCalendarPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <SocialBreadcrumb crumbs={[{ label: "Calendário" }]} />
-      <main className="max-w-4xl mx-auto px-4 py-6 space-y-5">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-6 space-y-5">
         <div>
-          <h1 className="text-white font-bold text-lg">Calendário</h1>
-          <p className="text-white/60 text-sm mt-0.5">
+          <p className="text-ink-muted text-sm">
             Publicações agendadas. Arrasta as aprovadas por agendar para um dia, ou arrasta uma publicação já agendada
             para outro dia para a reagendar.
           </p>

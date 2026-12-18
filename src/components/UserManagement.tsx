@@ -51,7 +51,7 @@ export function UserManagement({ members: initialMembers }: { members: TeamMembe
       ) : (
         <button
           onClick={() => setShowAddForm(true)}
-          className="w-full px-5 py-3 text-sm text-[#667470] font-medium hover:bg-gray-50 transition-colors flex items-center gap-2 border-b border-gray-50"
+          className="w-full px-5 py-3 text-sm text-brand font-medium hover:bg-gray-50 transition-colors flex items-center gap-2 border-b border-gray-50"
         >
           <span className="text-lg leading-none">+</span>
           Adicionar membro
@@ -146,13 +146,13 @@ function UserRow({
     <li className="px-5 py-3.5">
       <div className="flex items-center gap-3">
         {/* Avatar */}
-        <div className="w-9 h-9 rounded-full bg-[#667470]/15 flex items-center justify-center text-xs font-bold text-[#667470] flex-shrink-0">
+        <div className="w-9 h-9 rounded-full bg-brand/15 flex items-center justify-center text-xs font-bold text-brand flex-shrink-0">
           {initials}
         </div>
 
         {/* Info */}
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-[#32373c] truncate">{member.name}</p>
+          <p className="text-sm font-medium text-ink truncate">{member.name}</p>
           <p className="text-xs text-gray-400 truncate">{email || <span className="italic text-gray-300">sem email</span>}</p>
           {iban && (
             <p className="text-xs text-gray-400 font-mono truncate">{iban}</p>
@@ -162,7 +162,7 @@ function UserRow({
         {/* Edit contact button */}
         <button
           onClick={() => { setEditingContact(true); setEditingRole(false); }}
-          className="text-xs text-gray-300 hover:text-[#667470] transition-colors flex-shrink-0 px-1"
+          className="text-xs text-gray-300 hover:text-brand transition-colors flex-shrink-0 px-1"
           title="Editar contacto"
         >
           ✏️
@@ -177,7 +177,7 @@ function UserRow({
           }`}
           title={isCompany ? "Empresa: não emite honorários. Clica para marcar como pessoa." : "Marcar como empresa (não emite honorários)"}
         >
-          🏢 {isCompany ? "Empresa" : "Empresa?"}
+          {isCompany ? "Empresa" : "Empresa?"}
         </button>
 
         {/* Role badge / editor */}
@@ -188,7 +188,7 @@ function UserRow({
                 defaultValue={role}
                 disabled={savingRole}
                 onChange={(e) => handleRoleChange(e.target.value as TeamMember["role"])}
-                className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 bg-white disabled:opacity-50"
+                className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand/30 bg-white disabled:opacity-50"
                 autoFocus
               >
                 {ALL_ROLES.map((r) => (
@@ -196,7 +196,7 @@ function UserRow({
                 ))}
               </select>
               {savingRole && (
-                <div className="w-3.5 h-3.5 border-2 border-[#667470]/30 border-t-[#667470] rounded-full animate-spin" />
+                <div className="w-3.5 h-3.5 border-2 border-brand/30 border-t-brand rounded-full animate-spin" />
               )}
               {!savingRole && (
                 <button
@@ -227,35 +227,35 @@ function UserRow({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Nome"
-            className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 w-full"
+            className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand/30 w-full"
           />
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Email"
-            className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 w-full"
+            className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand/30 w-full"
           />
           <input
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="Telefone"
-            className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 w-full"
+            className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand/30 w-full"
           />
           <input
             type="text"
             value={iban}
             onChange={(e) => setIban(e.target.value)}
             placeholder="IBAN"
-            className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 font-mono w-full"
+            className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand/30 font-mono w-full"
           />
           {contactError && <p className="text-xs text-red-500">{contactError}</p>}
           <div className="flex gap-2">
             <button
               onClick={handleContactSave}
               disabled={savingContact}
-              className="flex-1 text-xs bg-[#667470] text-white rounded-lg px-3 py-2 font-medium disabled:opacity-50 hover:bg-[#556360] transition-colors"
+              className="flex-1 text-xs bg-brand text-white rounded-lg px-3 py-2 font-medium disabled:opacity-50 hover:bg-brand-hover transition-colors"
             >
               {savingContact ? "A guardar…" : "Guardar"}
             </button>
@@ -308,14 +308,14 @@ function AddMemberForm({
 
   return (
     <form onSubmit={handleSubmit} className="px-5 py-4 border-t border-gray-100 bg-gray-50/60 flex flex-col gap-2.5">
-      <p className="text-xs font-semibold text-[#32373c] mb-0.5">Novo membro</p>
+      <p className="text-xs font-semibold text-ink mb-0.5">Novo membro</p>
       <input
         required
         type="text"
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="Nome *"
-        className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 bg-white w-full"
+        className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand/30 bg-white w-full"
       />
       <input
         required
@@ -323,26 +323,26 @@ function AddMemberForm({
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="Email *"
-        className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 bg-white w-full"
+        className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand/30 bg-white w-full"
       />
       <input
         type="tel"
         value={phone}
         onChange={(e) => setPhone(e.target.value)}
         placeholder="Telefone"
-        className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 bg-white w-full"
+        className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand/30 bg-white w-full"
       />
       <input
         type="text"
         value={iban}
         onChange={(e) => setIban(e.target.value)}
         placeholder="IBAN"
-        className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 bg-white font-mono w-full"
+        className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand/30 bg-white font-mono w-full"
       />
       <select
         value={role}
         onChange={(e) => setRole(e.target.value as TeamMember["role"])}
-        className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 bg-white w-full"
+        className="text-xs border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand/30 bg-white w-full"
       >
         {ALL_ROLES.map((r) => (
           <option key={r} value={r}>{r}</option>
@@ -353,7 +353,7 @@ function AddMemberForm({
         <button
           type="submit"
           disabled={saving}
-          className="flex-1 text-xs bg-[#667470] text-white rounded-lg px-3 py-2 font-medium disabled:opacity-50 hover:bg-[#556360] transition-colors"
+          className="flex-1 text-xs bg-brand text-white rounded-lg px-3 py-2 font-medium disabled:opacity-50 hover:bg-brand-hover transition-colors"
         >
           {saving ? "A criar…" : "Criar membro"}
         </button>

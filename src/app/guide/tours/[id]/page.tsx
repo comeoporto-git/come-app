@@ -375,7 +375,7 @@ async function TourPageContent({
                         {tour.phoneNumber && (
                           <a
                             href={`tel:${tour.phoneNumber}`}
-                            className="text-[#667470] hover:text-[#32373c] transition-colors p-1 flex-shrink-0"
+                            className="text-brand hover:text-ink transition-colors p-1 flex-shrink-0"
                             aria-label={`Call ${tour.phoneNumber}`}
                             title={`Call ${tour.phoneNumber}`}
                           >
@@ -502,7 +502,7 @@ async function TourPageContent({
                 <ol className="divide-y divide-gray-50">
                   {steps.map((step, i) => (
                     <li key={step.id} className="px-4 py-3 flex items-start gap-3">
-                      <span className="w-6 h-6 rounded-full bg-[#667470]/10 text-[#667470] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+                      <span className="w-6 h-6 rounded-full bg-brand/10 text-brand text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-gray-800">{step.title}</p>
                         {step.description && <p className="text-sm text-gray-500 mt-0.5 whitespace-pre-line">{step.description}</p>}
@@ -545,7 +545,7 @@ async function TourPageContent({
                               <span
                                 key={i}
                                 title={closed ? `${label}: fechado` : `${label}: ${formatDayHours(row)}`}
-                                className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${closed ? "bg-gray-50 text-gray-300" : "bg-emerald-50 text-emerald-700"} ${isTourDay ? "ring-2 ring-[#667470]" : ""}`}
+                                className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${closed ? "bg-gray-50 text-gray-300" : "bg-emerald-50 text-emerald-700"} ${isTourDay ? "ring-2 ring-brand" : ""}`}
                               >
                                 {label.slice(0, 3)}
                               </span>
@@ -614,7 +614,7 @@ async function TourPageContent({
                         </div>
                         <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-[#667470]"
+                            className="h-full rounded-full bg-brand"
                             style={{ width: `${maxCategoryTotal > 0 ? (total / maxCategoryTotal) * 100 : 0}%` }}
                           />
                         </div>
@@ -683,7 +683,7 @@ async function TourPageContent({
               >
                 <button
                   type="submit"
-                  className="w-full bg-[#32373c] text-white font-semibold py-3.5 rounded-2xl text-sm hover:bg-[#1a2018] transition-colors active:scale-[0.98] tracking-wide"
+                  className="w-full bg-ink text-white font-semibold py-3.5 rounded-2xl text-sm hover:bg-port transition-colors active:scale-[0.98] tracking-wide"
                 >
                   Fechar Serviço e Despesas
                 </button>
@@ -746,7 +746,7 @@ function TeamMemberField({
         {phone && (
           <a
             href={`tel:${phone}`}
-            className="text-[#667470] hover:text-[#32373c] transition-colors p-1 flex-shrink-0"
+            className="text-brand hover:text-ink transition-colors p-1 flex-shrink-0"
             aria-label={`Call ${name}`}
             title={`Call ${name}`}
           >

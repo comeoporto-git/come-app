@@ -395,7 +395,7 @@ export function EditExpenseModal({
                         <button
                           type="button"
                           onMouseDown={() => { update("supplier", f.name); setQuery(f.name); setShowList(false); }}
-                          className="w-full text-left px-3 py-2.5 text-sm text-[#32373c] hover:bg-[#667470]/10 first:rounded-t-xl last:rounded-b-xl"
+                          className="w-full text-left px-3 py-2.5 text-sm text-ink hover:bg-brand/10 first:rounded-t-xl last:rounded-b-xl"
                         >
                           {f.name}
                         </button>
@@ -407,7 +407,7 @@ export function EditExpenseModal({
                           type="button"
                           onMouseDown={handleCreateFornecedor}
                           disabled={creatingFornecedor}
-                          className="w-full text-left px-3 py-2.5 text-sm text-[#667470] font-semibold hover:bg-[#667470]/10 border-t border-gray-100 first:border-t-0 last:rounded-b-xl disabled:opacity-50"
+                          className="w-full text-left px-3 py-2.5 text-sm text-brand font-semibold hover:bg-brand/10 border-t border-gray-100 first:border-t-0 last:rounded-b-xl disabled:opacity-50"
                         >
                           {creatingFornecedor ? "A criar…" : `+ Criar "${query.trim()}"`}
                         </button>
@@ -585,15 +585,15 @@ export function EditExpenseModal({
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => cameraRef.current?.click()}
-                    className="flex items-center justify-center gap-2 border border-dashed border-[#667470]/40 rounded-xl py-3 text-sm text-[#667470] bg-[#667470]/5 hover:bg-[#667470]/10 transition-colors font-medium"
+                    className="flex items-center justify-center gap-2 border border-dashed border-brand/40 rounded-xl py-3 text-sm text-brand bg-brand/5 hover:bg-brand/10 transition-colors font-medium"
                   >
-                    📷 Tirar Foto
+                    Tirar Foto
                   </button>
                   <button
                     onClick={() => fileRef.current?.click()}
                     className="flex items-center justify-center gap-2 border border-dashed border-gray-300 rounded-xl py-3 text-sm text-gray-500 hover:bg-gray-50 transition-colors font-medium"
                   >
-                    🖼️ Carregar Ficheiro
+                    Carregar Ficheiro
                   </button>
                 </div>
               )}
@@ -602,7 +602,7 @@ export function EditExpenseModal({
             <button
               onClick={handleSave}
               disabled={saving || !form.supplier || form.totalCost === 0}
-              className="w-full bg-[#32373c] text-white font-semibold py-3.5 rounded-2xl text-sm disabled:opacity-50 hover:bg-[#1a2018] active:scale-[0.98] transition-colors"
+              className="w-full bg-ink text-white font-semibold py-3.5 rounded-2xl text-sm disabled:opacity-50 hover:bg-port active:scale-[0.98] transition-colors"
             >
               {saving ? "A guardar…" : "Guardar Alterações"}
             </button>
@@ -649,7 +649,7 @@ function InvoicePreview({ url, onZoom }: { url: string; onZoom: (src: string) =>
         <span className="text-2xl">📄</span>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-700">Fatura em PDF</p>
-          <p className="text-xs text-[#667470]">Toque para abrir</p>
+          <p className="text-xs text-brand">Toque para abrir</p>
         </div>
         <span className="text-xs text-gray-400">↗</span>
       </a>

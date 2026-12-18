@@ -72,7 +72,7 @@ export function PostCaptionEditor({ postId, initialCaption }: { postId: string; 
         disabled={isPending}
         rows={10}
         placeholder="Ainda sem legenda."
-        className="w-full text-sm text-[#32373c] bg-gray-50 rounded-xl p-3 resize-y leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#667470]/30 disabled:opacity-50"
+        className="w-full text-sm text-ink bg-gray-50 rounded-xl p-3 resize-y leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50"
       />
 
       <div className="flex items-center gap-3 mt-2">
@@ -80,7 +80,7 @@ export function PostCaptionEditor({ postId, initialCaption }: { postId: string; 
           type="button"
           onClick={handleSave}
           disabled={isPending || !dirty}
-          className="text-xs font-semibold bg-[#32373c] hover:bg-[#202427] text-white px-4 py-2 rounded-xl transition-colors disabled:opacity-40"
+          className="text-xs font-semibold bg-ink hover:bg-port text-white px-4 py-2 rounded-xl transition-colors disabled:opacity-40"
         >
           {isSaving ? "A guardar…" : "Guardar edição"}
         </button>

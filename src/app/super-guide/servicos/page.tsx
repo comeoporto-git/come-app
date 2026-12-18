@@ -32,11 +32,11 @@ export default async function SuperGuideServicosPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <header className="bg-[#7b8b87] sticky top-0 z-10">
+    <div className="min-h-screen bg-paper text-ink">
+      <header className="bg-sage sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/super-guide/gestao-servicos" className="text-white/40 hover:text-white transition-colors text-lg leading-none">
+            <Link href="/super-guide/gestao-servicos" className="text-ink-muted hover:text-ink transition-colors text-lg leading-none">
               ←
             </Link>
             <Link href="/">
@@ -50,9 +50,9 @@ export default async function SuperGuideServicosPage() {
             </Link>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-xs text-white/50 font-medium uppercase tracking-widest">Serviços</span>
+            <span className="text-xs text-ink-muted font-medium uppercase tracking-widest">Serviços</span>
             <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
-              <button className="text-xs text-white/40 hover:text-white transition-colors">Sair</button>
+              <button className="text-xs text-ink-muted hover:text-ink transition-colors">Sair</button>
             </form>
           </div>
         </div>
@@ -61,7 +61,7 @@ export default async function SuperGuideServicosPage() {
       <main className="max-w-5xl mx-auto px-4 py-8 space-y-8">
         {todays.length > 0 && (
           <section>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/80 mb-3">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-ink mb-3">
               Hoje · {todays.length}
             </h2>
             <ul className="flex flex-col gap-4">

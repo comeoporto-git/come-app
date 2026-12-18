@@ -32,9 +32,9 @@ function ActionRow({ action, weekOf }: { action: CRMWeeklyAction; weekOf: string
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-semibold text-[#32373c]">{action.account_name}</span>
+            <span className="text-sm font-semibold text-ink">{action.account_name}</span>
             <span className={`text-xs px-2 py-0.5 rounded-full ${action.action_type === "call" ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"}`}>
-              {action.action_type === "call" ? "📞 Chamada" : "✉️ Email"}
+              {action.action_type === "call" ? "Chamada" : "Email"}
             </span>
           </div>
           {action.contact_name && (
@@ -48,7 +48,7 @@ function ActionRow({ action, weekOf }: { action: CRMWeeklyAction; weekOf: string
 
           {action.suggested_script && (
             <div className="mt-2">
-              <button onClick={() => setShowScript(!showScript)} className="text-xs text-[#667470] hover:underline">
+              <button onClick={() => setShowScript(!showScript)} className="text-xs text-brand hover:underline">
                 {showScript ? "▲ Ocultar guião" : "▼ Ver guião"}
               </button>
               {showScript && (
@@ -81,7 +81,7 @@ function ActionRow({ action, weekOf }: { action: CRMWeeklyAction; weekOf: string
             <button
               onClick={() => updateStatus("done")}
               disabled={isPending}
-              className="px-2 py-1 rounded-lg text-xs bg-[#667470] text-white hover:bg-[#556360] transition-colors font-medium disabled:opacity-50"
+              className="px-2 py-1 rounded-lg text-xs bg-brand text-white hover:bg-brand-hover transition-colors font-medium disabled:opacity-50"
             >✓</button>
           )}
           {!isSkipped && (
@@ -143,7 +143,7 @@ export function WeeklyActionsClient({ actions, weekOf }: { actions: CRMWeeklyAct
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-4">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <p className="text-sm font-semibold text-[#32373c]">{doneCount}/{actions.length} concluídas</p>
+            <p className="text-sm font-semibold text-ink">{doneCount}/{actions.length} concluídas</p>
             <p className="text-xs text-gray-400 mt-0.5">Semana de {new Date(weekOf + "T00:00:00").toLocaleDateString("pt-PT", { day: "numeric", month: "long" })}</p>
           </div>
           <button
@@ -151,11 +151,11 @@ export function WeeklyActionsClient({ actions, weekOf }: { actions: CRMWeeklyAct
             disabled={isGenerating || isPending}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors disabled:opacity-50"
           >
-            {isGenerating ? "A gerar…" : "✨ Regenerar"}
+            {isGenerating ? "A gerar…" : "Regenerar"}
           </button>
         </div>
         <div className="w-full bg-gray-100 rounded-full h-2">
-          <div className="bg-[#667470] h-2 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
+          <div className="bg-brand h-2 rounded-full transition-all" style={{ width: `${progressPct}%` }} />
         </div>
         {msg && <p className="text-xs text-purple-600 mt-2">{msg}</p>}
       </div>
@@ -163,7 +163,7 @@ export function WeeklyActionsClient({ actions, weekOf }: { actions: CRMWeeklyAct
       {/* Calls */}
       {calls.length > 0 && (
         <div className="mb-4">
-          <h2 className="text-sm font-semibold text-white/80 mb-2 px-1">📞 Chamadas ({calls.length})</h2>
+          <h2 className="text-sm font-semibold text-ink mb-2 px-1">Chamadas ({calls.length})</h2>
           <div className="space-y-2">
             {calls.map((a) => <ActionRow key={a.id} action={a} weekOf={weekOf} />)}
           </div>
@@ -173,7 +173,7 @@ export function WeeklyActionsClient({ actions, weekOf }: { actions: CRMWeeklyAct
       {/* Emails */}
       {emails.length > 0 && (
         <div>
-          <h2 className="text-sm font-semibold text-white/80 mb-2 px-1">✉️ Emails ({emails.length})</h2>
+          <h2 className="text-sm font-semibold text-ink mb-2 px-1">Emails ({emails.length})</h2>
           <div className="space-y-2">
             {emails.map((a) => <ActionRow key={a.id} action={a} weekOf={weekOf} />)}
           </div>
@@ -183,14 +183,14 @@ export function WeeklyActionsClient({ actions, weekOf }: { actions: CRMWeeklyAct
       {actions.length === 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           <p className="text-2xl mb-2">🎯</p>
-          <p className="text-sm font-semibold text-[#32373c] mb-1">Sem ações para esta semana</p>
+          <p className="text-sm font-semibold text-ink mb-1">Sem ações para esta semana</p>
           <p className="text-xs text-gray-400 mb-4">Clica em &ldquo;Regenerar&rdquo; para a IA gerar a tua lista</p>
           <button
             onClick={handleRegenerate}
             disabled={isGenerating}
-            className="px-6 py-2.5 bg-[#667470] text-white rounded-xl text-sm font-medium hover:bg-[#556360] transition-colors disabled:opacity-50"
+            className="px-6 py-2.5 bg-brand text-white rounded-xl text-sm font-medium hover:bg-brand-hover transition-colors disabled:opacity-50"
           >
-            {isGenerating ? "A gerar…" : "✨ Gerar ações da semana"}
+            {isGenerating ? "A gerar…" : "Gerar ações da semana"}
           </button>
           {msg && <p className="text-xs text-gray-500 mt-2">{msg}</p>}
         </div>

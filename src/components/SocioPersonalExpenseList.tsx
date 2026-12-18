@@ -24,7 +24,7 @@ export function SocioPersonalExpenseList({
   return (
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-5 py-3.5 border-b border-gray-50">
-        <h2 className="text-sm font-semibold text-[#32373c]">Despesas Pessoais a Redistribuir</h2>
+        <h2 className="text-sm font-semibold text-ink">Despesas Pessoais a Redistribuir</h2>
         <p className="text-xs text-gray-400 mt-0.5">
           Despesas pagas com o cartão da empresa para uso pessoal de um sócio
         </p>
@@ -34,7 +34,7 @@ export function SocioPersonalExpenseList({
               <span key={`${t.from}-${t.to}`} className="text-xs text-gray-500">
                 <span className="font-medium text-gray-600">{t.from}</span> deve a{" "}
                 <span className="font-medium text-gray-600">{t.to}</span>:{" "}
-                <span className="font-semibold text-[#32373c]">€{t.amount.toFixed(2)}</span>
+                <span className="font-semibold text-ink">€{t.amount.toFixed(2)}</span>
               </span>
             ))}
           </div>
@@ -138,7 +138,7 @@ function SocioExpenseRow({ expense, onEdit }: { expense: Transaction; onEdit: ()
         title="Editar despesa"
         className="min-w-0 flex-1 text-left rounded-lg -mx-1.5 px-1.5 -my-1 py-1 hover:bg-gray-50 transition-colors"
       >
-        <p className="text-sm font-semibold text-[#32373c] truncate">
+        <p className="text-sm font-semibold text-ink truncate">
           {expense.supplier || "—"} <span className="text-gray-400 font-normal">· {payer}</span>
         </p>
         <p className="text-xs text-gray-400">

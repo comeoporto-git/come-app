@@ -62,14 +62,14 @@ export function FornecedorDetailClient({
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-5 py-4">
         <Link
           href="/admin/fornecedores"
-          className="text-xs text-gray-400 hover:text-[#667470] transition-colors mb-2 inline-flex items-center gap-1"
+          className="text-xs text-gray-400 hover:text-brand transition-colors mb-2 inline-flex items-center gap-1"
         >
           ← Fornecedores
         </Link>
 
         <div className="flex items-start justify-between mt-1 gap-4 flex-wrap">
           <div className="min-w-0">
-            <h1 className="text-base font-bold text-[#32373c]">{current.name}</h1>
+            <h1 className="text-base font-bold text-ink">{current.name}</h1>
             <p className="text-xs text-gray-400 mt-0.5">
               {transactions.length} {transactions.length === 1 ? "transação" : "transações"}
             </p>
@@ -79,11 +79,11 @@ export function FornecedorDetailClient({
                 <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-500">
                   {current.categoria && <span>{current.categoria}</span>}
                   {current.contact && <span>{current.contact}</span>}
-                  {current.email && <a href={`mailto:${current.email}`} className="hover:text-[#667470]">{current.email}</a>}
+                  {current.email && <a href={`mailto:${current.email}`} className="hover:text-brand">{current.email}</a>}
                   {current.iban && <span>IBAN: <span className="text-gray-600 font-medium">{current.iban}</span></span>}
                   {current.contribuinte && <span>Contribuinte: <span className="text-gray-600 font-medium">{current.contribuinte}</span></span>}
                 </div>
-                <button onClick={() => setEditing(true)} className="mt-2 text-xs text-gray-400 hover:text-[#667470] transition-colors">
+                <button onClick={() => setEditing(true)} className="mt-2 text-xs text-gray-400 hover:text-brand transition-colors">
                   Editar detalhes
                 </button>
               </>
@@ -95,7 +95,7 @@ export function FornecedorDetailClient({
                     <input
                       name="name"
                       defaultValue={current.name ?? ""}
-                      className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+                      className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand/30"
                     />
                   </div>
                   <div>
@@ -103,7 +103,7 @@ export function FornecedorDetailClient({
                     <select
                       name="categoria"
                       defaultValue={current.categoria ?? ""}
-                      className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-[#667470]/30 bg-white"
+                      className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand/30 bg-white"
                     >
                       <option value="">Sem categoria</option>
                       {current.categoria && !CATEGORIA_NAMES.includes(current.categoria) && (
@@ -125,7 +125,7 @@ export function FornecedorDetailClient({
                       <input
                         name={name}
                         defaultValue={defaultValue ?? ""}
-                        className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+                        className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand/30"
                       />
                     </div>
                   ))}
@@ -135,7 +135,7 @@ export function FornecedorDetailClient({
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-3 py-1.5 bg-[#667470] text-white rounded-lg text-xs font-medium hover:bg-[#556360] transition-colors disabled:opacity-50"
+                    className="px-3 py-1.5 bg-brand text-white rounded-lg text-xs font-medium hover:bg-brand-hover transition-colors disabled:opacity-50"
                   >
                     {saving ? "A guardar…" : "Guardar"}
                   </button>
@@ -153,7 +153,7 @@ export function FornecedorDetailClient({
 
           <div className="text-right shrink-0">
             <p className="text-xs text-gray-400">Total</p>
-            <p className="text-base font-bold text-[#32373c]">{total.toFixed(2)} €</p>
+            <p className="text-base font-bold text-ink">{total.toFixed(2)} €</p>
           </div>
         </div>
       </div>
@@ -161,7 +161,7 @@ export function FornecedorDetailClient({
       {/* Transactions */}
       <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <div className="px-5 py-3.5 border-b border-gray-50">
-          <h2 className="text-sm font-semibold text-[#32373c]">Transações</h2>
+          <h2 className="text-sm font-semibold text-ink">Transações</h2>
         </div>
         {transactions.length === 0 ? (
           <div className="px-5 py-10 text-center text-gray-400 text-sm">
@@ -177,7 +177,7 @@ export function FornecedorDetailClient({
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-medium text-[#32373c] truncate">
+                    <p className="text-sm font-medium text-ink truncate">
                       {t.supplier || "Despesa"}
                     </p>
                     {t.invoiceId && (
@@ -212,7 +212,7 @@ export function FornecedorDetailClient({
                       {t.status}
                     </span>
                   )}
-                  <p className="text-sm font-semibold text-[#32373c] min-w-[70px] text-right">
+                  <p className="text-sm font-semibold text-ink min-w-[70px] text-right">
                     {t.totalCost.toFixed(2)} €
                   </p>
                 </div>

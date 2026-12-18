@@ -65,13 +65,13 @@ export function PostPublishPanel({
               value={dateValue}
               onChange={(e) => setDateValue(e.target.value)}
               disabled={isPending}
-              className="flex-1 text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 disabled:opacity-50"
+              className="flex-1 text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50"
             />
             <button
               type="button"
               onClick={handleSchedule}
               disabled={isPending || !dateValue}
-              className="text-sm font-semibold bg-[#32373c] hover:bg-[#202427] text-white px-4 py-2 rounded-xl transition-colors disabled:opacity-40"
+              className="text-sm font-semibold bg-ink hover:bg-port text-white px-4 py-2 rounded-xl transition-colors disabled:opacity-40"
             >
               {status === "scheduled" ? "Reagendar" : "Agendar"}
             </button>
@@ -101,7 +101,7 @@ export function PostPublishPanel({
               onChange={(e) => setPermalink(e.target.value)}
               placeholder="https://www.instagram.com/p/..."
               disabled={isPending}
-              className="flex-1 text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 disabled:opacity-50"
+              className="flex-1 text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50"
             />
             <button
               type="button"
@@ -121,7 +121,7 @@ export function PostPublishPanel({
             Publicada{publishedAt ? ` em ${new Date(publishedAt).toLocaleDateString("pt-PT")}` : ""}
           </p>
           {igPermalink && (
-            <a href={igPermalink} target="_blank" rel="noreferrer" className="text-xs text-[#667470] underline break-all">
+            <a href={igPermalink} target="_blank" rel="noreferrer" className="text-xs text-brand underline break-all">
               {igPermalink}
             </a>
           )}

@@ -44,8 +44,8 @@ export default async function AnalyticsPage() {
   const clientNameMap = await resolvePageTitles(topClientIds);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c] overflow-x-hidden">
-      <main className="w-full max-w-6xl mx-auto px-4 py-6 overflow-x-hidden">
+    <div className="min-h-screen text-ink overflow-x-hidden">
+      <main className="w-full max-w-6xl px-4 md:px-8 py-6 overflow-x-hidden">
         <AnalyticsDashboard
           tours={tours}
           transactions={transactions}

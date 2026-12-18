@@ -7,7 +7,7 @@ import type { GuideEntry } from "@/lib/companyGuide";
 
 const slug = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-const input = "w-full text-[13px] border border-black/15 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-[#111514]/15";
+const input = "w-full text-[13px] border border-black/15 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-ink/15";
 
 type Draft = { id?: string; section: string; title: string; content: string; active: boolean };
 
@@ -34,7 +34,7 @@ function Editor({ draft, sections, onCancel }: { draft: Draft; sections: string[
             if (r.error) setErr(r.error);
             else { onCancel(); router.refresh(); }
           })}
-          className="text-[13px] font-semibold text-white bg-[#111514] px-4 py-1.5 rounded-xl disabled:opacity-40"
+          className="text-[13px] font-semibold text-white bg-ink px-4 py-1.5 rounded-xl disabled:opacity-40"
         >
           Guardar
         </button>
@@ -59,7 +59,7 @@ export function GuideClient({ entries, sections }: { entries: GuideEntry[]; sect
         {editing === "new" ? (
           <Editor draft={{ section: "Respostas", title: "", content: "", active: true }} sections={sections} onCancel={() => setEditing(null)} />
         ) : (
-          <button onClick={() => setEditing("new")} className="text-[13px] font-semibold text-[#32373c]/70 hover:text-[#32373c]">+ Nova regra no guia</button>
+          <button onClick={() => setEditing("new")} className="text-[13px] font-semibold text-ink/70 hover:text-ink">+ Nova regra no guia</button>
         )}
       </div>
 
@@ -82,11 +82,11 @@ export function GuideClient({ entries, sections }: { entries: GuideEntry[]; sect
                       <p className="text-[13px] text-gray-600 whitespace-pre-line">{e.content}</p>
                     </div>
                     <div className="flex flex-col items-end gap-1 shrink-0 text-[12px]">
-                      <button onClick={() => setEditing(e.id)} className="text-gray-400 hover:text-[#32373c]">Editar</button>
+                      <button onClick={() => setEditing(e.id)} className="text-gray-400 hover:text-ink">Editar</button>
                       <button
                         disabled={pending}
                         onClick={() => start(async () => { await saveGuideEntryAction({ ...e, active: !e.active }); router.refresh(); })}
-                        className="text-gray-400 hover:text-[#32373c]"
+                        className="text-gray-400 hover:text-ink"
                       >
                         {e.active ? "Desativar" : "Ativar"}
                       </button>

@@ -29,7 +29,7 @@ const STATUS_LABEL: Record<string, string> = {
   failed: "Falhou",
 };
 
-const input = "w-full text-[13px] border border-black/15 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-[#111514]/15 bg-white";
+const input = "w-full text-[13px] border border-black/15 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-ink/15 bg-white";
 const lbl = "text-[11px] font-medium text-gray-400";
 
 const noopSubscribe = () => () => {};
@@ -48,7 +48,7 @@ function Row({ label, value }: { label: string; value: unknown }) {
   return (
     <div className="flex gap-2 text-[13px]">
       <span className="text-gray-400 w-40 shrink-0">{label}</span>
-      <span className="text-[#32373c] break-words min-w-0">{String(value)}</span>
+      <span className="text-ink break-words min-w-0">{String(value)}</span>
     </div>
   );
 }
@@ -331,7 +331,7 @@ type RecChange = {
 /** A value that opens its page when it's a linked record (service, client, guide…). */
 function Val({ text, url }: { text: string; url: string | null | undefined }) {
   if (!url || text === "—") return <>{text}</>;
-  return <Link href={url} className="underline decoration-dotted underline-offset-2 hover:text-[#111514]">{text} ↗</Link>;
+  return <Link href={url} className="underline decoration-dotted underline-offset-2 hover:text-ink">{text} ↗</Link>;
 }
 
 /** Page of a linked value, also for proposals made before links were stored. */
@@ -509,11 +509,11 @@ export function SuggestionCard({ s, saleOptions }: { s: InboxSuggestion; saleOpt
               </>
             ) : (
               <>
-                <button disabled={pending} onClick={accept} className="text-[13px] font-semibold text-white bg-[#111514] hover:bg-[#32373c] px-4 py-1.5 rounded-xl disabled:opacity-40">
+                <button disabled={pending} onClick={accept} className="text-[13px] font-semibold text-white bg-ink hover:bg-port px-4 py-1.5 rounded-xl disabled:opacity-40">
                   {pending ? "A executar…" : s.kind === "reply" ? (editing ? "Enviar alterado" : "Aceitar e enviar") : s.kind === "record_change" ? (editing ? "Confirmar alterado" : "Confirmar") : editing ? "Guardar e aceitar" : "Aceitar"}
                 </button>
                 {!editing ? (
-                  <button disabled={pending} onClick={() => setEditing(true)} className="text-[13px] font-semibold text-[#32373c] bg-gray-100 hover:bg-gray-200 px-4 py-1.5 rounded-xl">
+                  <button disabled={pending} onClick={() => setEditing(true)} className="text-[13px] font-semibold text-ink bg-gray-100 hover:bg-gray-200 px-4 py-1.5 rounded-xl">
                     Alterar
                   </button>
                 ) : (

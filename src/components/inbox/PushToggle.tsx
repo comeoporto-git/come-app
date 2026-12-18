@@ -87,19 +87,19 @@ export function PushToggle() {
   return (
     <div className="flex flex-col items-end gap-1">
       {state === "on" ? (
-        <button type="button" onClick={disable} disabled={busy} className={`${btn} bg-white/15 text-white hover:bg-white/25`}>
-          🔔 Notificações ativas
+        <button type="button" onClick={disable} disabled={busy} className={`${btn} bg-bone text-ink hover:bg-gray-50`}>
+          Notificações ativas
         </button>
       ) : state === "off" ? (
-        <button type="button" onClick={enable} disabled={busy} className={`${btn} bg-white text-[#32373c] hover:bg-gray-50`}>
-          🔕 Ativar notificações
+        <button type="button" onClick={enable} disabled={busy} className={`${btn} bg-white text-ink hover:bg-gray-50`}>
+          Ativar notificações
         </button>
       ) : state === "denied" ? (
-        <p className="text-xs text-white/70 max-w-xs text-right">
+        <p className="text-xs text-ink-muted max-w-xs text-right">
           As notificações estão bloqueadas neste browser. Permite-as nas definições do site para as ativar.
         </p>
       ) : (
-        <p className="text-xs text-white/70 max-w-xs text-right">
+        <p className="text-xs text-ink-muted max-w-xs text-right">
           No iPhone, adiciona a app ao ecrã principal (Partilhar → Adicionar ao ecrã principal) e abre-a por lá para ativar notificações.
         </p>
       )}

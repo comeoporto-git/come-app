@@ -26,11 +26,11 @@ export default async function SuperGuidePage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#667470]">
+    <div className="min-h-screen bg-paper">
       {/* Header */}
-      <header className="bg-[#7b8b87] sticky top-0 z-10">
+      <header className="bg-sage sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link href="/super-guide" className="text-white/40 hover:text-white transition-colors text-lg leading-none">
+          <Link href="/super-guide" className="text-ink-muted hover:text-ink transition-colors text-lg leading-none">
             ←
           </Link>
           <Link href="/">
@@ -45,7 +45,7 @@ export default async function SuperGuidePage() {
           </Link>
           <div className="flex-1" />
           <div className="flex items-center gap-4">
-            <span className="text-sm text-white/70 font-medium">
+            <span className="text-sm text-ink-muted font-medium">
               {session.user?.name?.split(" ")[0]}
             </span>
             <form
@@ -54,7 +54,7 @@ export default async function SuperGuidePage() {
                 await signOut({ redirectTo: "/login" });
               }}
             >
-              <button className="text-xs text-white/40 hover:text-white transition-colors">
+              <button className="text-xs text-ink-muted hover:text-ink transition-colors">
                 Sair
               </button>
             </form>
@@ -64,8 +64,8 @@ export default async function SuperGuidePage() {
 
       <main className="max-w-4xl mx-auto px-4 py-8">
         <div className="mb-6">
-          <h1 className="text-white font-bold text-lg">Faturas em Falta</h1>
-          <p className="text-white/60 text-sm mt-1">
+          <h1 className="text-ink font-bold text-lg">Faturas em Falta</h1>
+          <p className="text-ink-muted text-sm mt-1">
             Despesas que precisam de fatura
           </p>
         </div>

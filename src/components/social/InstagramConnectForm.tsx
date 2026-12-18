@@ -24,7 +24,7 @@ export function InstagramConnectForm() {
           value={igBusinessAccountId}
           onChange={(e) => setIgBusinessAccountId(e.target.value)}
           required
-          className="mt-1 w-full text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+          className="mt-1 w-full text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-brand/30"
           placeholder="17841400..."
         />
       </div>
@@ -34,7 +34,7 @@ export function InstagramConnectForm() {
           value={fbPageId}
           onChange={(e) => setFbPageId(e.target.value)}
           required
-          className="mt-1 w-full text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+          className="mt-1 w-full text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-brand/30"
           placeholder="10015..."
         />
       </div>
@@ -45,7 +45,7 @@ export function InstagramConnectForm() {
           onChange={(e) => setPageAccessToken(e.target.value)}
           required
           rows={3}
-          className="mt-1 w-full text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 resize-none font-mono text-xs"
+          className="mt-1 w-full text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-brand/30 resize-none font-mono text-xs"
           placeholder="EAAG..."
         />
         <p className="text-[11px] text-gray-400 mt-1">
@@ -56,7 +56,7 @@ export function InstagramConnectForm() {
       <button
         type="submit"
         disabled={isPending || !pageAccessToken || !igBusinessAccountId}
-        className="w-full bg-[#32373c] hover:bg-[#202427] text-white text-sm font-semibold py-2.5 rounded-xl transition-colors disabled:opacity-50"
+        className="w-full bg-ink hover:bg-port text-white text-sm font-semibold py-2.5 rounded-xl transition-colors disabled:opacity-50"
       >
         {isPending ? "A ligar…" : "Ligar Instagram"}
       </button>

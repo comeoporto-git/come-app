@@ -92,21 +92,21 @@ export function PriceList({ year, years, services, transport }: {
               key={y}
               href={`/admin/precos?ano=${y}`}
               className={`text-xs px-2.5 py-1 rounded-full font-semibold transition-colors ${
-                y === year ? "bg-[#32373c] text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                y === year ? "bg-ink text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"
               }`}
             >
               {y}
             </Link>
           ))}
         </div>
-        <button type="button" onClick={makePdf} className="bg-[#32373c] text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-[#1a2018] transition-colors">
+        <button type="button" onClick={makePdf} className="bg-ink text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-port transition-colors">
           Gerar PDF
         </button>
       </div>
 
       <TransportEditor transport={transport} vehicles={vehicles} hours={hours} />
 
-      <div id="price-list" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 text-[#32373c]">
+      <div id="price-list" className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 sm:p-8 text-ink">
         <header className="flex items-end justify-between gap-4 border-b border-gray-200 pb-4 mb-6">
           <div>
             <p className="text-2xl font-bold tracking-wide">COME</p>
@@ -238,13 +238,13 @@ function TransportEditor({ transport, vehicles, hours }: { transport: TransportO
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden print:hidden">
       <div className="px-5 py-3 flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="text-sm font-semibold text-[#32373c]">Preços de transporte</h2>
+          <h2 className="text-sm font-semibold text-ink">Preços de transporte</h2>
           <p className="text-xs text-gray-400 mt-0.5">
             {missing === transport.length ? "Ainda sem preços — o transporte não aparece na tabela." : missing > 0 ? `${missing} preço(s) por definir` : "Preço por veículo, s/ IVA"}
           </p>
         </div>
         {!open && (
-          <button type="button" onClick={() => setOpen(true)} className="text-xs text-[#667470] hover:text-[#32373c] font-medium">Editar</button>
+          <button type="button" onClick={() => setOpen(true)} className="text-xs text-brand hover:text-ink font-medium">Editar</button>
         )}
       </div>
       {open && (
@@ -260,7 +260,7 @@ function TransportEditor({ transport, vehicles, hours }: { transport: TransportO
               <tbody>
                 {vehicles.map((v) => (
                   <tr key={v}>
-                    <td className="py-1 pr-4 font-medium text-[#32373c]">{v}</td>
+                    <td className="py-1 pr-4 font-medium text-ink">{v}</td>
                     {hours.map((h) => {
                       const opt = transport.find((t) => t.vehicle === v && t.hours === h);
                       return (
@@ -273,7 +273,7 @@ function TransportEditor({ transport, vehicles, hours }: { transport: TransportO
                               step="0.01"
                               value={values[opt.id] ?? ""}
                               onChange={(e) => setValues((s) => ({ ...s, [opt.id]: e.target.value }))}
-                              className="w-28 border border-gray-200 rounded-lg px-2 py-1.5 text-sm text-[#32373c] focus:outline-none focus:border-[#667470]"
+                              className="w-28 border border-gray-200 rounded-lg px-2 py-1.5 text-sm text-ink focus:outline-none focus:border-brand"
                             />
                           ) : "—"}
                         </td>
@@ -286,7 +286,7 @@ function TransportEditor({ transport, vehicles, hours }: { transport: TransportO
           </div>
           {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
           <div className="flex gap-2">
-            <button type="button" onClick={save} disabled={saving} className="bg-[#32373c] text-white text-xs font-semibold px-4 py-2 rounded-xl disabled:opacity-50">{saving ? "A guardar…" : "Guardar"}</button>
+            <button type="button" onClick={save} disabled={saving} className="bg-ink text-white text-xs font-semibold px-4 py-2 rounded-xl disabled:opacity-50">{saving ? "A guardar…" : "Guardar"}</button>
             <button type="button" onClick={() => setOpen(false)} className="border border-gray-200 text-gray-600 text-xs font-semibold px-4 py-2 rounded-xl">Cancelar</button>
           </div>
         </div>

@@ -56,17 +56,17 @@ export default async function GuideDashboard() {
     : undefined;
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
+    <div className="min-h-screen bg-paper text-ink">
       {/* Header */}
-      <header className="bg-[#7b8b87] sticky top-0 z-10">
+      <header className="bg-sage sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
           {isSuperGuide && (
-            <Link href="/super-guide" className="text-white/40 hover:text-white transition-colors text-lg leading-none mr-2">
+            <Link href="/super-guide" className="text-ink-muted hover:text-ink transition-colors text-lg leading-none mr-2">
               ←
             </Link>
           )}
           {isChef && (
-            <span className="text-xs text-white/50 font-semibold uppercase tracking-widest">Chef</span>
+            <span className="text-xs text-ink-muted font-semibold uppercase tracking-widest">Chef</span>
           )}
           <Link href="/">
             <Image
@@ -79,14 +79,14 @@ export default async function GuideDashboard() {
           />
           </Link>
           <div className="flex items-center gap-4 ml-auto">
-            <span className="text-sm text-white/70 font-medium">{session.user?.name?.split(" ")[0]}</span>
+            <span className="text-sm text-ink-muted font-medium">{session.user?.name?.split(" ")[0]}</span>
             <form
               action={async () => {
                 "use server";
                 await signOut({ redirectTo: "/login" });
               }}
             >
-              <button className="text-xs text-white/40 hover:text-white transition-colors">
+              <button className="text-xs text-ink-muted hover:text-ink transition-colors">
                 Sair
               </button>
             </form>
@@ -98,7 +98,7 @@ export default async function GuideDashboard() {
         {/* Today */}
         {todays.length > 0 && (
           <section>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/80 mb-3">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-ink mb-3">
               Hoje · {todays.length} {todays.length === 1 ? "serviço" : "serviços"}
             </h2>
             <ul className="flex flex-col gap-4">

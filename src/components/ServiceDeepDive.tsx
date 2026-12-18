@@ -153,7 +153,7 @@ function Section({ title, sub, right, children }: { title: string; sub?: string;
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm min-w-0">
       <div className="px-4 sm:px-5 py-4 border-b border-gray-50 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-[#32373c]">{title}</h2>
+          <h2 className="text-sm font-semibold text-ink">{title}</h2>
           {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
         </div>
         {right}
@@ -182,7 +182,7 @@ function Metric({ label, value, prevValue, delta }: { label: string; value: stri
   return (
     <div className="bg-gray-50 rounded-xl p-3 min-w-0">
       <p className="text-[11px] text-gray-400">{label}</p>
-      <p className="text-lg font-bold text-[#32373c] tabular-nums truncate">{value}</p>
+      <p className="text-lg font-bold text-ink tabular-nums truncate">{value}</p>
       <p className="text-[11px] text-gray-400 truncate">
         <span className="tabular-nums">{prevValue}</span> <span className="ml-1">{delta}</span>
       </p>
@@ -194,13 +194,13 @@ function Toggle<T extends string>({ value, options, onChange, dark = false }: {
   value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; dark?: boolean;
 }) {
   return (
-    <div className={`inline-flex rounded-lg p-0.5 text-xs font-semibold shrink-0 ${dark ? "bg-white/10" : "bg-gray-100"}`}>
+    <div className={`inline-flex rounded-lg p-0.5 text-xs font-semibold shrink-0 ${dark ? "bg-white border border-line-soft" : "bg-gray-100"}`}>
       {options.map((o) => (
         <button key={o.id} type="button" onClick={() => onChange(o.id)}
           className={`px-2.5 py-1 rounded-md transition-colors ${
             value === o.id
-              ? (dark ? "bg-white text-[#32373c] shadow-sm" : "bg-white text-[#32373c] shadow-sm")
-              : (dark ? "text-white/60 hover:text-white" : "text-gray-500 hover:text-[#32373c]")
+              ? (dark ? "bg-ink text-white" : "bg-white text-ink shadow-sm")
+              : (dark ? "text-ink-muted hover:text-ink" : "text-gray-500 hover:text-ink")
           }`}>
           {o.label}
         </button>
@@ -386,14 +386,14 @@ export function ServiceDeepDive({
     <div className="space-y-5 w-full">
       {/* Header */}
       <div className="flex flex-col gap-3">
-        <Link href={basePath} className="text-xs text-white/50 hover:text-white">← Analytics</Link>
+        <Link href={basePath} className="text-xs text-ink-muted hover:text-ink">← Analytics</Link>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] text-white/40 uppercase tracking-widest font-semibold">Deep dive por serviço</p>
+            <p className="text-[11px] text-ink-muted uppercase tracking-widest font-semibold">Deep dive por serviço</p>
             <select
               value={serviceId}
               onChange={(e) => router.push(`${basePath}/servicos/${e.target.value}`)}
-              className="mt-1 max-w-full bg-transparent text-white text-xl sm:text-2xl font-bold outline-none cursor-pointer pr-2 [&>option]:text-[#32373c]"
+              className="mt-1 max-w-full bg-transparent text-ink text-xl sm:text-2xl font-bold outline-none cursor-pointer pr-2 [&>option]:text-ink"
             >
               {services.map((s) => (
                 <option key={s.id} value={s.id}>{s.name.trim()} ({s.count})</option>
@@ -404,9 +404,9 @@ export function ServiceDeepDive({
             { id: "ytd", label: "YTD" }, { id: "r12", label: "Rolling 12M" },
           ]} /></div>
         </div>
-        <p className="text-xs text-white/50">
-          {data.curLabel} <span className="text-white/30">vs</span> {data.prevLabel}
-          <span className="text-white/30"> · serviços realizados (excl. cancelados e pendentes)</span>
+        <p className="text-xs text-ink-muted">
+          {data.curLabel} <span className="text-ink-muted">vs</span> {data.prevLabel}
+          <span className="text-ink-muted"> · serviços realizados (excl. cancelados e pendentes)</span>
         </p>
       </div>
 
@@ -493,7 +493,7 @@ export function ServiceDeepDive({
               return (
                 <div key={r.tier} className="space-y-1">
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[#32373c]">{r.tier} <span className="font-normal text-gray-400">· {r.tours} serviços</span></span>
+                    <span className="font-semibold text-ink">{r.tier} <span className="font-normal text-gray-400">· {r.tours} serviços</span></span>
                     <span className="text-gray-500 tabular-nums">
                       custo médio <span className="font-semibold text-gray-700">{fmtEur(r.avgCost)}</span>
                       {r.costPctOfRevenue != null && <> · {fmt(r.costPctOfRevenue)}% da faturação</>}
@@ -561,7 +561,7 @@ export function ServiceDeepDive({
                   return (
                     <tr key={f.name} className="border-b border-gray-50 last:border-0">
                       <td className="py-2 pl-4 sm:pl-0">
-                        <span className="font-medium text-[#32373c]">{f.name}</span>
+                        <span className="font-medium text-ink">{f.name}</span>
                         <span className={`ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full ${categoriaBadgeClass(f.categoria)}`}>{f.label}</span>
                       </td>
                       <td className="py-2 text-right tabular-nums text-gray-500">{f.tours} <span className="text-gray-300">({fmt(f.share)}%)</span></td>

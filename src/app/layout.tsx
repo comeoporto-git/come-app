@@ -6,12 +6,19 @@ import { auth } from "@/lib/auth";
 import Script from "next/script";
 import { InstallPrompt } from "@/components/InstallPrompt";
 
-// Montserrat served from the app (variable font, latin) — the build doesn't
-// depend on downloading it from Google Fonts. License: fonts/OFL-Montserrat.txt
-const montserrat = localFont({
-  src: "./fonts/montserrat-latin-wght.woff2",
-  variable: "--font-montserrat",
-  weight: "100 900",
+// Typefaces from the COME 2026 design system, served from the app so the build
+// doesn't depend on Google Fonts. Instrument Sans is OFL (fonts/OFL-InstrumentSans.txt).
+// COME is the brand's own display face (caps only, no Ç/Õ/Â/Ê/Ô/€/&).
+const instrumentSans = localFont({
+  src: "./fonts/instrument-sans-latin-wght.woff2",
+  variable: "--font-instrument",
+  weight: "400 700",
+  display: "swap",
+});
+const comeDisplay = localFont({
+  src: "./fonts/come-display.woff2",
+  variable: "--font-come",
+  weight: "400",
   display: "swap",
 });
 
@@ -33,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#667470",
+  themeColor: "#f6f2ec",
   width: "device-width",
   initialScale: 1,
 };
@@ -41,13 +48,13 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   return (
-    <html lang="pt" className={`${montserrat.variable} h-full antialiased`}>
+    <html lang="pt" className={`${instrumentSans.variable} ${comeDisplay.variable} h-full antialiased`}>
       <head>
         <link rel="apple-touch-icon" sizes="192x192" href="/icon-192x192.png" />
         <link rel="apple-touch-icon" sizes="512x512" href="/icon-512x512.png" />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
-      <body className="min-h-full flex flex-col bg-[#667470] text-[#32373c]" style={{ fontFamily: "var(--font-montserrat), sans-serif" }}>
+      <body className="min-h-full flex flex-col bg-paper text-ink font-sans">
         <SessionProvider session={session}>
           {children}
           <InstallPrompt />

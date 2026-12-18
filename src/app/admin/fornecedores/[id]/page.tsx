@@ -22,8 +22,8 @@ export default async function FornecedorDetailPage({
   if (!fornecedor) notFound();
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-4xl mx-auto px-4 py-8 space-y-4">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-8 space-y-4">
         <FornecedorDetailClient
           fornecedor={fornecedor}
           transactions={transactions}

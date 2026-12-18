@@ -87,7 +87,7 @@ export function PhotoReviewGrid({ photos, showSuggestions }: { photos: ReviewPho
           <button
             type="button"
             onClick={() => setSelectMode(true)}
-            className="text-xs font-semibold bg-white/10 hover:bg-white/15 text-white/70 px-3 py-1.5 rounded-full transition-colors"
+            className="text-xs font-semibold bg-white border border-line-soft hover:bg-gray-50 text-ink-muted px-3 py-1.5 rounded-full transition-colors"
           >
             Selecionar várias
           </button>
@@ -96,11 +96,11 @@ export function PhotoReviewGrid({ photos, showSuggestions }: { photos: ReviewPho
             <button
               type="button"
               onClick={toggleSelectAll}
-              className="text-xs font-semibold bg-white/10 hover:bg-white/15 text-white/70 px-3 py-1.5 rounded-full transition-colors"
+              className="text-xs font-semibold bg-white border border-line-soft hover:bg-gray-50 text-ink-muted px-3 py-1.5 rounded-full transition-colors"
             >
               {selectedIds.size === photos.length ? "Limpar seleção" : "Selecionar todas"}
             </button>
-            <span className="text-xs text-white/50">{selectedIds.size} selecionada(s)</span>
+            <span className="text-xs text-ink-muted">{selectedIds.size} selecionada(s)</span>
             <button
               type="button"
               onClick={() => handleBulk("approved")}
@@ -120,19 +120,19 @@ export function PhotoReviewGrid({ photos, showSuggestions }: { photos: ReviewPho
             <button
               type="button"
               onClick={exitSelectMode}
-              className="text-xs text-white/40 hover:text-white/70 transition-colors"
+              className="text-xs text-ink-muted hover:text-ink transition-colors"
             >
               Cancelar
             </button>
           </div>
         )}
-        {bulkMessage && <span className="text-xs text-white/60">{bulkMessage}</span>}
+        {bulkMessage && <span className="text-xs text-ink-muted">{bulkMessage}</span>}
       </div>
 
       {suggestions.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-white/70 uppercase tracking-wide mb-2">
-            ✨ Sugestões AI — {suggestions.length} foto{suggestions.length !== 1 ? "s" : ""} com melhor pontuação
+          <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide mb-2">
+            Sugestões AI — {suggestions.length} foto{suggestions.length !== 1 ? "s" : ""} com melhor pontuação
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {suggestions.map((photo) => (
@@ -152,7 +152,7 @@ export function PhotoReviewGrid({ photos, showSuggestions }: { photos: ReviewPho
 
       <div>
         {suggestions.length > 0 && (
-          <p className="text-xs font-semibold text-white/50 uppercase tracking-wide mb-2">Todas</p>
+          <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide mb-2">Todas</p>
         )}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {rest.map((photo) => (

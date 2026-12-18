@@ -58,7 +58,7 @@ export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
         placeholder="Pesquisar fornecedor…"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        className="w-full bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-2.5 text-sm text-[#32373c] placeholder-gray-400 focus:outline-none focus:border-[#667470]/40"
+        className="w-full bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-2.5 text-sm text-ink placeholder-gray-400 focus:outline-none focus:border-brand/40"
       />
 
       {categories.length > 0 && (
@@ -68,7 +68,7 @@ export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
             onClick={() => setCategoryFilter("")}
             className={`text-xs px-2.5 py-1 rounded-full font-medium border transition-colors ${
               categoryFilter === ""
-                ? "bg-[#667470] text-white border-[#667470]"
+                ? "bg-brand text-white border-brand"
                 : "bg-white text-gray-500 border-gray-200 hover:border-gray-300"
             }`}
           >
@@ -86,7 +86,7 @@ export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
                 onClick={() => setCategoryFilter(active ? "" : c)}
                 className={`text-xs px-2.5 py-1 rounded-full font-medium border transition-colors ${
                   active
-                    ? `${colorClass} border-transparent ring-2 ring-offset-1 ring-[#667470]/30`
+                    ? `${colorClass} border-transparent ring-2 ring-offset-1 ring-brand/30`
                     : "bg-white text-gray-500 border-gray-200 hover:border-gray-300"
                 }`}
               >
@@ -107,11 +107,11 @@ export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
             {filtered.map((f) => (
               <li key={f.id} className="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50 transition-colors">
                 <Link href={`/admin/fornecedores/${f.id}`} className="flex items-center gap-3 flex-1 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-[#667470]/10 flex items-center justify-center text-xs font-bold text-[#667470] flex-shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-brand/10 flex items-center justify-center text-xs font-bold text-brand flex-shrink-0">
                     {f.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[#32373c] truncate">{f.name}</p>
+                    <p className="text-sm font-medium text-ink truncate">{f.name}</p>
                     <p className="text-xs text-gray-400 mt-0.5 truncate">
                       {f.count} {f.count === 1 ? "transação" : "transações"}
                       {f.contact && ` · ${f.contact}`}
@@ -124,7 +124,7 @@ export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
                   value={f.categoria ?? ""}
                   onChange={(e) => handleCategoryChange(f.id, e.target.value)}
                   disabled={savingId === f.id}
-                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium flex-shrink-0 border-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#667470]/30 disabled:opacity-50 ${categoriaBadgeClass(f.categoria)}`}
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium flex-shrink-0 border-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50 ${categoriaBadgeClass(f.categoria)}`}
                 >
                   <option value="">Sem categoria</option>
                   {f.categoria && !CATEGORIA_NAMES.includes(f.categoria) && (
@@ -137,7 +137,7 @@ export function FornecedoresList({ items }: { items: FornecedorRow[] }) {
 
                 <Link href={`/admin/fornecedores/${f.id}`} className="flex items-center gap-2 flex-shrink-0">
                   {f.count > 0 && (
-                    <p className="text-sm font-semibold text-[#32373c]">{f.total.toFixed(2)} €</p>
+                    <p className="text-sm font-semibold text-ink">{f.total.toFixed(2)} €</p>
                   )}
                   <span className="text-gray-300">→</span>
                 </Link>

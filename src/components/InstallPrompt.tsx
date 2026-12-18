@@ -87,7 +87,7 @@ export function InstallPrompt() {
   if (showIOSBanner) {
     return (
       <div className="fixed bottom-0 left-0 right-0 z-50 px-4 pb-6 pt-2">
-        <div className="max-w-lg mx-auto bg-[#32373c] text-white rounded-2xl p-4 shadow-2xl flex items-start gap-3">
+        <div className="max-w-lg mx-auto bg-ink text-white rounded-2xl p-4 shadow-2xl flex items-start gap-3">
           <span className="text-2xl shrink-0 mt-0.5">📱</span>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold">Instalar no iPhone</p>
@@ -111,7 +111,7 @@ export function InstallPrompt() {
   // Android / Chrome — native install prompt
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 px-4 pb-6 pt-2">
-      <div className="max-w-lg mx-auto bg-[#32373c] text-white rounded-2xl p-4 shadow-2xl flex items-center gap-3">
+      <div className="max-w-lg mx-auto bg-ink text-white rounded-2xl p-4 shadow-2xl flex items-center gap-3">
         <span className="text-2xl shrink-0">📲</span>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold">Instalar App</p>
@@ -126,7 +126,7 @@ export function InstallPrompt() {
         </button>
         <button
           onClick={install}
-          className="bg-[#667470] hover:bg-[#7b8b87] text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors shrink-0"
+          className="bg-brand hover:bg-sage text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors shrink-0"
         >
           Instalar
         </button>

@@ -47,11 +47,11 @@ export default async function PagamentosPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <header className="bg-[#7b8b87] sticky top-0 z-10">
+    <div className="min-h-screen bg-paper text-ink">
+      <header className="bg-sage sticky top-0 z-10">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link href={isAdmin ? "/admin/honorarios" : "/guide"} className="text-white/60 hover:text-white text-lg leading-none">←</Link>
-          <h1 className="text-sm font-semibold text-white flex-1">
+          <Link href={isAdmin ? "/admin/honorarios" : "/guide"} className="text-ink-muted hover:text-ink text-lg leading-none">←</Link>
+          <h1 className="text-sm font-semibold text-ink flex-1">
             Pagamentos{isAdmin && member ? ` · ${member.name}` : ""}
           </h1>
         </div>
@@ -63,7 +63,7 @@ export default async function PagamentosPage({
             <select
               name="member"
               defaultValue={memberId}
-              className="flex-1 rounded-xl border border-white/20 bg-white px-3 py-2 text-sm"
+              className="flex-1 rounded-xl border border-line bg-white px-3 py-2 text-sm"
               aria-label="Membro da equipa"
             >
               <option value="">— Escolher membro —</option>
@@ -71,7 +71,7 @@ export default async function PagamentosPage({
                 <option key={m.id} value={m.id}>{m.name}</option>
               ))}
             </select>
-            <button className="bg-[#32373c] text-white text-xs font-semibold px-4 rounded-xl">Ver</button>
+            <button className="bg-ink text-white text-xs font-semibold px-4 rounded-xl">Ver</button>
           </form>
         )}
 

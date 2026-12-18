@@ -43,10 +43,10 @@ export default async function SuperGuideAnalyticsPage() {
   const clientNameMap = await resolvePageTitles(topClientIds);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c] overflow-x-hidden">
-      <header className="bg-[#7b8b87] sticky top-0 z-10">
+    <div className="min-h-screen bg-paper text-ink overflow-x-hidden">
+      <header className="bg-sage sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link href="/super-guide" className="text-white/40 hover:text-white transition-colors text-lg leading-none">←</Link>
+          <Link href="/super-guide" className="text-ink-muted hover:text-ink transition-colors text-lg leading-none">←</Link>
           <Link href="/">
             <Image
               src="https://comeoporto.com/wp-content/uploads/2023/08/cropped-COME-Porto-Food-Tours-Logo-Black-.png"
@@ -54,9 +54,9 @@ export default async function SuperGuideAnalyticsPage() {
             />
           </Link>
           <div className="flex-1" />
-          <span className="text-xs text-white/50 font-medium uppercase tracking-widest">Analytics</span>
+          <span className="text-xs text-ink-muted font-medium uppercase tracking-widest">Analytics</span>
           <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
-            <button className="text-xs text-white/40 hover:text-white transition-colors">Sair</button>
+            <button className="text-xs text-ink-muted hover:text-ink transition-colors">Sair</button>
           </form>
         </div>
       </header>

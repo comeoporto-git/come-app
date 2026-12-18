@@ -336,7 +336,7 @@ function AddEarningModal({
                 <button type="button"
                   onClick={() => fileRef.current?.click()}
                   className="w-full flex items-center justify-center gap-2 border border-dashed border-emerald-400/40 rounded-xl py-3 text-sm text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors font-medium">
-                  📎 Anexar Fatura
+                  Anexar Fatura
                 </button>
               )}
             </div>

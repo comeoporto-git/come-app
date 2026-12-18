@@ -15,14 +15,8 @@ export default async function TarefasPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-5 py-4">
-          <h1 className="text-sm font-semibold text-[#32373c]">Tarefas</h1>
-          <p className="text-xs text-gray-400 mt-0.5">
-            Tarefas do António, Manel e Bernardo: gerais e dos serviços
-          </p>
-        </div>
+    <div className="min-h-screen text-ink">
+      <main className="max-w-3xl px-4 md:px-8 py-8 space-y-6">
         <GeneralTasksBoard
           tasks={tasks}
           serviceTasks={serviceTasks}

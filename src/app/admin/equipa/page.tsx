@@ -38,13 +38,12 @@ export default async function TodaEquipaPage() {
   }, {});
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-4xl mx-auto px-4 py-8 space-y-4">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-8 space-y-4">
         {/* Header */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-5 py-4 flex items-center justify-between">
           <div>
-            <h1 className="text-sm font-semibold text-[#32373c]">Toda a Equipa</h1>
-            <p className="text-xs text-gray-400 mt-0.5">{members.length} membros</p>
+            <p className="text-sm font-medium text-ink">{members.length} membros</p>
           </div>
           <div className="flex gap-1.5 flex-wrap justify-end">
             {ROLE_ORDER.filter((r) => grouped[r]).map((role) => (
@@ -77,14 +76,14 @@ export default async function TodaEquipaPage() {
                   .toUpperCase();
                 return (
                   <li key={m.id} className="px-5 py-3.5 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-[#667470]/15 flex items-center justify-center text-xs font-bold text-[#667470] flex-shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-brand/15 flex items-center justify-center text-xs font-bold text-brand flex-shrink-0">
                       {initials}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-[#32373c]">
+                      <p className="text-sm font-medium text-ink">
                         {m.name}
                         {m.isCompany && (
-                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-indigo-100 text-indigo-700 align-middle">🏢 Empresa</span>
+                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-indigo-100 text-indigo-700 align-middle">Empresa</span>
                         )}
                       </p>
                       <p className="text-xs text-gray-400 truncate">

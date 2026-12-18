@@ -2,7 +2,6 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/notion";
-import { SocialBreadcrumb } from "@/components/social/SocialBreadcrumb";
 import { SOCIAL_CATEGORIES } from "@/lib/social-categories";
 import { PostsGrid, type PostRow } from "@/components/social/PostsGrid";
 
@@ -27,12 +26,10 @@ export default async function SocialPostsPage({
   const posts = (data ?? []) as unknown as PostRow[];
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <SocialBreadcrumb crumbs={[{ label: "Copy" }]} />
-      <main className="max-w-5xl mx-auto px-4 py-6 space-y-5">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-5xl px-4 md:px-8 py-6 space-y-5">
         <div>
-          <h1 className="text-white font-bold text-lg">Copy Sugerida</h1>
-          <p className="text-white/60 text-sm mt-0.5">
+          <p className="text-ink-muted text-sm">
             Fotos aprovadas com legenda gerada por AI. Clica numa para rever e melhorar.
           </p>
         </div>
@@ -41,7 +38,7 @@ export default async function SocialPostsPage({
           <Link
             href="/admin/social/posts"
             className={`text-xs font-medium px-3 py-1.5 rounded-full transition-colors ${
-              !categoryFilter ? "bg-white text-[#32373c]" : "bg-white/10 text-white/60 hover:bg-white/15"
+              !categoryFilter ? "bg-ink text-white" : "bg-white border border-line-soft text-ink-muted hover:bg-gray-50"
             }`}
           >
             Todas
@@ -51,7 +48,7 @@ export default async function SocialPostsPage({
               key={c.slug}
               href={`/admin/social/posts?category=${c.slug}`}
               className={`text-xs font-medium px-3 py-1.5 rounded-full transition-colors ${
-                categoryFilter === c.slug ? "bg-white text-[#32373c]" : "bg-white/10 text-white/60 hover:bg-white/15"
+                categoryFilter === c.slug ? "bg-ink text-white" : "bg-white border border-line-soft text-ink-muted hover:bg-gray-50"
               }`}
             >
               {c.label}
@@ -66,7 +63,7 @@ export default async function SocialPostsPage({
             ) : (
               <>
                 Ainda sem publicações. Aprova fotos em{" "}
-                <Link href="/admin/social/photos" className="text-[#667470] underline">
+                <Link href="/admin/social/photos" className="text-brand underline">
                   Revisão de Fotos
                 </Link>{" "}
                 para gerar copy automaticamente.

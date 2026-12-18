@@ -2,7 +2,6 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/notion";
-import { SocialBreadcrumb } from "@/components/social/SocialBreadcrumb";
 import { PhotoReviewGrid } from "@/components/social/PhotoReviewGrid";
 import { SyncButton } from "@/components/social/SyncButton";
 import type { ReviewPhoto } from "@/components/social/PhotoCard";
@@ -37,19 +36,18 @@ export default async function SocialPhotosPage({
 
   if (!connection?.folder_id) {
     return (
-      <div className="min-h-screen bg-[#667470] text-[#32373c]">
-        <SocialBreadcrumb crumbs={[{ label: "Fotos" }]} />
-        <main className="max-w-2xl mx-auto px-4 py-16 flex flex-col items-center text-center gap-5">
+      <div className="min-h-screen text-ink">
+        <main className="max-w-2xl px-4 md:px-8 py-16 flex flex-col items-center text-center gap-5">
           <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center shadow-sm text-3xl">📁</div>
           <div>
-            <h1 className="text-xl font-bold text-white">Nenhuma pasta do Drive ligada</h1>
-            <p className="text-white/70 text-sm mt-2 max-w-sm">
+            <h2 className="text-xl font-bold text-ink">Nenhuma pasta do Drive ligada</h2>
+            <p className="text-ink-muted text-sm mt-2 max-w-sm">
               Liga a pasta do Google Drive com as fotos do negócio para começar a rever e aprovar fotos.
             </p>
           </div>
           <Link
             href="/admin/social/connect"
-            className="text-sm font-medium bg-white text-[#32373c] px-5 py-2.5 rounded-xl shadow-sm hover:bg-gray-50 transition-colors"
+            className="text-sm font-medium bg-white text-ink px-5 py-2.5 rounded-xl shadow-sm hover:bg-gray-50 transition-colors"
           >
             Ligar Google Drive →
           </Link>
@@ -85,20 +83,18 @@ export default async function SocialPhotosPage({
   const categoryHref = (c: string) => `/admin/social/photos?tab=${tab}${c ? `&category=${c}` : ""}`;
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <SocialBreadcrumb crumbs={[{ label: "Fotos" }]} />
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-5">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-6xl px-4 md:px-8 py-6 space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-white font-bold text-lg">Revisão de Fotos</h1>
-            <p className="text-white/60 text-sm mt-0.5">
+            <p className="text-ink-muted text-sm">
               {connection.folder_name ?? "Pasta ligada"}
               {connection.last_synced_at && (
                 <> · última sincronização {new Date(connection.last_synced_at).toLocaleString("pt-PT")}</>
               )}
             </p>
             {connection.last_sync_error && (
-              <p className="text-red-200 text-xs mt-0.5">Erro na última sincronização: {connection.last_sync_error}</p>
+              <p className="text-red-600 text-xs mt-0.5">Erro na última sincronização: {connection.last_sync_error}</p>
             )}
           </div>
           <SyncButton />
@@ -110,7 +106,7 @@ export default async function SocialPhotosPage({
               key={t.key}
               href={tabHref(t.key)}
               className={`text-xs font-medium px-3 py-1.5 rounded-full transition-colors ${
-                tab === t.key ? "bg-white text-[#32373c]" : "bg-white/10 text-white/60 hover:bg-white/15"
+                tab === t.key ? "bg-ink text-white" : "bg-white border border-line-soft text-ink-muted hover:bg-gray-50"
               }`}
             >
               {t.label} ({counts[t.key]})
@@ -118,7 +114,7 @@ export default async function SocialPhotosPage({
           ))}
           <Link
             href="/admin/social/connect"
-            className="text-xs font-medium px-3 py-1.5 rounded-full bg-white/10 text-white/40 hover:bg-white/15 hover:text-white/70 transition-colors ml-auto"
+            className="text-xs font-medium px-3 py-1.5 rounded-full bg-white border border-line-soft text-ink-muted hover:bg-gray-50 hover:text-ink transition-colors ml-auto"
           >
             Gerir ligação Drive
           </Link>
@@ -128,7 +124,7 @@ export default async function SocialPhotosPage({
           <Link
             href={categoryHref("")}
             className={`text-[11px] font-medium px-2.5 py-1 rounded-full transition-colors ${
-              !categoryFilter ? "bg-white text-[#32373c]" : "bg-white/10 text-white/50 hover:bg-white/15"
+              !categoryFilter ? "bg-ink text-white" : "bg-white border border-line-soft text-ink-muted hover:bg-gray-50"
             }`}
           >
             Todas as categorias
@@ -138,7 +134,7 @@ export default async function SocialPhotosPage({
               key={c.slug}
               href={categoryHref(c.slug)}
               className={`text-[11px] font-medium px-2.5 py-1 rounded-full transition-colors ${
-                categoryFilter === c.slug ? "bg-white text-[#32373c]" : "bg-white/10 text-white/50 hover:bg-white/15"
+                categoryFilter === c.slug ? "bg-ink text-white" : "bg-white border border-line-soft text-ink-muted hover:bg-gray-50"
               }`}
             >
               {c.label}

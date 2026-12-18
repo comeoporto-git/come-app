@@ -226,7 +226,7 @@ export function TeamPicker({
           value={value}
           onChange={(ev) => setRates((prev) => ({ ...prev, [slot]: ev.target.value }))}
           placeholder="sem valor"
-          className="w-24 rounded-lg border border-gray-200 px-2 py-1 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+          className="w-24 rounded-lg border border-gray-200 px-2 py-1 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand/30"
         />
         {d != null && (isDefault ? (
           <span className="text-[11px] text-gray-400">valor padrão</span>
@@ -234,7 +234,7 @@ export function TeamPicker({
           <button
             type="button"
             onClick={() => setRates((prev) => ({ ...prev, [slot]: String(d) }))}
-            className="text-[11px] text-[#667470] font-semibold hover:underline"
+            className="text-[11px] text-brand font-semibold hover:underline"
           >
             Usar padrão €{d}
           </button>
@@ -275,7 +275,7 @@ export function TeamPicker({
         })}
         <button
           onClick={() => setEditing(true)}
-          className="mt-1 text-xs text-[#667470] font-semibold hover:underline"
+          className="mt-1 text-xs text-brand font-semibold hover:underline"
         >
           Editar Equipa
         </button>
@@ -348,7 +348,7 @@ export function TeamPicker({
         <button
           type="button"
           onClick={() => setPickingRole(true)}
-          className="w-full flex items-center justify-center gap-1 border border-dashed border-gray-300 text-[#667470] text-xs font-semibold py-2 rounded-xl hover:bg-gray-50 transition-colors"
+          className="w-full flex items-center justify-center gap-1 border border-dashed border-gray-300 text-brand text-xs font-semibold py-2 rounded-xl hover:bg-gray-50 transition-colors"
         >
           <span className="text-base leading-none">+</span> Adicionar membro
         </button>
@@ -361,7 +361,7 @@ export function TeamPicker({
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex-1 bg-[#32373c] text-white text-xs font-semibold py-2 rounded-xl disabled:opacity-50 hover:bg-[#1a2018] transition-colors"
+          className="flex-1 bg-ink text-white text-xs font-semibold py-2 rounded-xl disabled:opacity-50 hover:bg-port transition-colors"
         >
           {saving ? "A guardar…" : "Guardar"}
         </button>
@@ -407,7 +407,7 @@ function TeamRow({ label, value, phone, rate }: { label?: string; value: string;
         {phone && value !== "—" && (
           <a
             href={`tel:${phone}`}
-            className="text-[#667470] hover:text-[#32373c] transition-colors p-1 rounded-lg hover:bg-gray-50 flex-shrink-0"
+            className="text-brand hover:text-ink transition-colors p-1 rounded-lg hover:bg-gray-50 flex-shrink-0"
             aria-label={`Ligar para ${value}`}
             title={phone}
           >
@@ -439,7 +439,7 @@ function TeamSelect({
         aria-label={ariaLabel ?? label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 bg-white"
+        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand/30 bg-white"
       >
         <option value="">— Nenhum —</option>
         {members.map((m) => (

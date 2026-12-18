@@ -22,7 +22,7 @@ export default async function SuperGuideDashboard() {
   const cards = [
     { href: "/super-guide/invoices", icon: "🧾", label: "Faturas em Falta",         sub: "Sem fatura associada",         bg: "bg-orange-50",    badge: pendingCount },
     { href: "/super-guide/transferencias", icon: "💸", label: "Transferências em Falta", sub: "Despesas pagas pelos guias", bg: "bg-red-50", badge: transferenciasCount },
-    { href: "/profile",             icon: "👤", label: "Perfil",                   sub: "Ver e editar os teus dados",   bg: "bg-[#667470]/10", badge: 0 },
+    { href: "/profile",             icon: "👤", label: "Perfil",                   sub: "Ver e editar os teus dados",   bg: "bg-brand/10", badge: 0 },
     { href: "/super-guide/tarefas",        icon: "✅", label: "Tarefas",             sub: "Gerais e dos serviços",         bg: "bg-amber-50",   badge: 0 },
     { href: "/super-guide/gestao-servicos", icon: "⚙️", label: "Gestão de Serviços", sub: "Equipa, incompletos, pendentes", bg: "bg-blue-50",  badge: 0 },
     { href: "/admin/produtos",      icon: "📋", label: "Produtos & Serviços",  sub: "Preços, passos, tarefas, restaurantes", bg: "bg-purple-50", badge: 0 },
@@ -30,8 +30,8 @@ export default async function SuperGuideDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#667470]">
-      <header className="bg-[#7b8b87] sticky top-0 z-10">
+    <div className="min-h-screen bg-paper">
+      <header className="bg-sage sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
           <Link href="/">
             <Image
@@ -41,11 +41,11 @@ export default async function SuperGuideDashboard() {
           />
           </Link>
           <div className="flex items-center gap-4">
-            <span className="text-sm text-white/70 font-medium">
+            <span className="text-sm text-ink-muted font-medium">
               {session.user?.name?.split(" ")[0]}
             </span>
             <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
-              <button className="text-xs text-white/40 hover:text-white transition-colors">Sair</button>
+              <button className="text-xs text-ink-muted hover:text-ink transition-colors">Sair</button>
             </form>
           </div>
         </div>
@@ -65,7 +65,7 @@ export default async function SuperGuideDashboard() {
                   {card.icon}
                 </div>
                 <div>
-                  <p className="font-bold text-[#32373c] text-sm leading-tight">{card.label}</p>
+                  <p className="font-bold text-ink text-sm leading-tight">{card.label}</p>
                   <p className="text-xs text-gray-400 mt-0.5 leading-tight">{card.sub}</p>
                 </div>
               </div>

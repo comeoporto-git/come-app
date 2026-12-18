@@ -34,15 +34,14 @@ export default async function GuiaPage() {
   for (const d of decisions ?? []) stats[d.status as keyof typeof stats]++;
 
   return (
-    <main className="max-w-3xl mx-auto px-4 py-8">
+    <main className="max-w-3xl px-4 md:px-8 py-8">
       <div className="mb-6">
-        <h1 className="text-xl font-bold text-white">Guia da Empresa</h1>
-        <p className="text-[13px] text-white/60 mt-1">
+        <p className="text-[14px] leading-relaxed text-ink-muted">
           O único sítio com as instruções da AI: como a COME responde, propõe preços, gere serviços e fala nas redes sociais.
           A Caixa de Entrada, o COME AI, as legendas e o chat do Social seguem este guia. O AI melhora-o com as tuas decisões e
           assinala aqui as regras que se contradizem.
         </p>
-        <p className="text-[12px] text-white/50 mt-2">
+        <p className="text-[12px] text-ink-muted mt-2">
           Decisões até agora: {stats.accepted} aceites · {stats.modified} alteradas · {stats.rejected} rejeitadas
         </p>
       </div>

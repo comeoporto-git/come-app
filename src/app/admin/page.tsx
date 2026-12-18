@@ -180,27 +180,27 @@ export default async function AdminDashboard({
   const avgResp = avgResponseTime(inboxEmails);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-6xl mx-auto px-4 py-8 space-y-5">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-6xl px-4 md:px-8 py-8 space-y-5">
 
         {/* ── Status banners ─────────────────────────────────────────────── */}
         {params.bank_connected && (
           <div className="bg-green-50 border border-green-200 rounded-2xl px-5 py-3 text-sm text-green-700 font-medium">
-            ✅ Conta bancária ligada com sucesso!
+            Conta bancária ligada.
           </div>
         )}
         {params.bank_error && (
           <div className="bg-red-50 border border-red-200 rounded-2xl px-5 py-3 text-sm text-red-600">
-            ❌ Erro ao ligar conta: {params.bank_error}
+            Erro ao ligar a conta: {params.bank_error}
           </div>
         )}
 
         {/* ── KPI Cards ──────────────────────────────────────────────────── */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
           {/* Revenue */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 overflow-hidden">
-            <p className="text-xs text-gray-400 font-medium uppercase tracking-widest mb-1">Receita (mês)</p>
-            <p className="text-2xl font-bold text-[#32373c] tabular-nums truncate">{fmtEur(monthlyStats.revenue)}</p>
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 overflow-hidden">
+            <p className="text-[12.5px] font-medium text-ink-muted mb-2">Receita (mês)</p>
+            <p className="text-[28px] font-semibold tracking-[-0.02em] leading-none text-ink tabular-nums truncate">{fmtEur(monthlyStats.revenue)}</p>
             <p className={`text-xs mt-1 font-medium ${revTrend.up ? "text-emerald-600" : "text-red-500"}`}>
               {revTrend.text} vs {lyMonthLabel}
             </p>
@@ -208,9 +208,9 @@ export default async function AdminDashboard({
           </div>
 
           {/* Services */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 overflow-hidden">
-            <p className="text-xs text-gray-400 font-medium uppercase tracking-widest mb-1">Serviços (mês)</p>
-            <p className="text-2xl font-bold text-[#32373c] tabular-nums truncate">{monthlyStats.serviceCount}</p>
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 overflow-hidden">
+            <p className="text-[12.5px] font-medium text-ink-muted mb-2">Serviços (mês)</p>
+            <p className="text-[28px] font-semibold tracking-[-0.02em] leading-none text-ink tabular-nums truncate">{monthlyStats.serviceCount}</p>
             <p className="text-xs text-gray-400 mt-1">
               {monthlyStats.totalPax} pax
               <span className={`ml-2 font-medium ${svcTrend.up ? "text-emerald-600" : "text-red-500"}`}>
@@ -223,31 +223,33 @@ export default async function AdminDashboard({
           </div>
 
           {/* CRM Activity */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 overflow-hidden">
-            <p className="text-xs text-gray-400 font-medium uppercase tracking-widest mb-1">CRM (mês)</p>
-            <p className="text-2xl font-bold text-[#32373c] tabular-nums truncate">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 overflow-hidden">
+            <p className="text-[12.5px] font-medium text-ink-muted mb-2">Contactos comerciais (mês)</p>
+            <p className="text-[28px] font-semibold tracking-[-0.02em] leading-none text-ink tabular-nums truncate">
               {crmActivity.emailCount + crmActivity.callCount}
             </p>
             <p className="text-xs text-gray-400 mt-1">
-              {crmActivity.emailCount} emails · {crmActivity.callCount} calls
+              {crmActivity.emailCount} emails · {crmActivity.callCount} chamadas
               {crmActivity.newContacts > 0 && ` · +${crmActivity.newContacts} contactos`}
             </p>
           </div>
 
           {/* Alerts */}
-          <div className={`rounded-2xl shadow-sm border p-5 overflow-hidden ${totalAlerts > 0 ? "bg-red-50 border-red-200" : "bg-emerald-50 border-emerald-200"}`}>
-            <p className="text-xs text-gray-500 font-medium uppercase tracking-widest mb-1">Alertas</p>
-            <p className={`text-2xl font-bold tabular-nums truncate ${totalAlerts > 0 ? "text-red-600" : "text-emerald-600"}`}>
-              {totalAlerts > 0 ? totalAlerts : "✓"}
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 overflow-hidden">
+            <p className="text-[12.5px] font-medium text-ink-muted mb-2">Alertas</p>
+            <p className={`text-[28px] font-semibold tracking-[-0.02em] leading-none tabular-nums truncate ${totalAlerts > 0 ? "text-port" : "text-ink"}`}>
+              {totalAlerts}
             </p>
             {totalAlerts > 0 ? (
               <p className="text-xs text-gray-500 mt-1">
-                {financeAlerts > 0 && `${financeAlerts} fin. `}
-                {opsAlerts > 0 && `${opsAlerts} ops `}
-                {crmAlerts > 0 && `${crmAlerts} crm`}
+                {[
+                  financeAlerts > 0 && `${financeAlerts} finanças`,
+                  opsAlerts > 0 && `${opsAlerts} operações`,
+                  crmAlerts > 0 && `${crmAlerts} CRM`,
+                ].filter(Boolean).join(" · ")}
               </p>
             ) : (
-              <p className="text-xs text-emerald-600 mt-1">Tudo em dia</p>
+              <p className="text-xs text-ink-muted mt-2">Tudo em dia</p>
             )}
           </div>
         </div>
@@ -257,7 +259,7 @@ export default async function AdminDashboard({
 
           {/* Tarefas Ativas */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-            <h2 className="text-sm font-bold text-[#32373c] mb-4">Tarefas Ativas</h2>
+            <h2 className="text-sm font-bold text-ink mb-4">Por tratar</h2>
             <div className="space-y-5">
 
               {/* Financeiro */}
@@ -266,36 +268,36 @@ export default async function AdminDashboard({
                 <div className="space-y-1">
                   {unmatchedBank.length + flaggedTxns.length > 0 && (
                     <Link href="/admin/reconciliation" className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <span className="text-sm text-[#32373c] group-hover:text-[#667470]">Transações bancárias por reconciliar</span>
+                      <span className="text-sm text-ink group-hover:text-brand">Transações bancárias por reconciliar</span>
                       <span className="text-xs font-bold bg-red-100 text-red-600 px-2 py-0.5 rounded-full">{unmatchedBank.length + flaggedTxns.length}</span>
                     </Link>
                   )}
                   {guideExpenses.length > 0 && (
                     <Link href="/admin/transferencias" className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <span className="text-sm text-[#32373c] group-hover:text-[#667470]">Transferências para guias pendentes</span>
+                      <span className="text-sm text-ink group-hover:text-brand">Transferências para guias pendentes</span>
                       <span className="text-xs font-bold bg-red-100 text-red-600 px-2 py-0.5 rounded-full">{guideExpenses.length}</span>
                     </Link>
                   )}
                   {invoicesNeeded.length > 0 && (
                     <Link href="/admin/invoices" className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <span className="text-sm text-[#32373c] group-hover:text-[#667470]">Faturas de fornecedores em falta</span>
+                      <span className="text-sm text-ink group-hover:text-brand">Faturas de fornecedores em falta</span>
                       <span className="text-xs font-bold bg-amber-100 text-amber-600 px-2 py-0.5 rounded-full">{invoicesNeeded.length}</span>
                     </Link>
                   )}
                   {failedOCR.length > 0 && (
                     <Link href="/admin/invoices" className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <span className="text-sm text-[#32373c] group-hover:text-[#667470]">Faturas com OCR falhado</span>
+                      <span className="text-sm text-ink group-hover:text-brand">Faturas com OCR falhado</span>
                       <span className="text-xs font-bold bg-red-100 text-red-600 px-2 py-0.5 rounded-full">{failedOCR.length}</span>
                     </Link>
                   )}
                   {finalisedCount > 0 && (
                     <Link href="/admin/faturas-clientes" className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <span className="text-sm text-[#32373c] group-hover:text-[#667470]">Faturas a emitir a clientes</span>
+                      <span className="text-sm text-ink group-hover:text-brand">Faturas a emitir a clientes</span>
                       <span className="text-xs font-bold bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">{finalisedCount}</span>
                     </Link>
                   )}
                   {financeAlerts === 0 && (
-                    <p className="text-sm text-emerald-600 px-3 py-2">✓ Sem alertas financeiros</p>
+                    <p className="text-sm text-ink-muted px-3 py-2">Sem pendentes financeiros</p>
                   )}
                 </div>
               </div>
@@ -306,24 +308,24 @@ export default async function AdminDashboard({
                 <div className="space-y-1">
                   {incompleteServices.length > 0 && (
                     <Link href="/admin/gestao-servicos" className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <span className="text-sm text-[#32373c] group-hover:text-[#667470]">Serviços com dados incompletos</span>
+                      <span className="text-sm text-ink group-hover:text-brand">Serviços com dados incompletos</span>
                       <span className="text-xs font-bold bg-amber-100 text-amber-600 px-2 py-0.5 rounded-full">{incompleteServices.length}</span>
                     </Link>
                   )}
                   {missingStaffServices.length > 0 && (
                     <Link href="/admin/gestao-servicos" className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <span className="text-sm text-[#32373c] group-hover:text-[#667470]">Serviços sem equipa definida</span>
+                      <span className="text-sm text-ink group-hover:text-brand">Serviços sem equipa definida</span>
                       <span className="text-xs font-bold bg-red-100 text-red-600 px-2 py-0.5 rounded-full">{missingStaffServices.length}</span>
                     </Link>
                   )}
                   {pendingServices.length > 0 && (
                     <Link href="/admin/servicos" className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <span className="text-sm text-[#32373c] group-hover:text-[#667470]">Serviços com estado Pendente</span>
+                      <span className="text-sm text-ink group-hover:text-brand">Serviços com estado Pendente</span>
                       <span className="text-xs font-bold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{pendingServices.length}</span>
                     </Link>
                   )}
                   {opsAlerts === 0 && (
-                    <p className="text-sm text-emerald-600 px-3 py-2">✓ Sem alertas operacionais</p>
+                    <p className="text-sm text-ink-muted px-3 py-2">Sem pendentes operacionais</p>
                   )}
                 </div>
               </div>
@@ -334,30 +336,30 @@ export default async function AdminDashboard({
                 <div className="space-y-1">
                   {staleProspects.length > 0 && (
                     <Link href="/admin/crm" className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <span className="text-sm text-[#32373c] group-hover:text-[#667470]">Prospects sem contacto há 30+ dias</span>
+                      <span className="text-sm text-ink group-hover:text-brand">Prospects sem contacto há 30+ dias</span>
                       <span className="text-xs font-bold bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">{staleProspects.length}</span>
                     </Link>
                   )}
                   {weeklyOpen.length > 0 && (
                     <Link href="/admin/crm/weekly" className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <span className="text-sm text-[#32373c] group-hover:text-[#667470]">Ações CRM desta semana por fazer</span>
+                      <span className="text-sm text-ink group-hover:text-brand">Ações CRM desta semana por fazer</span>
                       <span className="text-xs font-bold bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">{weeklyOpen.length}</span>
                     </Link>
                   )}
                   {weeklyOpen.slice(0, 3).map((action) => (
                     <Link key={action.id} href="/admin/crm/weekly" className="flex items-start gap-3 px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors">
-                      <span className="text-[10px] mt-0.5 font-bold uppercase tracking-wide text-blue-400 w-8 shrink-0">
-                        {action.action_type === "email" ? "✉" : "📞"}
+                      <span className="text-[10px] mt-0.5 font-bold uppercase tracking-wide text-blue-400 w-10 shrink-0">
+                        {action.action_type === "email" ? "Email" : "Ligar"}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#32373c] truncate">{action.account_name}</p>
+                        <p className="text-xs font-semibold text-ink truncate">{action.account_name}</p>
                         <p className="text-[11px] text-gray-400 truncate">{action.subject ?? action.action_type}</p>
                       </div>
                       <span className="text-[10px] font-bold text-gray-300 shrink-0">P{action.priority}</span>
                     </Link>
                   ))}
                   {crmAlerts === 0 && weeklyOpen.length === 0 && (
-                    <p className="text-sm text-emerald-600 px-3 py-2">✓ CRM em dia</p>
+                    <p className="text-sm text-ink-muted px-3 py-2">CRM em dia</p>
                   )}
                 </div>
               </div>
@@ -367,8 +369,8 @@ export default async function AdminDashboard({
           {/* Próximos Serviços */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-bold text-[#32373c]">Próximos 7 Dias</h2>
-              <Link href="/admin/servicos" className="text-xs text-[#667470] hover:underline">Ver todos →</Link>
+              <h2 className="text-sm font-bold text-ink">Próximos 7 dias</h2>
+              <Link href="/admin/servicos" className="text-xs text-brand hover:underline">Ver todos →</Link>
             </div>
             {nextWeekTours.length === 0 ? (
               <p className="text-sm text-gray-400 py-6 text-center">Sem serviços nos próximos 7 dias</p>
@@ -377,10 +379,10 @@ export default async function AdminDashboard({
                 {nextWeekTours.map((tour) => (
                   <Link key={tour.id} href="/admin/servicos" className="flex items-start gap-3 px-2 py-2.5 rounded-xl hover:bg-gray-50 transition-colors">
                     <div className="shrink-0 text-center w-14">
-                      <p className="text-[10px] font-bold text-[#667470] uppercase">{formatServiceDate(tour.date)}</p>
+                      <p className="text-[10px] font-bold text-brand uppercase">{formatServiceDate(tour.date)}</p>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-[#32373c] truncate">{tour.serviceName || tour.service}</p>
+                      <p className="text-xs font-semibold text-ink truncate">{tour.serviceName || tour.service}</p>
                       <p className="text-[11px] text-gray-400 truncate">
                         {tour.guideName || "Sem guia"}{tour.numGuests > 0 ? ` · ${tour.numGuests} pax` : ""}
                       </p>
@@ -399,13 +401,14 @@ export default async function AdminDashboard({
           </div>
         </div>
 
-        {/* ── Gmail Inbox ────────────────────────────────────────────────── */}
+        {/* ── Gmail Inbox (only when the integration returns emails) ─────── */}
+        {inboxEmails.length > 0 && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-sm font-bold text-[#32373c]">Emails Recentes — Gmail</h2>
+              <h2 className="text-sm font-bold text-ink">Emails recentes</h2>
               {avgResp && (
-                <p className="text-xs text-gray-400 mt-0.5">Tempo médio entre emails: <span className="font-semibold text-[#32373c]">{avgResp}</span></p>
+                <p className="text-xs text-gray-400 mt-0.5">Tempo médio entre emails: <span className="font-semibold text-ink">{avgResp}</span></p>
               )}
             </div>
             {inboxEmails.length > 0 && (
@@ -413,21 +416,15 @@ export default async function AdminDashboard({
             )}
           </div>
 
-          {inboxEmails.length === 0 ? (
-            <div className="text-center py-6">
-              <p className="text-sm text-gray-400">Sem dados de inbox disponíveis</p>
-              <p className="text-xs text-gray-300 mt-1">A integração Gmail requer configuração do endpoint <code className="bg-gray-100 px-1 rounded">INTEGRATION_API_URL</code></p>
-            </div>
-          ) : (
             <div className="divide-y divide-gray-50">
               {inboxEmails.map((email) => (
                 <div key={email.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <div className="w-6 h-6 rounded-full bg-[#667470]/10 flex items-center justify-center text-[10px] font-bold text-[#667470] shrink-0 mt-0.5">
+                  <div className="w-6 h-6 rounded-full bg-brand/10 flex items-center justify-center text-[10px] font-bold text-brand shrink-0 mt-0.5">
                     {(email.from.match(/^([^<@]+)/)?.[1]?.trim() ?? "?")[0]?.toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="text-xs font-semibold text-[#32373c] truncate">
+                      <p className="text-xs font-semibold text-ink truncate">
                         {email.from.replace(/<[^>]+>/, "").trim() || email.from}
                       </p>
                       <span className={`text-[10px] shrink-0 ${emailAgeClass(email.date)}`}>{emailAge(email.date)}</span>
@@ -438,8 +435,8 @@ export default async function AdminDashboard({
                 </div>
               ))}
             </div>
-          )}
         </div>
+        )}
 
         {/* ── CRM Pipeline ───────────────────────────────────────────────── */}
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5">
@@ -447,8 +444,8 @@ export default async function AdminDashboard({
           {/* Pipeline stages */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-bold text-[#32373c]">Pipeline CRM</h2>
-              <Link href="/admin/crm" className="text-xs text-[#667470] hover:underline">Ver pipeline →</Link>
+              <h2 className="text-sm font-bold text-ink">Pipeline</h2>
+              <Link href="/admin/crm" className="text-xs text-brand hover:underline">Ver pipeline →</Link>
             </div>
 
             <div className="flex flex-wrap gap-2 mb-5">
@@ -456,7 +453,7 @@ export default async function AdminDashboard({
                 <div key={stage} className="flex items-center gap-1.5 bg-gray-50 rounded-full px-3 py-1">
                   <span className={`w-2 h-2 rounded-full ${stageDot(stage)}`} />
                   <span className="text-xs font-medium text-gray-600">{stage}</span>
-                  <span className="text-xs font-bold text-[#32373c]">{pipelineStages[stage] ?? 0}</span>
+                  <span className="text-xs font-bold text-ink">{pipelineStages[stage] ?? 0}</span>
                 </div>
               ))}
               <div className="flex items-center gap-1.5 bg-emerald-50 rounded-full px-3 py-1">
@@ -468,14 +465,14 @@ export default async function AdminDashboard({
 
             <div className="space-y-1">
               {staleProspects.length === 0 ? (
-                <p className="text-sm text-emerald-600">✓ Todos os prospects contactados recentemente</p>
+                <p className="text-sm text-ink-muted">Todos os prospects foram contactados recentemente.</p>
               ) : (
                 <>
                   <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2">Sem contacto há 30+ dias</p>
                   {staleProspects.slice(0, 6).map((p) => (
                     <Link key={p.id} href={`/admin/crm/accounts/${p.id}`} className="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-gray-50 transition-colors">
                       <span className={`w-2 h-2 rounded-full ${stageDot(p.stage)} shrink-0`} />
-                      <span className="text-xs font-medium text-[#32373c] flex-1 truncate">{p.name}</span>
+                      <span className="text-xs font-medium text-ink flex-1 truncate">{p.name}</span>
                       <span className="text-xs text-gray-400 shrink-0">{p.stage}</span>
                       <span className={`text-[10px] font-bold shrink-0 ${daysSince(p.last_contacted_at) >= 60 ? "text-red-500" : "text-amber-500"}`}>
                         {p.last_contacted_at ? `${daysSince(p.last_contacted_at)}d` : "nunca"}
@@ -489,26 +486,26 @@ export default async function AdminDashboard({
 
           {/* CRM Activity stats */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-            <h2 className="text-sm font-bold text-[#32373c] mb-4">Atividade CRM (mês)</h2>
+            <h2 className="text-sm font-bold text-ink mb-4">Atividade comercial do mês</h2>
             <div className="space-y-3">
               <div className="flex items-center justify-between py-2 border-b border-gray-50">
-                <span className="text-sm text-gray-600">✉ Emails enviados</span>
-                <span className="text-sm font-bold text-[#32373c]">{crmActivity.emailCount}</span>
+                <span className="text-sm text-gray-600">Emails enviados</span>
+                <span className="text-sm font-bold text-ink">{crmActivity.emailCount}</span>
               </div>
               <div className="flex items-center justify-between py-2 border-b border-gray-50">
-                <span className="text-sm text-gray-600">📞 Calls feitas</span>
-                <span className="text-sm font-bold text-[#32373c]">{crmActivity.callCount}</span>
+                <span className="text-sm text-gray-600">Chamadas feitas</span>
+                <span className="text-sm font-bold text-ink">{crmActivity.callCount}</span>
               </div>
               <div className="flex items-center justify-between py-2 border-b border-gray-50">
-                <span className="text-sm text-gray-600">👤 Novos contactos</span>
-                <span className="text-sm font-bold text-[#32373c]">{crmActivity.newContacts}</span>
+                <span className="text-sm text-gray-600">Novos contactos</span>
+                <span className="text-sm font-bold text-ink">{crmActivity.newContacts}</span>
               </div>
               <div className="flex items-center justify-between py-2">
-                <span className="text-sm text-gray-600">🏢 Novos prospects</span>
-                <span className="text-sm font-bold text-[#32373c]">{crmActivity.newProspects}</span>
+                <span className="text-sm text-gray-600">Novos prospects</span>
+                <span className="text-sm font-bold text-ink">{crmActivity.newProspects}</span>
               </div>
             </div>
-            <Link href="/admin/crm/weekly" className="mt-4 block text-center text-xs text-[#667470] hover:underline">
+            <Link href="/admin/crm/weekly" className="mt-4 block text-center text-xs text-brand hover:underline">
               Ver ações da semana →
             </Link>
           </div>

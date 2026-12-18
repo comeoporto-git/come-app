@@ -22,10 +22,10 @@ export default async function ProfilePage() {
   const back = backHref(session.user.role);
 
   return (
-    <div className="min-h-screen bg-[#667470]">
-      <header className="bg-[#7b8b87] sticky top-0 z-10">
+    <div className="min-h-screen bg-paper">
+      <header className="bg-sage sticky top-0 z-10">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-          <Link href={back} className="text-white/40 hover:text-white transition-colors text-lg leading-none">
+          <Link href={back} className="text-ink-muted hover:text-ink transition-colors text-lg leading-none">
             ←
           </Link>
           <Link href="/">
@@ -38,7 +38,7 @@ export default async function ProfilePage() {
            
           />
           </Link>
-          <span className="ml-auto text-xs text-white/50 font-medium uppercase tracking-widest">
+          <span className="ml-auto text-xs text-ink-muted font-medium uppercase tracking-widest">
             Perfil
           </span>
         </div>

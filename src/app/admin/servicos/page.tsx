@@ -30,12 +30,12 @@ export default async function AdminToursPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-5xl mx-auto px-4 py-8 space-y-8">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-5xl px-4 md:px-8 py-8 space-y-8">
         {/* Today */}
         {todays.length > 0 && (
           <section>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-white/80 mb-3">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-ink mb-3">
               Hoje · {todays.length}
             </h2>
             <ul className="flex flex-col gap-4">

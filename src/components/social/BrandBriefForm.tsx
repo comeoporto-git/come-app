@@ -62,7 +62,7 @@ export function BrandBriefForm({ initial }: { initial: Fields }) {
           type="button"
           onClick={handleSave}
           disabled={isPending}
-          className="text-sm font-semibold bg-[#32373c] hover:bg-[#202427] text-white px-5 py-2.5 rounded-xl transition-colors disabled:opacity-50"
+          className="text-sm font-semibold bg-ink hover:bg-port text-white px-5 py-2.5 rounded-xl transition-colors disabled:opacity-50"
         >
           {isPending ? "A guardar…" : "Guardar"}
         </button>
@@ -93,7 +93,7 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="mt-1 w-full text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 resize-none"
+        className="mt-1 w-full text-sm bg-gray-50 rounded-xl px-3 py-2 border border-gray-100 focus:outline-none focus:ring-2 focus:ring-brand/30 resize-none"
       />
     </div>
   );

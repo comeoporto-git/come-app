@@ -32,11 +32,11 @@ export function InstagramSyncButton() {
         type="button"
         onClick={handleClick}
         disabled={isPending}
-        className="text-xs font-semibold bg-white text-[#32373c] px-4 py-2 rounded-xl shadow-sm hover:bg-white/90 active:scale-95 transition-all disabled:opacity-50"
+        className="text-xs font-semibold bg-white text-ink px-4 py-2 rounded-xl shadow-sm hover:bg-white/90 active:scale-95 transition-all disabled:opacity-50"
       >
         {isPending ? "A sincronizar…" : "Sincronizar Instagram"}
       </button>
-      {message && <p className="text-[11px] text-white/60 max-w-[280px] text-right">{message}</p>}
+      {message && <p className="text-[11px] text-ink-muted max-w-[280px] text-right">{message}</p>}
     </div>
   );
 }

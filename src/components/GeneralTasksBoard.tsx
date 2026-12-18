@@ -77,11 +77,11 @@ export function GeneralTasksBoard({
               type="button"
               onClick={() => setFilter(f)}
               className={`text-xs font-semibold rounded-full px-3 py-1.5 transition-colors ${
-                active ? "bg-white text-[#32373c]" : "bg-white/15 text-white/80 hover:bg-white/25"
+                active ? "bg-ink text-white" : "bg-bone text-ink hover:bg-gray-50"
               }`}
             >
               {f}
-              {count > 0 && <span className={`ml-1.5 ${active ? "text-gray-400" : "text-white/60"}`}>{count}</span>}
+              {count > 0 && <span className={`ml-1.5 ${active ? "text-gray-400" : "text-ink-muted"}`}>{count}</span>}
             </button>
           );
         })}
@@ -102,8 +102,8 @@ export function GeneralTasksBoard({
               defaultRole={partner}
             />
             {partnerServices.length > 0 && (
-              <div className="pl-4 border-l-2 border-white/20 space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-white/80">
+              <div className="pl-4 border-l-2 border-line space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-widest text-ink">
                   Serviços · {partner}
                 </h3>
                 {partnerServices.map((g) => (

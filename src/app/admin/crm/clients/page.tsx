@@ -2,7 +2,6 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getCRMAccounts, getCRMTopClients } from "@/lib/notion";
 import { TopClientsLeaderboard } from "@/components/crm/TopClientsLeaderboard";
-import { CRMBreadcrumb } from "@/components/crm/CRMBreadcrumb";
 import Link from "next/link";
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -42,22 +41,21 @@ export default async function CRMClientsPage() {
   const withoutBookings = withStats.filter((c) => c.bookings === 0);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <CRMBreadcrumb crumbs={[{ label: "CRM", href: "/admin/crm" }, { label: "Clientes" }]} />
-      <main className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-5xl px-4 md:px-8 py-6 space-y-6">
 
         {/* Header stats */}
         <div className="grid grid-cols-3 gap-2 sm:gap-4">
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 text-center overflow-hidden">
-            <p className="text-lg sm:text-2xl font-bold text-[#32373c] truncate">{clientAccounts.length}</p>
+            <p className="text-lg sm:text-2xl font-bold text-ink truncate">{clientAccounts.length}</p>
             <p className="text-[11px] sm:text-xs text-gray-400 mt-1">Total clientes</p>
           </div>
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 text-center overflow-hidden">
-            <p className="text-lg sm:text-2xl font-bold text-[#32373c] truncate">{withBookings.length}</p>
+            <p className="text-lg sm:text-2xl font-bold text-ink truncate">{withBookings.length}</p>
             <p className="text-[11px] sm:text-xs text-gray-400 mt-1">Com serviços registados</p>
           </div>
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 sm:p-4 text-center overflow-hidden">
-            <p className="text-lg sm:text-2xl font-bold text-[#32373c] truncate">
+            <p className="text-lg sm:text-2xl font-bold text-ink truncate">
               {new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", maximumFractionDigits: 0 })
                 .format(withStats.reduce((s, c) => s + c.revenue, 0))}
             </p>
@@ -72,7 +70,7 @@ export default async function CRMClientsPage() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-[#32373c]">Todos os Clientes</h2>
+              <h2 className="text-sm font-semibold text-ink">Todos os Clientes</h2>
               <p className="text-xs text-gray-400 mt-0.5">{clientAccounts.length} contas com stage Cliente</p>
             </div>
           </div>
@@ -88,12 +86,12 @@ export default async function CRMClientsPage() {
                   className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 px-5 py-3 hover:bg-gray-50 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-[#667470]/10 flex items-center justify-center text-sm font-bold text-[#667470] shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-brand/10 flex items-center justify-center text-sm font-bold text-brand shrink-0">
                       {c.name[0]?.toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-semibold text-[#32373c] truncate">{c.name}</p>
+                        <p className="text-sm font-semibold text-ink truncate">{c.name}</p>
                         {c.category && (
                           <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0 ${CATEGORY_COLORS[c.category] ?? CATEGORY_COLORS.Other}`}>
                             {c.category}
@@ -110,7 +108,7 @@ export default async function CRMClientsPage() {
                     <div className="text-right shrink-0">
                       {c.bookings > 0 ? (
                         <>
-                          <p className="text-sm font-bold text-[#32373c]">{c.bookings} serviços</p>
+                          <p className="text-sm font-bold text-ink">{c.bookings} serviços</p>
                           <p className="text-xs text-gray-400">{c.totalPax} pax</p>
                         </>
                       ) : (

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { getFornecedores } from "@/lib/notion";
 import { AiChat } from "@/components/AiChat";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -23,7 +24,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           fornecedores={fornecedores}
         />
       )}
-      <div className={`flex-1 min-w-0 ${!isAccountant ? "md:ml-[220px] pt-12 md:pt-0" : ""} min-h-screen bg-[#667470] text-[#32373c]`}>
+      <div className={`flex-1 min-w-0 ${!isAccountant ? "md:ml-[220px] pt-12 md:pt-0" : ""} min-h-screen bg-paper text-ink`}>
+        {!isAccountant && <AdminPageHeader />}
         {children}
       </div>
       {!isAccountant && <AiChat />}

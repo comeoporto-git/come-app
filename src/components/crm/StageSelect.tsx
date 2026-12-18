@@ -34,7 +34,7 @@ export function StageSelect({ accountId, currentStage }: { accountId: string; cu
       value={currentStage}
       onChange={handleChange}
       disabled={isPending}
-      className="border border-gray-200 rounded-lg px-2 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#667470]/30 disabled:opacity-50"
+      className="border border-gray-200 rounded-lg px-2 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50"
     >
       {STAGES.map((s) => <option key={s}>{s}</option>)}
     </select>

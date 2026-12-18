@@ -11,8 +11,8 @@ export default async function OrcamentosPage() {
   const [quotes, services] = await Promise.all([getQuoteList(), getEventServices()]);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-6xl mx-auto px-4 py-8">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-6xl px-4 md:px-8 py-8">
         <QuotesHome quotes={quotes} services={services} />
       </main>
     </div>

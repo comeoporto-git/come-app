@@ -394,11 +394,11 @@ export function AddExpenseModal({
             <div className="space-y-3">
               <button
                 onClick={() => setMode("choose")}
-                className="w-full flex items-center gap-4 p-4 rounded-2xl border-2 border-[#667470]/30 bg-[#667470]/5 hover:bg-[#667470]/10 transition-colors text-left"
+                className="w-full flex items-center gap-4 p-4 rounded-2xl border-2 border-brand/30 bg-brand/5 hover:bg-brand/10 transition-colors text-left"
               >
                 <span className="text-3xl flex-shrink-0">🛒</span>
                 <div>
-                  <p className="text-sm font-bold text-[#32373c]">Despesa do Serviço</p>
+                  <p className="text-sm font-bold text-ink">Despesa do Serviço</p>
                   <p className="text-xs text-gray-500 mt-0.5">Ingredientes, materiais ou outros custos</p>
                 </div>
               </button>
@@ -408,7 +408,7 @@ export function AddExpenseModal({
               >
                 <span className="text-3xl flex-shrink-0">💼</span>
                 <div>
-                  <p className="text-sm font-bold text-[#32373c]">Honorários</p>
+                  <p className="text-sm font-bold text-ink">Honorários</p>
                   <p className="text-xs text-gray-500 mt-0.5">Remuneração de um membro da equipa</p>
                 </div>
               </button>
@@ -432,7 +432,7 @@ export function AddExpenseModal({
                 >
                   <span className="text-3xl flex-shrink-0">👤</span>
                   <div>
-                    <p className="text-sm font-bold text-[#32373c]">{member.name}</p>
+                    <p className="text-sm font-bold text-ink">{member.name}</p>
                     <p className="text-xs text-gray-500">{member.role}</p>
                   </div>
                 </button>
@@ -451,11 +451,11 @@ export function AddExpenseModal({
                   setChefExpenseType("tour-expense");
                   setMode("choose");
                 }}
-                className="w-full flex items-center gap-4 p-4 rounded-2xl border-2 border-[#667470]/30 bg-[#667470]/5 hover:bg-[#667470]/10 transition-colors text-left"
+                className="w-full flex items-center gap-4 p-4 rounded-2xl border-2 border-brand/30 bg-brand/5 hover:bg-brand/10 transition-colors text-left"
               >
                 <span className="text-3xl flex-shrink-0">🛒</span>
                 <div>
-                  <p className="text-sm font-bold text-[#32373c]">Despesa do Serviço</p>
+                  <p className="text-sm font-bold text-ink">Despesa do Serviço</p>
                   <p className="text-xs text-gray-500 mt-0.5">Ingredientes ou materiais comprados para o serviço</p>
                 </div>
               </button>
@@ -473,7 +473,7 @@ export function AddExpenseModal({
               >
                 <span className="text-3xl flex-shrink-0">🧾</span>
                 <div>
-                  <p className="text-sm font-bold text-[#32373c]">Fatura de Serviço</p>
+                  <p className="text-sm font-bold text-ink">Fatura de Serviço</p>
                   <p className="text-xs text-gray-500 mt-0.5">A tua fatura de honorários à COME</p>
                 </div>
               </button>
@@ -485,16 +485,16 @@ export function AddExpenseModal({
             <div className="space-y-3">
               {honorariosMember && (
                 <p className="text-sm text-gray-500">
-                  Honorários para <span className="font-semibold text-[#32373c]">{honorariosMember}</span>
+                  Honorários para <span className="font-semibold text-ink">{honorariosMember}</span>
                 </p>
               )}
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => setMode("scan")}
-                  className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-[#667470]/30 bg-[#667470]/5 hover:bg-[#667470]/10 transition-colors"
+                  className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-brand/30 bg-brand/5 hover:bg-brand/10 transition-colors"
                 >
                   <span className="text-3xl">📷</span>
-                  <span className="text-sm font-semibold text-[#667470] font-bold">Escanear Recibo</span>
+                  <span className="text-sm font-semibold text-brand font-bold">Escanear Recibo</span>
                 </button>
                 <button
                   onClick={() => setMode("manual")}
@@ -529,7 +529,7 @@ export function AddExpenseModal({
             <div className="space-y-4">
               {scanning ? (
                 <div className="flex flex-col items-center py-10 gap-3">
-                  <div className="animate-spin rounded-full h-10 w-10 border-4 border-[#667470]/20 border-t-[#667470]" />
+                  <div className="animate-spin rounded-full h-10 w-10 border-4 border-brand/20 border-t-brand" />
                   <p className="text-sm text-gray-500">A analisar com IA…</p>
                 </div>
               ) : (
@@ -552,10 +552,10 @@ export function AddExpenseModal({
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       onClick={() => cameraRef.current?.click()}
-                      className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-[#667470]/30 bg-[#667470]/5 hover:bg-[#667470]/10 transition-colors"
+                      className="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-brand/30 bg-brand/5 hover:bg-brand/10 transition-colors"
                     >
                       <span className="text-3xl">📷</span>
-                      <span className="text-sm font-semibold text-[#667470]">Tirar Foto</span>
+                      <span className="text-sm font-semibold text-brand">Tirar Foto</span>
                     </button>
                     <button
                       onClick={() => fileRef.current?.click()}
@@ -698,7 +698,7 @@ export function AddExpenseModal({
                     onClick={() => setNeedsInvoice((v) => !v)}
                     className={`w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
                       needsInvoice
-                        ? "bg-[#667470] border-[#667470]"
+                        ? "bg-brand border-brand"
                         : "border-gray-300 bg-white"
                     }`}
                   >
@@ -769,7 +769,7 @@ export function AddExpenseModal({
                   disabled={saving || !form.supplier || form.totalCost === 0}
                   className={`font-semibold py-3 rounded-2xl text-sm text-white disabled:opacity-50 transition-colors ${
                     mode === "manual" ? "flex-1" : "w-full"
-                  } bg-[#32373c] hover:bg-[#1a2018] active:scale-[0.98]`}
+                  } bg-ink hover:bg-port active:scale-[0.98]`}
                 >
                   {saving ? "A guardar…" : "Guardar"}
                 </button>
@@ -865,7 +865,7 @@ function InvoiceForm({
                   <button
                     type="button"
                     onMouseDown={() => selectFornecedor(f.name)}
-                    className="w-full text-left px-3 py-2.5 text-sm text-[#32373c] hover:bg-[#667470]/10 transition-colors first:rounded-t-xl last:rounded-b-xl"
+                    className="w-full text-left px-3 py-2.5 text-sm text-ink hover:bg-brand/10 transition-colors first:rounded-t-xl last:rounded-b-xl"
                   >
                     {f.name}
                   </button>
@@ -877,7 +877,7 @@ function InvoiceForm({
                     type="button"
                     onMouseDown={handleCreate}
                     disabled={creating}
-                    className="w-full text-left px-3 py-2.5 text-sm text-[#667470] font-semibold hover:bg-[#667470]/10 transition-colors border-t border-gray-100 first:border-t-0 last:rounded-b-xl disabled:opacity-50"
+                    className="w-full text-left px-3 py-2.5 text-sm text-brand font-semibold hover:bg-brand/10 transition-colors border-t border-gray-100 first:border-t-0 last:rounded-b-xl disabled:opacity-50"
                   >
                     {creating ? "A criar…" : `+ Criar "${query.trim()}"`}
                   </button>

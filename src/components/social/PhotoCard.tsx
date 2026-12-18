@@ -59,7 +59,7 @@ export function PhotoCard({
   return (
     <div
       className={`bg-white rounded-2xl border shadow-sm overflow-hidden flex flex-col ${
-        selected ? "border-[#667470] ring-2 ring-[#667470]/40" : highlighted ? "border-emerald-300 ring-1 ring-emerald-200" : "border-gray-100"
+        selected ? "border-brand ring-2 ring-brand/40" : highlighted ? "border-emerald-300 ring-1 ring-emerald-200" : "border-gray-100"
       } ${isPending ? "opacity-60" : ""}`}
     >
       <div className="relative aspect-square bg-gray-50 cursor-pointer" onClick={handleImageClick}>
@@ -73,7 +73,7 @@ export function PhotoCard({
         {selectable && (
           <span
             className={`absolute top-2 left-2 w-5 h-5 rounded-md border-2 flex items-center justify-center text-[11px] font-bold transition-colors ${
-              selected ? "bg-[#667470] border-[#667470] text-white" : "bg-white/80 border-white text-transparent"
+              selected ? "bg-brand border-brand text-white" : "bg-white/80 border-white text-transparent"
             }`}
           >
             ✓
@@ -96,7 +96,7 @@ export function PhotoCard({
 
       <div className="p-3 flex flex-col gap-2 flex-1">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-[#32373c] truncate">{photo.filename ?? "sem nome"}</p>
+          <p className="text-xs font-medium text-ink truncate">{photo.filename ?? "sem nome"}</p>
           {photo.parent_folder_name && (
             <p className="text-[11px] text-gray-400 truncate">{photo.parent_folder_name}</p>
           )}

@@ -18,16 +18,15 @@ export default async function EmFaltaPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-4xl mx-auto px-4 py-8">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-8">
         <div className="flex flex-col gap-4">
 
         {/* Faturas a Emitir */}
         <Link href="/admin/faturas-clientes">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 hover:border-[#667470]/30 active:scale-[0.98] transition-all cursor-pointer">
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-2xl shrink-0">📋</div>
+          <div className="bg-white border border-gray-100 p-5 flex items-center gap-4 hover:border-ink transition-colors cursor-pointer">
             <div className="flex-1">
-              <p className="font-bold text-[#32373c]">Faturas a Emitir</p>
+              <p className="font-bold text-ink">Faturas a Emitir</p>
               <p className="text-sm text-gray-400">Serviços finalizados · aguardam fatura ao cliente</p>
             </div>
             {finalisedCount > 0 && (
@@ -41,10 +40,9 @@ export default async function EmFaltaPage() {
 
         {/* Faturas em Falta */}
         <Link href="/admin/invoices">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 hover:border-[#667470]/30 active:scale-[0.98] transition-all cursor-pointer">
-            <div className="w-12 h-12 rounded-2xl bg-orange-50 flex items-center justify-center text-2xl shrink-0">🧾</div>
+          <div className="bg-white border border-gray-100 p-5 flex items-center gap-4 hover:border-ink transition-colors cursor-pointer">
             <div>
-              <p className="font-bold text-[#32373c]">Faturas em Falta</p>
+              <p className="font-bold text-ink">Faturas em Falta</p>
               <p className="text-sm text-gray-400">Despesas sem fatura associada</p>
             </div>
             <span className="ml-auto text-gray-300 text-lg">→</span>
@@ -53,10 +51,9 @@ export default async function EmFaltaPage() {
 
         {/* Honorários em Falta */}
         <Link href="/admin/honorarios">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 hover:border-[#667470]/30 active:scale-[0.98] transition-all cursor-pointer">
-            <div className="w-12 h-12 rounded-2xl bg-purple-50 flex items-center justify-center text-2xl shrink-0">💼</div>
+          <div className="bg-white border border-gray-100 p-5 flex items-center gap-4 hover:border-ink transition-colors cursor-pointer">
             <div className="flex-1">
-              <p className="font-bold text-[#32373c]">Honorários em Falta</p>
+              <p className="font-bold text-ink">Honorários em Falta</p>
               <p className="text-sm text-gray-400">Serviços realizados · equipa ainda sem fatura de honorários</p>
             </div>
             {missingHonorarios > 0 && (
@@ -70,10 +67,9 @@ export default async function EmFaltaPage() {
 
         {/* Transferências em Falta */}
         <Link href="/admin/transferencias">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center gap-4 hover:border-[#667470]/30 active:scale-[0.98] transition-all cursor-pointer">
-            <div className="w-12 h-12 rounded-2xl bg-red-50 flex items-center justify-center text-2xl shrink-0">💸</div>
+          <div className="bg-white border border-gray-100 p-5 flex items-center gap-4 hover:border-ink transition-colors cursor-pointer">
             <div className="flex-1">
-              <p className="font-bold text-[#32373c]">Transferências em Falta</p>
+              <p className="font-bold text-ink">Transferências em Falta</p>
               <p className="text-sm text-gray-400">Despesas pagas pelo guia · aguardam reembolso</p>
             </div>
             {guideExpenses.length > 0 && (

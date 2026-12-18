@@ -20,16 +20,16 @@ export default async function BancoPage({
   ]);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-4xl mx-auto px-4 py-8 flex flex-col gap-4">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-8 flex flex-col gap-4">
         {params.bank_connected && (
           <div className="bg-green-50 border border-green-200 rounded-2xl px-5 py-3 text-sm text-green-700 font-medium">
-            ✅ Conta bancária ligada com sucesso!
+            Conta bancária ligada com sucesso!
           </div>
         )}
         {params.bank_error && (
           <div className="bg-red-50 border border-red-200 rounded-2xl px-5 py-3 text-sm text-red-600">
-            ❌ Erro ao ligar conta: {params.bank_error}
+            Erro ao ligar conta: {params.bank_error}
           </div>
         )}
 
@@ -37,7 +37,7 @@ export default async function BancoPage({
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-[#32373c]">Contas Bancárias</h2>
+              <h2 className="text-sm font-semibold text-ink">Contas Bancárias</h2>
               <p className="text-xs text-gray-400 mt-0.5">Open Banking via Enable Banking · PSD2</p>
             </div>
             <EnableBankingConnectButton />
@@ -56,7 +56,7 @@ export default async function BancoPage({
                   <li key={s.session_id} className="px-5 py-3 flex items-center gap-3">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm flex-shrink-0 ${expired ? "bg-red-100" : "bg-green-100"}`}>🏦</div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-[#32373c]">{s.institution_name}</p>
+                      <p className="text-sm font-medium text-ink">{s.institution_name}</p>
                       <p className="text-xs text-gray-400">
                         {s.last_fetched_at
                           ? `Último sync: ${new Date(s.last_fetched_at).toLocaleDateString("pt-PT")}`
@@ -86,7 +86,7 @@ export default async function BancoPage({
         {ebSessions.length > 0 && (
           <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
             <div>
-              <h2 className="text-sm font-semibold text-[#32373c]">Sincronização Manual</h2>
+              <h2 className="text-sm font-semibold text-ink">Sincronização Manual</h2>
               <p className="text-xs text-gray-400 mt-0.5">Sincroniza automaticamente todas as noites. Clica para forçar agora.</p>
             </div>
             <BankSyncButton />
@@ -97,7 +97,7 @@ export default async function BancoPage({
         {syncLogs.length > 0 && (
           <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-50">
-              <h2 className="text-sm font-semibold text-[#32373c]">Histórico de Sincronizações</h2>
+              <h2 className="text-sm font-semibold text-ink">Histórico de Sincronizações</h2>
               <p className="text-xs text-gray-400 mt-0.5">Últimas {syncLogs.length} sincronizações</p>
             </div>
             <ul className="divide-y divide-gray-50">

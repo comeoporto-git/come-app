@@ -96,7 +96,7 @@ export function SectionNav({ sections, topClass = "top-0", embedded = false, var
   const light = variant === "light";
   const barCls = embedded
     ? "px-4 pb-2"
-    : `sticky ${topClass} z-20 -mx-4 px-4 py-2 ${light ? "bg-gray-50/95" : "bg-[#667470]/95"} backdrop-blur-sm`;
+    : `sticky ${topClass} z-20 -mx-4 px-4 py-2 ${light ? "bg-gray-50/95" : "bg-brand/95"} backdrop-blur-sm`;
 
   return (
     <nav
@@ -107,8 +107,8 @@ export function SectionNav({ sections, topClass = "top-0", embedded = false, var
       {present.map((s) => {
         const isActive = s.id === active;
         const pillCls = light
-          ? isActive ? "bg-[#667470] text-white shadow-sm" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-          : isActive ? "bg-white text-[#32373c] shadow-sm" : "text-white/80 hover:bg-white/15 hover:text-white";
+          ? isActive ? "bg-brand text-white shadow-sm" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+          : isActive ? "bg-white text-ink shadow-sm" : "text-white/80 hover:bg-white/15 hover:text-white";
         return (
           <button
             key={s.id}

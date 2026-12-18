@@ -15,7 +15,7 @@ type Fornecedor = { id: string; name: string; categoria: string | null };
 type View = "catalog" | "compare";
 
 const field =
-  "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#667470] focus:ring-2 focus:ring-[#667470]/15";
+  "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
 const dateFmt = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", year: "numeric" });
 const fmtDate = (d: string | null) => (d ? dateFmt.format(new Date(`${d}T12:00:00`)) : "—");
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
@@ -72,15 +72,15 @@ export function PriceCatalog({ items, fornecedores }: { items: SupplierItem[]; f
             key={s.id}
             type="button"
             onClick={() => { setSupplier(supplier === s.id ? "" : s.id); setView("catalog"); }}
-            className={`text-left rounded-2xl px-4 py-3 shadow-sm transition ${supplier === s.id ? "bg-[#32373c] text-white" : "bg-white hover:bg-gray-50"}`}
+            className={`text-left rounded-2xl px-4 py-3 shadow-sm transition ${supplier === s.id ? "bg-ink text-white" : "bg-white hover:bg-gray-50"}`}
           >
             <p className="font-semibold text-sm">{s.name}</p>
             <p className={`text-xs ${supplier === s.id ? "text-white/60" : "text-gray-400"}`}>{s.count} artigos · último preço {fmtDate(s.latest)}</p>
           </button>
         ))}
-        <button type="button" onClick={() => setImporting(true)} className="text-left rounded-2xl px-4 py-3 border-2 border-dashed border-white/30 text-white hover:bg-white/10 transition">
+        <button type="button" onClick={() => setImporting(true)} className="text-left rounded-2xl px-4 py-3 border-2 border-dashed border-line text-ink hover:bg-gray-50 transition">
           <p className="font-semibold text-sm">Importar de email</p>
-          <p className="text-xs text-white/60">Cola um orçamento da Amado, Mesa Posta…</p>
+          <p className="text-xs text-ink-muted">Cola um orçamento da Amado, Mesa Posta…</p>
         </button>
       </div>
 
@@ -112,9 +112,9 @@ export function PriceCatalog({ items, fornecedores }: { items: SupplierItem[]; f
             ))}
           </div>
           {view === "catalog" && (
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Procurar artigo…" className="flex-1 min-w-[180px] border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#667470]" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Procurar artigo…" className="flex-1 min-w-[180px] border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand" />
           )}
-          <button type="button" onClick={() => setEditing("new")} className="ml-auto text-sm font-semibold bg-[#32373c] text-white rounded-xl px-4 py-2 hover:bg-[#1a2018]">
+          <button type="button" onClick={() => setEditing("new")} className="ml-auto text-sm font-semibold bg-ink text-white rounded-xl px-4 py-2 hover:bg-port">
             + Artigo
           </button>
         </div>
@@ -341,7 +341,7 @@ function ItemEditor({
         {error && <p className="text-sm bg-rose-50 text-rose-700 rounded-xl px-3 py-2">{error}</p>}
         <div className="flex gap-2 pt-2">
           {item && <button type="button" onClick={remove} disabled={pending} className="text-sm text-rose-600 px-3 py-2 rounded-xl hover:bg-rose-50">Apagar</button>}
-          <button type="button" onClick={save} disabled={pending} className="ml-auto text-sm font-semibold bg-[#32373c] text-white px-5 py-2 rounded-xl hover:bg-[#1a2018] disabled:opacity-50">
+          <button type="button" onClick={save} disabled={pending} className="ml-auto text-sm font-semibold bg-ink text-white px-5 py-2 rounded-xl hover:bg-port disabled:opacity-50">
             {pending ? "A guardar…" : "Guardar"}
           </button>
         </div>
@@ -469,7 +469,7 @@ function EmailImport({
             </Labeled>
             {error && <p className="text-sm bg-rose-50 text-rose-700 rounded-xl px-3 py-2">{error}</p>}
             <div className="flex justify-end">
-              <button type="button" onClick={read} disabled={pending || !fornecedorId || text.trim().length < 20} className="text-sm font-semibold bg-[#32373c] text-white px-5 py-2 rounded-xl hover:bg-[#1a2018] disabled:opacity-50">
+              <button type="button" onClick={read} disabled={pending || !fornecedorId || text.trim().length < 20} className="text-sm font-semibold bg-ink text-white px-5 py-2 rounded-xl hover:bg-port disabled:opacity-50">
                 {pending ? "A ler…" : "Ler preços"}
               </button>
             </div>
@@ -510,7 +510,7 @@ function EmailImport({
             {error && <p className="text-sm bg-rose-50 text-rose-700 rounded-xl px-3 py-2">{error}</p>}
             <div className="flex justify-between gap-2">
               <button type="button" onClick={() => setRows(null)} className="text-sm px-4 py-2 rounded-xl hover:bg-gray-100">← Voltar</button>
-              <button type="button" onClick={apply} disabled={pending || !rows.some((r) => r.include)} className="text-sm font-semibold bg-[#32373c] text-white px-5 py-2 rounded-xl hover:bg-[#1a2018] disabled:opacity-50">
+              <button type="button" onClick={apply} disabled={pending || !rows.some((r) => r.include)} className="text-sm font-semibold bg-ink text-white px-5 py-2 rounded-xl hover:bg-port disabled:opacity-50">
                 {pending ? "A guardar…" : `Guardar ${rows.filter((r) => r.include).length} preços`}
               </button>
             </div>

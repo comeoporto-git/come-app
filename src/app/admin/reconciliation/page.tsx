@@ -37,8 +37,8 @@ export default async function ReconciliationPage() {
     : undefined;
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-6 space-y-6">
 
         {/* Unified ledger */}
         <BankLedger

@@ -1,22 +1,203 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ───────────────────────────────────────────────────────────────────────────
+   COME app theme — a modern take on the COME 2026 design system
+   The brand's palette (sage, sand, warm neutrals, a Port-wine accent) and its
+   Instrument Sans, set in a clean product UI: light warm ground, white
+   surfaces with hairline borders, soft radii and subtle depth.
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+   The palettes Tailwind ships (gray, red, emerald, amber, blue…) are remapped
+   to the brand's tones, so every existing screen picks up the system without
+   its markup changing: gray → warm neutrals, red → port, green/emerald →
+   sage, amber/yellow/orange → ochre, blue/sky/indigo → slate.
+   ─────────────────────────────────────────────────────────────────────────── */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  /* Brand tokens */
+  --color-paper: #f5f4f0;
+  --color-bone: #edeae4;
+  --color-sage: #788c87;
+  --color-sage-deep: #46554f;
+  --color-sand: #c4ab8c;
+  --color-sand-soft: #e6dccd;
+  --color-port: #7b2d26;
+  --color-ink: #1b1d1c;
+  --color-ink-muted: #5c625e;
+  --color-line: #dcd7ce;
+  --color-line-soft: #e8e4dd;
+  /* The app's working green: buttons, links, active states. sage-deep keeps
+     white text at 7:1 where the old #667470 was 4.9:1. */
+  --color-brand: #46554f;
+  --color-brand-hover: #38443f;
+  --color-surface: #ffffff;
+
+  --color-white: #ffffff;
+  --color-black: #1b1d1c;
+
+  /* Warm neutrals (gray / slate) */
+  --color-gray-50: #f7f6f3;
+  --color-gray-100: #efede8;
+  --color-gray-200: #e3e0d9;
+  --color-gray-300: #cdc8bf;
+  --color-gray-400: #858983;
+  --color-gray-500: #5c625e;
+  --color-gray-600: #4a4f4c;
+  --color-gray-700: #363a38;
+  --color-gray-800: #262927;
+  --color-gray-900: #1b1d1c;
+  --color-gray-950: #111312;
+  --color-slate-50: #f8f5f0;
+  --color-slate-100: #efe9e0;
+  --color-slate-200: #e2dacd;
+  --color-slate-300: #cdc3b4;
+  --color-slate-400: #858983;
+  --color-slate-500: #5c625e;
+  --color-slate-600: #4a4f4c;
+  --color-slate-700: #363a38;
+  --color-slate-800: #262927;
+  --color-slate-900: #1b1d1c;
+
+  /* Port (red / rose): alerts and destructive actions */
+  --color-red-50: #f8eeeb;
+  --color-red-100: #f1ddd8;
+  --color-red-200: #e5beb6;
+  --color-red-300: #d4968b;
+  --color-red-400: #b9665b;
+  --color-red-500: #9b4337;
+  --color-red-600: #7b2d26;
+  --color-red-700: #66251f;
+  --color-red-800: #4f1d18;
+  --color-red-900: #3b1612;
+  --color-rose-50: #f8eeeb;
+  --color-rose-100: #f1ddd8;
+  --color-rose-200: #e5beb6;
+  --color-rose-300: #d4968b;
+  --color-rose-400: #b9665b;
+  --color-rose-500: #9b4337;
+  --color-rose-600: #7b2d26;
+  --color-rose-700: #66251f;
+  --color-rose-800: #4f1d18;
+
+  /* Sage (emerald / green / teal): done, paid, healthy */
+  --color-emerald-50: #eef2ef;
+  --color-emerald-100: #dce5df;
+  --color-emerald-200: #c1d0c7;
+  --color-emerald-300: #9cb2a6;
+  --color-emerald-400: #788c87;
+  --color-emerald-500: #5d736b;
+  --color-emerald-600: #4b6058;
+  --color-emerald-700: #3e5049;
+  --color-emerald-800: #32413b;
+  --color-emerald-900: #27332e;
+  --color-green-50: #eef2ef;
+  --color-green-100: #dce5df;
+  --color-green-200: #c1d0c7;
+  --color-green-300: #9cb2a6;
+  --color-green-400: #788c87;
+  --color-green-500: #5d736b;
+  --color-green-600: #4b6058;
+  --color-green-700: #3e5049;
+  --color-green-800: #32413b;
+  --color-green-900: #27332e;
+  --color-teal-50: #eef2ef;
+  --color-teal-100: #dce5df;
+  --color-teal-500: #5d736b;
+  --color-teal-600: #4b6058;
+  --color-teal-700: #3e5049;
+
+  /* Ochre (amber / yellow / orange): needs attention */
+  --color-amber-50: #f8f1e6;
+  --color-amber-100: #f0e3cd;
+  --color-amber-200: #e4cfac;
+  --color-amber-300: #d5b585;
+  --color-amber-400: #c49a5e;
+  --color-amber-500: #a87c40;
+  --color-amber-600: #8a6331;
+  --color-amber-700: #6f4f28;
+  --color-amber-800: #563e21;
+  --color-amber-900: #42301a;
+  --color-yellow-50: #f8f1e6;
+  --color-yellow-100: #f0e3cd;
+  --color-yellow-200: #e4cfac;
+  --color-yellow-300: #d5b585;
+  --color-yellow-400: #c49a5e;
+  --color-yellow-500: #a87c40;
+  --color-yellow-600: #8a6331;
+  --color-yellow-700: #6f4f28;
+  --color-yellow-800: #563e21;
+  --color-orange-50: #f8efe7;
+  --color-orange-100: #f1dfcf;
+  --color-orange-200: #e5c4a8;
+  --color-orange-300: #d6a27a;
+  --color-orange-400: #c3814f;
+  --color-orange-500: #a96837;
+  --color-orange-600: #8b532b;
+  --color-orange-700: #6f4224;
+  --color-orange-800: #56341e;
+
+  /* Slate blue (blue / sky / indigo): information */
+  --color-blue-50: #eef1f4;
+  --color-blue-100: #dce3ea;
+  --color-blue-200: #bdcad6;
+  --color-blue-300: #95a9bb;
+  --color-blue-400: #6e879d;
+  --color-blue-500: #546d84;
+  --color-blue-600: #43586c;
+  --color-blue-700: #364858;
+  --color-blue-800: #2b3946;
+  --color-blue-900: #212c36;
+  --color-sky-50: #eef1f4;
+  --color-sky-100: #dce3ea;
+  --color-sky-500: #546d84;
+  --color-sky-600: #43586c;
+  --color-sky-700: #364858;
+  --color-indigo-50: #eef1f4;
+  --color-indigo-100: #dce3ea;
+  --color-indigo-200: #bdcad6;
+  --color-indigo-500: #546d84;
+  --color-indigo-600: #43586c;
+  --color-indigo-700: #364858;
+
+  /* Plum (purple / violet): roles and categories */
+  --color-purple-50: #f3eef2;
+  --color-purple-100: #e7dde5;
+  --color-purple-200: #d2bfcf;
+  --color-purple-500: #7a5a73;
+  --color-purple-600: #66495f;
+  --color-purple-700: #533b4d;
+  --color-violet-50: #f3eef2;
+  --color-violet-100: #e7dde5;
+  --color-violet-500: #7a5a73;
+  --color-violet-600: #66495f;
+  --color-violet-700: #533b4d;
+
+  /* Type */
+  --font-sans: var(--font-instrument), "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-come), var(--font-instrument), sans-serif;
+  --font-weight-semibold: 580;
+  --font-weight-bold: 620;
+  --font-weight-extrabold: 680;
+
+  /* Shape: soft, consistent radii — tighter than before, never bubbly. */
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
+  --radius-4xl: 20px;
+
+  /* Depth: hairlines first, a whisper of shadow on surfaces, a real lift on
+     overlays (menus, modals). */
+  --shadow-2xs: 0 1px 1px rgb(27 29 28 / 0.03);
+  --shadow-xs: 0 1px 2px rgb(27 29 28 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(27 29 28 / 0.04), 0 1px 3px rgb(27 29 28 / 0.03);
+  --shadow: 0 1px 3px rgb(27 29 28 / 0.06);
+  --shadow-md: 0 6px 20px -8px rgb(27 29 28 / 0.18);
+  --shadow-lg: 0 12px 32px -12px rgb(27 29 28 / 0.22);
+  --shadow-xl: 0 18px 44px -16px rgb(27 29 28 / 0.26);
+  --shadow-2xl: 0 24px 60px -20px rgb(27 29 28 / 0.32);
 }
 
 /* clip (not hidden) so position: sticky keeps working; hidden is the fallback
@@ -27,41 +208,95 @@ html {
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
   overflow-x: hidden;
   overflow-x: clip;
+  font-feature-settings: "tnum" 0;
 }
 
-/* Form controls sit on white surfaces, so don't inherit the dark-mode
-   foreground (#ededed) — that made selected values nearly invisible. */
 @layer base {
+  /* Form controls sit on light surfaces. */
   input,
   select,
   textarea {
-    color: #32373c;
+    color: var(--color-ink);
   }
+
+  ::selection {
+    background: var(--color-sand-soft);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* ── Headings ─────────────────────────────────────────────────────────────
+   Tight tracking on titles for a crisp, modern feel. */
+h1, h2 {
+  letter-spacing: -0.015em;
+}
+
+/* White panels on paper get a visible hairline. */
+.bg-white.border-gray-100,
+.bg-white.border-gray-50 {
+  border-color: var(--color-line-soft);
+}
+/* Panels and buttons that relied on a shadow (now removed) or on the old
+   green ground get a hairline ring instead — no layout shift. Overlays keep
+   their lift. */
+.bg-white:not(.border):not(.shadow-lg):not(.shadow-xl):not(.shadow-2xl):is(
+    .rounded-xl,
+    .rounded-2xl,
+    .rounded-3xl,
+    .shadow-sm,
+    .shadow,
+    .shadow-md
+  ) {
+  box-shadow: 0 0 0 1px var(--color-line-soft), 0 1px 2px rgb(27 29 28 / 0.04);
+}
+
+/* Old "pressed" micro-animation reads as playful; keep it subtle. */
+.active\:scale-95:active,
+.active\:scale-\[0\.98\]:active,
+.active\:scale-\[0\.97\]:active {
+  scale: 0.99;
+}
+
+/* ── Shared pieces ─────────────────────────────────────────────────────── */
+
+/* Eyebrow: kicker above titles. */
+.eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 560;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
 }
 
 /* Shared input style */
 .input {
   width: 100%;
-  border: 1px solid #e5e7eb;
-  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
   outline: none;
-  transition: box-shadow 0.15s;
-  color: #32373c;
-  background-color: #ffffff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  color: var(--color-ink);
+  background-color: var(--color-surface);
 }
 .input::placeholder {
-  color: #9ca3af;
+  color: #9a9c97;
 }
 .input:focus {
-  box-shadow: 0 0 0 2px #66747033;
-  border-color: #667470;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px rgb(70 85 79 / 0.15);
 }
 
 /* KPI grid — plain CSS to guarantee minmax(0,1fr) regardless of Tailwind processing */

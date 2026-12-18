@@ -27,7 +27,7 @@ export function CategorySelect({
         });
       }}
       disabled={disabled || isPending}
-      className={`text-[11px] bg-gray-50 border border-gray-200 rounded-full px-2 py-1 focus:outline-none focus:ring-2 focus:ring-[#667470]/30 disabled:opacity-50 ${className}`}
+      className={`text-[11px] bg-gray-50 border border-gray-200 rounded-full px-2 py-1 focus:outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50 ${className}`}
     >
       <option value="">Sem categoria</option>
       {SOCIAL_CATEGORIES.map((c) => (

@@ -123,7 +123,7 @@ export function SplitExpenseModal({ transaction, onClose }: { transaction: Trans
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Procurar serviço…"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
               />
               <ul className="space-y-1.5">
                 {list.map((c) => {
@@ -131,9 +131,9 @@ export function SplitExpenseModal({ transaction, onClose }: { transaction: Trans
                   const isCurrent = c.saleId === current;
                   const shown = isCurrent && !currentTouched && on ? (effective[c.saleId] || 0).toFixed(2) : amounts[c.saleId] ?? "";
                   return (
-                    <li key={c.saleId} className={`rounded-xl border px-3 py-2 ${on ? "border-[#667470]/40 bg-[#667470]/5" : "border-gray-100"}`}>
+                    <li key={c.saleId} className={`rounded-xl border px-3 py-2 ${on ? "border-brand/40 bg-brand/5" : "border-gray-100"}`}>
                       <div className="flex items-center gap-3">
-                        <input type="checkbox" checked={on} onChange={() => toggle(c.saleId)} className="w-4 h-4 accent-[#667470]" aria-label={`Incluir ${c.ref}`} />
+                        <input type="checkbox" checked={on} onChange={() => toggle(c.saleId)} className="w-4 h-4 accent-brand" aria-label={`Incluir ${c.ref}`} />
                         <button type="button" onClick={() => toggle(c.saleId)} className="flex-1 min-w-0 text-left">
                           <p className="text-sm font-medium text-gray-800 truncate">{c.ref || c.serviceName || "Serviço"}</p>
                           <p className="text-xs text-gray-400 truncate">
@@ -174,7 +174,7 @@ export function SplitExpenseModal({ transaction, onClose }: { transaction: Trans
             )}
           </div>
           {selectedIds.length >= 2 && (
-            <button type="button" onClick={splitEqually} className="text-xs text-[#667470] font-semibold hover:underline">
+            <button type="button" onClick={splitEqually} className="text-xs text-brand font-semibold hover:underline">
               Dividir em partes iguais
             </button>
           )}
@@ -189,7 +189,7 @@ export function SplitExpenseModal({ transaction, onClose }: { transaction: Trans
               type="button"
               onClick={save}
               disabled={!valid || saving}
-              className="flex-1 bg-[#32373c] text-white text-sm font-semibold py-2.5 rounded-xl disabled:opacity-40"
+              className="flex-1 bg-ink text-white text-sm font-semibold py-2.5 rounded-xl disabled:opacity-40"
             >
               {saving ? "A dividir…" : "Dividir"}
             </button>

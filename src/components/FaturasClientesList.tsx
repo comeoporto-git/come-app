@@ -24,7 +24,7 @@ function SaleCard({
   return (
     <li
       onClick={onClick}
-      className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 cursor-pointer hover:border-[#667470]/30 active:scale-[0.99] transition-all"
+      className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 cursor-pointer hover:border-brand/30 active:scale-[0.99] transition-all"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
@@ -38,7 +38,7 @@ function SaleCard({
           <Link
             href={`/guide/tours/${sale.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="text-xs text-[#667470] font-mono font-semibold hover:underline"
+            className="text-xs text-brand font-mono font-semibold hover:underline"
           >
             {sale.saleId}
           </Link>
@@ -46,7 +46,7 @@ function SaleCard({
             <p className="text-xs text-gray-500 mt-0.5">{sale.numGuests} pax</p>
           )}
           {estimatedTotal > 0 && (
-            <p className="text-sm font-semibold text-[#32373c] mt-0.5">
+            <p className="text-sm font-semibold text-ink mt-0.5">
               €{estimatedTotal.toFixed(2)} c/ IVA
             </p>
           )}
@@ -106,17 +106,17 @@ export function FaturasClientesList({
     <>
       <div className="flex gap-3 mb-6">
         {sales.length > 0 && (
-          <div className="flex-1 min-w-0 bg-white/20 rounded-2xl p-4 overflow-hidden">
-            <p className="text-xs font-semibold text-white/60 uppercase tracking-wider mb-1">Por faturar</p>
-            <p className="text-2xl font-bold text-white truncate">€{totalisedTotal.toFixed(2)}</p>
-            <p className="text-xs text-white/50 mt-0.5">{sales.length} serviço{sales.length !== 1 ? "s" : ""} Finalised</p>
+          <div className="flex-1 min-w-0 bg-white border border-line rounded-2xl p-4 overflow-hidden">
+            <p className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1">Por faturar</p>
+            <p className="text-2xl font-bold text-ink truncate">€{totalisedTotal.toFixed(2)}</p>
+            <p className="text-xs text-ink-muted mt-0.5">{sales.length} serviço{sales.length !== 1 ? "s" : ""} Finalised</p>
           </div>
         )}
         {invoicedSales.length > 0 && (
-          <div className="flex-1 min-w-0 bg-white/10 rounded-2xl p-4 overflow-hidden">
-            <p className="text-xs font-semibold text-white/60 uppercase tracking-wider mb-1">Faturado</p>
-            <p className="text-2xl font-bold text-white/70 truncate">€{invoicedTotal.toFixed(2)}</p>
-            <p className="text-xs text-white/40 mt-0.5">{invoicedSales.length} serviço{invoicedSales.length !== 1 ? "s" : ""} Invoiced</p>
+          <div className="flex-1 min-w-0 bg-white border border-line-soft rounded-2xl p-4 overflow-hidden">
+            <p className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1">Faturado</p>
+            <p className="text-2xl font-bold text-ink-muted truncate">€{invoicedTotal.toFixed(2)}</p>
+            <p className="text-xs text-ink-muted mt-0.5">{invoicedSales.length} serviço{invoicedSales.length !== 1 ? "s" : ""} Invoiced</p>
           </div>
         )}
       </div>
@@ -136,7 +136,7 @@ export function FaturasClientesList({
 
       {invoicedSales.length > 0 && (
         <div className={sales.length > 0 ? "mt-8" : ""}>
-          <p className="text-xs font-semibold text-white/50 uppercase tracking-wider mb-3">
+          <p className="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-3">
             Faturado
           </p>
           <ul className="space-y-3">
@@ -167,7 +167,7 @@ export function FaturasClientesList({
                     <div className="text-right shrink-0">
                       <Link
                         href={`/guide/tours/${sale.id}`}
-                        className="text-xs text-[#667470] font-mono font-semibold hover:underline"
+                        className="text-xs text-brand font-mono font-semibold hover:underline"
                       >
                         {sale.saleId}
                       </Link>
@@ -175,7 +175,7 @@ export function FaturasClientesList({
                         <p className="text-xs text-gray-500 mt-0.5">{sale.numGuests} pax</p>
                       )}
                       {estimatedTotal > 0 && (
-                        <p className="text-sm font-semibold text-[#32373c] mt-0.5">
+                        <p className="text-sm font-semibold text-ink mt-0.5">
                           €{estimatedTotal.toFixed(2)} c/ IVA
                         </p>
                       )}

@@ -21,7 +21,7 @@ export function TopClientsLeaderboard({ clients }: { clients: CRMTopClient[] }) 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold text-[#32373c]">Top Travel Agents & Clientes</h2>
+        <h2 className="text-sm font-semibold text-ink">Top Travel Agents & Clientes</h2>
         <span className="text-xs text-gray-400">{clients.length} com vendas</span>
       </div>
       <div className="space-y-3">
@@ -34,14 +34,14 @@ export function TopClientsLeaderboard({ clients }: { clients: CRMTopClient[] }) 
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 mb-1">
-                  <span className="text-sm font-medium text-[#32373c] truncate group-hover:text-[#667470] transition-colors">{c.name}</span>
+                  <span className="text-sm font-medium text-ink truncate group-hover:text-brand transition-colors">{c.name}</span>
                   {c.category && (
                     <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium shrink-0 ${CATEGORY_COLORS[c.category] ?? CATEGORY_COLORS.Other}`}>{c.category}</span>
                   )}
                 </div>
                 <div className="h-1.5 bg-gray-100 rounded-full">
                   <div
-                    className="h-1.5 bg-[#667470]/70 rounded-full group-hover:bg-[#667470] transition-colors"
+                    className="h-1.5 bg-brand/70 rounded-full group-hover:bg-brand transition-colors"
                     style={{ width: `${Math.round((c.bookings / maxBookings) * 100)}%` }}
                   />
                 </div>
@@ -49,7 +49,7 @@ export function TopClientsLeaderboard({ clients }: { clients: CRMTopClient[] }) 
             </div>
             <div className="flex items-center gap-3 pl-9 sm:pl-0 sm:ml-auto shrink-0">
               <div className="text-right shrink-0">
-                <p className="text-sm font-bold text-[#32373c]">{c.bookings}</p>
+                <p className="text-sm font-bold text-ink">{c.bookings}</p>
                 <p className="text-xs text-gray-400">{c.totalPax} pax</p>
               </div>
               {c.revenue > 0 && (

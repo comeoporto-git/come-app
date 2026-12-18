@@ -18,7 +18,7 @@ export function InstagramReconnectButton() {
       type="button"
       onClick={handleClick}
       disabled={isPending}
-      className="text-xs text-white/40 hover:text-white/70 transition-colors disabled:opacity-50"
+      className="text-xs text-ink-muted hover:text-ink transition-colors disabled:opacity-50"
     >
       {isPending ? "A desligar…" : "Reconfigurar ligação"}
     </button>

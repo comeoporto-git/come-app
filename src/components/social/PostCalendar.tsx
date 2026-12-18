@@ -162,7 +162,7 @@ export function PostCalendar({
           >
             ‹
           </button>
-          <p className="text-sm font-semibold text-[#32373c]">
+          <p className="text-sm font-semibold text-ink">
             {MONTHS_FULL[month]} {year}
           </p>
           <button
@@ -203,13 +203,13 @@ export function PostCalendar({
                 onDrop={(e) => handleDrop(date, e)}
                 className={`min-h-[92px] rounded-lg border p-1 flex flex-col gap-1 transition-colors ${
                   isDragOver
-                    ? "border-[#667470] bg-[#667470]/10"
+                    ? "border-brand bg-brand/10"
                     : isToday
-                      ? "border-[#667470] bg-[#667470]/5"
+                      ? "border-brand bg-brand/5"
                       : "border-gray-100"
                 }`}
               >
-                <span className={`text-[11px] font-medium px-0.5 ${isToday ? "text-[#667470]" : "text-gray-400"}`}>
+                <span className={`text-[11px] font-medium px-0.5 ${isToday ? "text-brand" : "text-gray-400"}`}>
                   {date.getDate()}
                 </span>
                 {dayPosts.map((post) => (

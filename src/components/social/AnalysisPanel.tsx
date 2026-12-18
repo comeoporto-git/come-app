@@ -22,13 +22,13 @@ export function AnalysisPanel({ initialSummary }: { initialSummary: string | nul
           type="button"
           onClick={handleAnalyze}
           disabled={isPending}
-          className="text-xs font-semibold bg-[#32373c] hover:bg-[#202427] text-white px-3 py-1.5 rounded-full transition-colors disabled:opacity-50"
+          className="text-xs font-semibold bg-ink hover:bg-port text-white px-3 py-1.5 rounded-full transition-colors disabled:opacity-50"
         >
           {isPending ? "A analisar…" : summary ? "Reanalisar" : "Analisar com AI"}
         </button>
       </div>
       {summary ? (
-        <p className="text-sm text-[#32373c] whitespace-pre-wrap leading-relaxed">{summary}</p>
+        <p className="text-sm text-ink whitespace-pre-wrap leading-relaxed">{summary}</p>
       ) : (
         <p className="text-sm text-gray-400">
           Ainda sem análise. Clica em &quot;Analisar com AI&quot; depois de teres publicações com métricas.

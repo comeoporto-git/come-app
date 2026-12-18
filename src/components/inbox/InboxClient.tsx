@@ -67,12 +67,12 @@ const CATEGORY: Record<string, string> = {
 };
 
 const STATUS: Record<string, { label: string; cls: string }> = {
-  needs_reply: { label: "Por responder", cls: "bg-amber-100 text-amber-700" },
-  awaiting_approval: { label: "Sugestões prontas", cls: "bg-blue-100 text-blue-700" },
-  attention: { label: "⚠ Notificação importante", cls: "bg-red-100 text-red-700" },
-  replied: { label: "Respondido", cls: "bg-emerald-100 text-emerald-700" },
-  done: { label: "Tratado", cls: "bg-gray-100 text-gray-500" },
-  no_reply: { label: "Sem resposta necessária", cls: "bg-gray-100 text-gray-500" },
+  needs_reply: { label: "Por responder", cls: "border border-amber-300 text-amber-700" },
+  awaiting_approval: { label: "Sugestões prontas", cls: "border border-blue-300 text-blue-700" },
+  attention: { label: "Notificação importante", cls: "border border-red-300 text-red-700" },
+  replied: { label: "Respondido", cls: "border border-emerald-300 text-emerald-700" },
+  done: { label: "Tratado", cls: "border border-line text-ink-muted" },
+  no_reply: { label: "Sem resposta necessária", cls: "border border-line text-ink-muted" },
 };
 
 function fmt(d: string | null): string {
@@ -100,13 +100,13 @@ function waitingHours(t: InboxThread): number | null {
 function WaitingBadge({ hours }: { hours: number | null }) {
   if (hours === null || hours < 24) return null;
   const label = hours < 48 ? `${Math.floor(hours)}h sem resposta` : `${Math.floor(hours / 24)} dias sem resposta`;
-  return <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-600 text-white font-semibold">{label}</span>;
+  return <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-600 text-white font-medium">{label}</span>;
 }
 
 function TourBadge({ sale }: { sale: InboxThread["sale"] }) {
-  if (!sale) return <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">Sem serviço</span>;
+  if (!sale) return <span className="text-[11px] px-1 py-0.5 text-gray-400">Sem serviço</span>;
   return (
-    <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#667470]/10 text-[#3f4a47] font-medium truncate max-w-full">
+    <span className="text-[11px] px-2 py-0.5 rounded-full border border-line text-ink truncate max-w-full">
       {saleChipText(sale)}
     </span>
   );
@@ -201,33 +201,33 @@ export function InboxClient(props: {
     <div className="space-y-4">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex bg-white/10 rounded-xl p-0.5">
+        <div className="flex bg-bone/70 rounded-lg p-0.5">
           {["pendentes", "todos", "tratados"].map((f) => (
-            <Link key={f} href={`/admin/inbox?f=${f}`} className={`text-[13px] px-3 py-1.5 rounded-lg capitalize ${props.filter === f ? "bg-white text-[#32373c] font-semibold" : "text-white/80 hover:text-white"}`}>
+            <Link key={f} href={`/admin/inbox?f=${f}`} className={`text-[13px] px-3 py-1.5 rounded-md capitalize transition-colors ${props.filter === f ? "bg-white text-ink font-medium shadow-sm" : "text-ink-muted hover:text-ink"}`}>
               {f}
             </Link>
           ))}
         </div>
-        <button onClick={sync} disabled={pending} className="text-[13px] font-semibold bg-white text-[#32373c] px-4 py-1.5 rounded-xl shadow-sm hover:bg-gray-50 disabled:opacity-50">
+        <button onClick={sync} disabled={pending} className="text-[13px] font-medium bg-ink text-white px-4 py-[7px] rounded-lg hover:bg-ink/85 transition-colors disabled:opacity-50">
           {pending ? "A trabalhar…" : "Ler novos emails"}
         </button>
-        <button onClick={() => setShowSettings((v) => !v)} className="text-[13px] text-white/70 hover:text-white px-2">Definições</button>
-        <Link href="/admin/guia" className="text-[13px] text-white/70 hover:text-white px-2">Guia da empresa →</Link>
-        <span className="text-[12px] text-white/50 ml-auto">
+        <button onClick={() => setShowSettings((v) => !v)} className="text-[13px] text-ink-muted hover:text-ink px-2">Definições</button>
+        <Link href="/admin/guia" className="text-[13px] text-ink-muted hover:text-ink px-2">Guia da empresa →</Link>
+        <span className="text-[12px] text-ink-muted ml-auto">
           {props.lastSyncedAt ? `Última leitura: ${new Date(props.lastSyncedAt).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" })}` : "Ainda não sincronizado"}
           {!props.calendarConnected && " · Calendário não autorizado"}
         </span>
       </div>
       {overdue > 0 && (
-        <p className="text-[13px] font-semibold text-white bg-red-600/90 rounded-xl px-4 py-2">
+        <p className="text-[13px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
           {overdue} {overdue === 1 ? "conversa está" : "conversas estão"}{" "}há mais de 24h sem resposta — responder hoje, nem que seja &quot;Estamos a verificar&quot;.
         </p>
       )}
-      {msg && <p className="text-[13px] bg-white/90 rounded-xl px-4 py-2 break-words"><Linkified text={msg} /></p>}
-      {props.lastSyncError && !msg && <p className="text-[12px] text-red-100 bg-red-500/30 rounded-xl px-4 py-2 whitespace-pre-line break-words"><Linkified text={props.lastSyncError} /></p>}
+      {msg && <p className="text-[13px] bg-white border border-line-soft rounded-xl px-4 py-2 break-words"><Linkified text={msg} /></p>}
+      {props.lastSyncError && !msg && <p className="text-[12px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-2 whitespace-pre-line break-words"><Linkified text={props.lastSyncError} /></p>}
 
       {showSettings && (
-        <div className="bg-white rounded-2xl p-4 grid sm:grid-cols-[1fr_220px_auto] gap-3 items-end">
+        <div className="bg-white border border-line-soft rounded-xl p-4 grid sm:grid-cols-[1fr_220px_auto] gap-3 items-end">
           <label className="flex flex-col gap-1 text-[12px] text-gray-500">
             Pesquisa Gmail (que emails ler)
             <input className="text-[13px] border border-black/15 rounded-lg px-2.5 py-1.5" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -245,7 +245,7 @@ export function InboxClient(props: {
           <button
             disabled={pending}
             onClick={() => run(() => saveInboxSettingsAction({ gmail_query: query, calendar_id: calendarId, auto_archive_notifications: autoArchive, notifications_label: notifLabel }), "Definições guardadas")}
-            className="text-[13px] font-semibold text-white bg-[#111514] px-4 py-1.5 rounded-xl"
+            className="text-[13px] font-medium text-white bg-ink hover:bg-ink/85 rounded-lg px-4 py-1.5 transition-colors"
           >
             Guardar
           </button>
@@ -255,7 +255,7 @@ export function InboxClient(props: {
       {/* AI Chat suggestions (not tied to an email) */}
       {props.chatSuggestions.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[12px] font-semibold text-white/70 uppercase tracking-wide">Sugestões do COME AI</p>
+          <p className="eyebrow">Sugestões do COME AI</p>
           <div className="grid gap-3 lg:grid-cols-2">
             {props.chatSuggestions.map((s) => <SuggestionCard key={s.id} s={s} saleOptions={props.saleOptions} />)}
           </div>
@@ -264,15 +264,19 @@ export function InboxClient(props: {
 
       <div className="grid gap-4 lg:grid-cols-[380px_1fr] items-start">
         {/* Thread list */}
-        <div className={`bg-white rounded-2xl shadow-sm overflow-hidden ${sel ? "hidden lg:block" : ""}`}>
+        <div className={`bg-white border border-line-soft rounded-2xl shadow-sm overflow-hidden ${sel ? "hidden lg:block" : ""}`}>
+          <div className="px-4 py-3 border-b border-line-soft flex items-baseline justify-between">
+            <p className="eyebrow">Conversas</p>
+            <span className="text-[12px] text-ink-muted tabular-nums">{props.threads.length}</span>
+          </div>
           {props.threads.length === 0 ? (
             <p className="p-6 text-sm text-gray-400">Nada por aqui. Carrega em &quot;Ler novos emails&quot;.</p>
           ) : (
             <>
-            <p className="px-4 pt-2 pb-1 text-[11px] text-gray-400">Arrasta uma conversa para a esquerda para ver as opções: {props.filter === "tratados" ? "voltar à fila" : "tratado"} ou eliminar</p>
-            <ul className="divide-y divide-gray-50 max-h-[75vh] overflow-y-auto">
+            <p className="px-4 pt-2.5 pb-1.5 text-[11px] text-gray-400 border-b border-line-soft">Arrasta uma conversa para a esquerda para ver as opções: {props.filter === "tratados" ? "voltar à fila" : "tratado"} ou eliminar</p>
+            <ul className="divide-y divide-line-soft max-h-[75vh] overflow-y-auto">
               {props.threads.filter((t) => !hidden.has(t.id)).map((t) => {
-                const st = STATUS[t.status] ?? { label: t.status, cls: "bg-gray-100 text-gray-500" };
+                const st = STATUS[t.status] ?? { label: t.status, cls: "border border-line text-ink-muted" };
                 return (
                   <li key={t.id}>
                     <SwipeRow
@@ -280,28 +284,28 @@ export function InboxClient(props: {
                         // Waiting for the client (replied / no reply needed) can still be closed.
                         ...(t.status !== "done" ? [{ label: "✓ Tratado", className: "bg-emerald-600", run: () => swipe(t, "done") }] : []),
                         ...(isTreated(t.status) ? [{ label: "↺ Voltar à fila", className: "bg-blue-600", run: () => swipe(t, "requeue") }] : []),
-                        { label: "🗑 Eliminar", className: "bg-red-600", run: () => swipe(t, "trash") },
+                        { label: "Eliminar", className: "bg-red-600", run: () => swipe(t, "trash") },
                       ]}
                     >
-                    <Link href={qs(t.id)} className={`block px-4 py-3 hover:bg-gray-50 ${sel?.id === t.id ? "bg-[#667470]/5" : ""}`}>
+                    <Link href={qs(t.id)} className={`relative block px-4 py-3.5 transition-colors ${sel?.id === t.id ? "bg-gray-50 before:absolute before:left-0 before:inset-y-2 before:w-[3px] before:rounded-full before:bg-brand" : "hover:bg-gray-50"}`}>
                       <div className="flex items-baseline gap-2">
-                        {t.unread && <span className="w-2 h-2 rounded-full bg-blue-600 shrink-0 self-center" title="Por ler no Gmail" />}
-                        <p className={`text-[13px] truncate flex-1 ${t.unread ? "font-bold" : "font-semibold"}`}>{t.fromName || t.fromEmail}</p>
+                        {t.unread && <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0 self-center" title="Por ler no Gmail" />}
+                        <p className={`text-[13.5px] truncate flex-1 ${t.unread ? "font-semibold text-ink" : "font-medium text-ink"}`}>{t.fromName || t.fromEmail}</p>
                         <span className="text-[11px] text-gray-400 shrink-0">{fmt(t.lastMessageAt)}</span>
                       </div>
-                      <p className="text-[13px] text-[#32373c] truncate">{t.subject || "(sem assunto)"}</p>
+                      <p className="text-[13px] text-ink truncate mt-0.5">{t.subject || "(sem assunto)"}</p>
                       <p className="text-[12px] text-gray-400 truncate">{t.situation?.estado || t.summary || t.snippet}</p>
                       <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                         <WaitingBadge hours={waitingHours(t)} />
                         {t.situation?.aguarda && t.situation.aguarda !== "ninguém" && (
-                          <span className={`text-[11px] px-2 py-0.5 rounded-full ${t.situation.aguarda === "nós" ? "bg-orange-100 text-orange-700" : "bg-gray-100 text-gray-500"}`}>
+                          <span className={`text-[11px] px-2 py-0.5 rounded-full ${t.situation.aguarda === "nós" ? "border border-orange-300 text-orange-700" : "border border-line text-ink-muted"}`}>
                             {t.situation.aguarda === "nós" ? "Bola do nosso lado" : "À espera do cliente"}
                           </span>
                         )}
                         <TourBadge sale={t.sale} />
                         <span className={`text-[11px] px-2 py-0.5 rounded-full ${st.cls}`}>{st.label}</span>
-                        {t.pendingCount > 0 && <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-600 text-white font-semibold">{t.pendingCount}</span>}
-                        {t.error && <span className="text-[11px] px-2 py-0.5 rounded-full bg-red-100 text-red-600">erro</span>}
+                        {t.pendingCount > 0 && <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand text-white font-medium tabular-nums" title="Sugestões por aprovar">{t.pendingCount}</span>}
+                        {t.error && <span className="text-[11px] px-2 py-0.5 rounded-full border border-red-300 text-red-600">erro</span>}
                       </div>
                     </Link>
                     </SwipeRow>
@@ -316,14 +320,14 @@ export function InboxClient(props: {
         {/* Thread detail */}
         {sel ? (
           <div className="space-y-3 min-w-0">
-            <div className="bg-white rounded-2xl shadow-sm p-4 space-y-3">
+            <div className="bg-white border border-line-soft rounded-2xl shadow-sm p-5 space-y-4">
               <div className="flex items-start gap-3">
                 <Link href={qs()} className="lg:hidden text-[13px] text-gray-400">←</Link>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[15px] font-bold break-words">{sel.subject || "(sem assunto)"}</p>
-                  <p className="text-[12px] text-gray-500">{sel.fromName} &lt;{sel.fromEmail}&gt;{sel.category ? ` · ${CATEGORY[sel.category] ?? sel.category}` : ""}</p>
+                  <h2 className="text-[19px] font-semibold tracking-[-0.015em] leading-snug text-ink break-words">{sel.subject || "(sem assunto)"}</h2>
+                  <p className="text-[12.5px] text-ink-muted mt-1">{sel.fromName} &lt;{sel.fromEmail}&gt;{sel.category ? ` · ${CATEGORY[sel.category] ?? sel.category}` : ""}</p>
                 </div>
-                <a href={`https://mail.google.com/mail/u/0/#all/${sel.gmailThreadId}`} target="_blank" rel="noopener noreferrer" className="text-[12px] text-blue-600 hover:underline shrink-0">
+                <a href={`https://mail.google.com/mail/u/0/#all/${sel.gmailThreadId}`} target="_blank" rel="noopener noreferrer" className="text-[12.5px] text-ink underline underline-offset-4 decoration-line hover:decoration-port hover:text-port shrink-0">
                   Gmail ↗
                 </a>
               </div>
@@ -346,7 +350,7 @@ export function InboxClient(props: {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[12px] text-gray-400">{props.linkedSales.length > 1 ? "Serviços:" : "Serviço:"}</span>
                 {props.linkedSales.map((s) => (
-                  <Link key={s.id} href={`/guide/tours/${s.id}`} className="text-[12px] font-medium text-[#3f4a47] bg-[#667470]/10 px-2 py-0.5 rounded-full hover:underline">
+                  <Link key={s.id} href={`/guide/tours/${s.id}`} className="text-[12px] font-medium text-ink border border-line px-2.5 py-0.5 rounded-full hover:border-ink">
                     {saleChipText(s, true)}
                   </Link>
                 ))}
@@ -362,23 +366,23 @@ export function InboxClient(props: {
               </div>
 
               <div className="flex flex-wrap gap-2 pt-1">
-                <button disabled={pending} onClick={() => run(() => reanalyzeThreadAction(sel.id), "Reanalisado")} className="text-[12px] font-semibold bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg disabled:opacity-40">
+                <button disabled={pending} onClick={() => run(() => reanalyzeThreadAction(sel.id), "Reanalisado")} className="text-[12.5px] font-medium bg-white border border-line hover:bg-gray-50 rounded-lg px-3 py-1.5 transition-colors disabled:opacity-40">
                   {pending ? "…" : "Reanalisar com AI"}
                 </button>
                 {sel.status !== "done" && (
-                  <button disabled={pending} onClick={() => run(() => setThreadStatusAction(sel.id, "done"), "Marcado como tratado")} className="text-[12px] font-semibold bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg">
+                  <button disabled={pending} onClick={() => run(() => setThreadStatusAction(sel.id, "done"), "Marcado como tratado")} className="text-[12.5px] font-medium bg-white border border-line hover:bg-gray-50 rounded-lg px-3 py-1.5 transition-colors">
                     Marcar como tratado
                   </button>
                 )}
                 {isTreated(sel.status) && (
-                  <button disabled={pending} onClick={() => run(() => requeueThreadAction(sel.id), "De volta à fila — vai ser analisado outra vez.")} className="text-[12px] font-semibold bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg">
+                  <button disabled={pending} onClick={() => run(() => requeueThreadAction(sel.id), "De volta à fila — vai ser analisado outra vez.")} className="text-[12.5px] font-medium bg-white border border-line hover:bg-gray-50 rounded-lg px-3 py-1.5 transition-colors">
                     Voltar à fila
                   </button>
                 )}
                 <button
                   disabled={pending}
                   onClick={() => { if (confirm("Mover esta conversa para o lixo do Gmail?")) run(() => trashThreadAction(sel.id), "Movido para o lixo do Gmail."); }}
-                  className="text-[12px] font-semibold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg"
+                  className="text-[12.5px] font-medium text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-lg px-3 py-1.5 transition-colors"
                 >
                   Eliminar
                 </button>
@@ -388,12 +392,12 @@ export function InboxClient(props: {
             {pendingSugg.length > 0 ? (
               pendingSugg.map((s) => <SuggestionCard key={s.id} s={s} saleOptions={props.saleOptions} />)
             ) : (
-              <p className="text-[13px] text-white/70 px-1">Sem sugestões por aprovar nesta conversa.</p>
+              <p className="text-[13px] text-ink-muted px-1">Sem sugestões por aprovar nesta conversa.</p>
             )}
 
             {pastSugg.length > 0 && (
               <div>
-                <button onClick={() => setShowHistory((v) => !v)} className="text-[12px] text-white/70 hover:text-white px-1">
+                <button onClick={() => setShowHistory((v) => !v)} className="text-[12px] text-ink-muted hover:text-ink px-1">
                   {showHistory ? "Esconder" : "Ver"} sugestões anteriores ({pastSugg.length})
                 </button>
                 {showHistory && <div className="space-y-3 mt-2">{pastSugg.map((s) => <SuggestionCard key={s.id} s={s} saleOptions={props.saleOptions} />)}</div>}
@@ -401,25 +405,25 @@ export function InboxClient(props: {
             )}
 
             {/* Conversation */}
-            <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-              <p className="px-4 py-2.5 text-[12px] font-semibold text-gray-500 border-b border-gray-50">Conversa</p>
+            <div className="bg-white border border-line-soft rounded-2xl shadow-sm overflow-hidden">
+              <p className="eyebrow px-5 py-3 border-b border-line-soft">Conversa</p>
               {props.messagesError && <p className="px-4 py-3 text-[12px] text-red-600">{props.messagesError}</p>}
-              <ul className="divide-y divide-gray-50">
+              <ul className="divide-y divide-line-soft">
                 {props.messages.map((m) => (
-                  <li key={m.id} className={`px-4 py-3 ${m.fromUs ? "bg-[#667470]/5" : ""}`}>
+                  <li key={m.id} className={`px-5 py-4 ${m.fromUs ? "bg-paper" : ""}`}>
                     <div className="flex items-baseline gap-2 text-[12px]">
                       <span className="font-semibold truncate flex-1">{m.fromUs ? "COME" : m.from}</span>
                       <span className="text-gray-400 shrink-0">{m.date ? new Date(m.date).toLocaleString("pt-PT", { timeZone: "Europe/Lisbon" }) : ""}</span>
                     </div>
-                    <p className="text-[13px] whitespace-pre-line break-words mt-1 text-[#32373c]">{m.body}</p>
-                    {m.attachments.length > 0 && <p className="text-[11px] text-gray-400 mt-1">📎 {m.attachments.join(", ")}</p>}
+                    <p className="text-[13px] whitespace-pre-line break-words mt-1 text-ink">{m.body}</p>
+                    {m.attachments.length > 0 && <p className="text-[11px] text-gray-400 mt-1">{m.attachments.join(", ")}</p>}
                   </li>
                 ))}
               </ul>
             </div>
           </div>
         ) : (
-          <div className="hidden lg:flex bg-white/10 rounded-2xl p-10 text-white/60 text-sm items-center justify-center">
+          <div className="hidden lg:flex border border-dashed border-line rounded-2xl p-12 text-ink-muted text-sm items-center justify-center min-h-[320px]">
             Escolhe uma conversa para ver as sugestões.
           </div>
         )}
@@ -456,9 +460,9 @@ function SituationBox({ s }: { s: NonNullable<InboxThread["situation"]> }) {
   ];
   const waiting = s.aguarda === "nós" ? "Bola do nosso lado" : s.aguarda === "cliente" ? "À espera do cliente" : "Tudo tratado";
   return (
-    <div className="bg-gray-50 rounded-xl px-3 py-2 space-y-1">
+    <div className="bg-sand-soft/40 rounded-xl px-4 py-3 space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">Ponto de situação</p>
+        <p className="eyebrow">Ponto de situação</p>
         <span className={`text-[11px] px-2 py-0.5 rounded-full ${s.aguarda === "nós" ? "bg-orange-100 text-orange-700" : s.aguarda === "cliente" ? "bg-gray-200 text-gray-600" : "bg-emerald-100 text-emerald-700"}`}>{waiting}</span>
       </div>
       {rows.filter(([, v]) => v && v.trim()).map(([k, v]) => (

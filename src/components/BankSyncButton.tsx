@@ -34,7 +34,7 @@ export function BankSyncButton() {
         <button
           onClick={() => handleSync(false)}
           disabled={busy}
-          className="flex-1 bg-[#667470] text-white font-semibold py-3 rounded-xl text-sm hover:bg-[#597568] disabled:opacity-50 transition-colors"
+          className="flex-1 bg-brand text-white font-semibold py-3 rounded-xl text-sm hover:bg-[#597568] disabled:opacity-50 transition-colors"
         >
           {syncing === "normal" ? "A sincronizar…" : "Sincronizar Agora"}
         </button>
@@ -42,7 +42,7 @@ export function BankSyncButton() {
           onClick={() => handleSync(true)}
           disabled={busy}
           title="Vai buscar todos os movimentos dos últimos 90 dias"
-          className="flex-1 bg-[#32373c] text-white font-semibold py-3 rounded-xl text-sm hover:bg-[#1a2018] disabled:opacity-50 transition-colors"
+          className="flex-1 bg-ink text-white font-semibold py-3 rounded-xl text-sm hover:bg-port disabled:opacity-50 transition-colors"
         >
           {syncing === "full" ? "A importar…" : "Importar 90 dias"}
         </button>

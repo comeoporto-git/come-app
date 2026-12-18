@@ -19,8 +19,8 @@ export default async function GuideHome() {
   const payBadge = pay.toInvoice.length;
 
   return (
-    <div className="min-h-screen bg-[#667470]">
-      <header className="bg-[#7b8b87] sticky top-0 z-10">
+    <div className="min-h-screen bg-paper">
+      <header className="bg-sage sticky top-0 z-10">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
           <Link href="/">
             <Image
@@ -33,9 +33,9 @@ export default async function GuideHome() {
           />
           </Link>
           <div className="flex items-center gap-4">
-            <span className="text-sm text-white/70 font-medium">{firstName}</span>
+            <span className="text-sm text-ink-muted font-medium">{firstName}</span>
             <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
-              <button className="text-xs text-white/40 hover:text-white transition-colors">Sair</button>
+              <button className="text-xs text-ink-muted hover:text-ink transition-colors">Sair</button>
             </form>
           </div>
         </div>
@@ -52,7 +52,7 @@ export default async function GuideHome() {
             <Link
               key={item.href}
               href={item.href}
-              className="relative bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col items-center gap-3 hover:border-[#667470]/30 active:scale-[0.98] transition-all text-center"
+              className="relative bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex flex-col items-center gap-3 hover:border-brand/30 active:scale-[0.98] transition-all text-center"
             >
               {!!item.badge && (
                 <span className="absolute top-2 right-2 text-[10px] bg-red-500 text-white font-bold px-2 py-0.5 rounded-full" title="Faturas de honorários em falta">
@@ -60,7 +60,7 @@ export default async function GuideHome() {
                 </span>
               )}
               <span className="text-3xl">{item.icon}</span>
-              <span className="text-sm font-semibold text-[#32373c]">{item.label}</span>
+              <span className="text-sm font-semibold text-ink">{item.label}</span>
             </Link>
           ))}
         </div>

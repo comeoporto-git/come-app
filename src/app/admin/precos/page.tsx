@@ -1,6 +1,5 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { getPricedServices, getTransportOptions } from "@/lib/pricingData";
 import { PriceList } from "@/components/pricing/PriceList";
 
@@ -21,14 +20,10 @@ export default async function TabelaPrecosPage({
   const year = years.includes(asked) ? asked : years.includes(nextYear) ? nextYear : years[0] ?? nextYear;
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-4xl mx-auto px-4 py-8">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-8">
         <div className="flex items-start justify-between gap-3 flex-wrap mb-6 print:hidden">
-          <div>
-            <h1 className="text-lg font-bold text-white">Tabela de preços</h1>
-            <p className="text-sm text-white/60">Todos os preços por ano. Gera um PDF para partilhar com clientes.</p>
-          </div>
-          <Link href="/admin/calculadora" className="text-sm text-white/80 hover:text-white font-medium">Calculadora →</Link>
+          <p className="text-sm text-ink-muted">Todos os preços por ano. Gera um PDF para partilhar com clientes.</p>
         </div>
         <PriceList
           year={year}

@@ -15,11 +15,10 @@ export default async function AdminInvoicesPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#667470]">
-      <main className="max-w-4xl mx-auto px-4 py-8">
+    <div className="min-h-screen">
+      <main className="max-w-4xl px-4 md:px-8 py-8">
         <div className="mb-6">
-          <h1 className="text-white font-bold text-lg">Faturas em Falta</h1>
-          <p className="text-white/60 text-sm mt-1">Despesas que precisam de fatura</p>
+          <p className="text-ink-muted text-sm">Despesas que ainda precisam da fatura do fornecedor.</p>
         </div>
         <InvoiceQueue needingInvoice={needingInvoice} treated={treated} aiScanFailed={aiScanFailed} fornecedores={fornecedores} />
       </main>

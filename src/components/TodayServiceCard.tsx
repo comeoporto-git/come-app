@@ -57,8 +57,8 @@ export function TodayServiceCard({
     <li
       className={`rounded-2xl overflow-hidden shadow-sm border ${
         isCancelled
-          ? "bg-gray-100 border-gray-200 opacity-60 text-[#32373c]"
-          : "bg-[#32373c] border-[#32373c] text-white"
+          ? "bg-gray-100 border-gray-200 opacity-60 text-ink"
+          : "bg-ink border-ink text-white"
       }`}
     >
       <Link href={`/guide/tours/${tour.id}`} className="block transition-all active:scale-[0.98] cursor-pointer">
@@ -72,7 +72,7 @@ export function TodayServiceCard({
             {tour.serviceName && <p className="text-xs opacity-60">{tour.serviceName}</p>}
             {guides ? (
               <p className={`text-xs ${isMyTour ? "font-bold" : "opacity-50"}`}>
-                🧭 {guides}{tour.numGuests > 0 ? ` · ${tour.numGuests} pax` : ""}
+                {guides}{tour.numGuests > 0 ? ` · ${tour.numGuests} pax` : ""}
               </p>
             ) : tour.numGuests > 0 ? (
               <p className="text-xs opacity-50">{tour.numGuests} pax</p>
@@ -89,7 +89,7 @@ export function TodayServiceCard({
             )}
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
-            <span className="text-xs bg-[#7b8b87] text-white px-2 py-0.5 rounded-full font-semibold">
+            <span className="text-xs bg-sage text-white px-2 py-0.5 rounded-full font-semibold">
               Hoje
             </span>
             {tour.status && (

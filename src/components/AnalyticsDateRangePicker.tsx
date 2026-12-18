@@ -130,17 +130,17 @@ function CalMonth({
               className={[
                 "relative w-8 h-8 flex items-center justify-center text-xs font-medium transition-colors",
                 selected
-                  ? "bg-[#32373c] text-white rounded-lg z-10"
+                  ? "bg-ink text-white rounded-lg z-10"
                   : inRange
-                  ? "bg-[#32373c]/10 text-[#32373c] rounded-none"
+                  ? "bg-ink/10 text-ink rounded-none"
                   : isToday
-                  ? "text-[#667470] font-bold hover:bg-gray-100 rounded-lg"
+                  ? "text-brand font-bold hover:bg-gray-100 rounded-lg"
                   : "text-gray-700 hover:bg-gray-100 rounded-lg",
               ].join(" ")}
             >
               {date.getDate()}
               {isToday && !selected && (
-                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#667470]" />
+                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-brand" />
               )}
             </button>
           );
@@ -241,14 +241,14 @@ export function AnalyticsDateRangePicker({
       {/* Trigger */}
       <button
         onClick={openPicker}
-        className="flex items-center gap-2 bg-black/10 hover:bg-black/20 px-3 py-2 rounded-xl text-sm font-semibold text-white transition-all"
+        className="flex items-center gap-2 bg-white border border-line hover:bg-gray-50 px-3 py-2 rounded-xl text-sm font-semibold text-ink transition-all"
       >
-        <svg className="w-4 h-4 text-white/60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg className="w-4 h-4 text-ink-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <rect x="3" y="4" width="18" height="18" rx="2" />
           <path d="M16 2v4M8 2v4M3 10h18" />
         </svg>
         <span>{formatLabel(value)}</span>
-        <svg className="w-3.5 h-3.5 text-white/40 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+        <svg className="w-3.5 h-3.5 text-ink-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
@@ -269,7 +269,7 @@ export function AnalyticsDateRangePicker({
                       className={[
                         "text-left text-sm px-3 py-1.5 rounded-lg font-medium transition-colors",
                         !pickingEnd && isPresetActive(range, value)
-                          ? "bg-[#32373c] text-white"
+                          ? "bg-ink text-white"
                           : "text-gray-700 hover:bg-gray-100",
                       ].join(" ")}
                     >
@@ -300,10 +300,10 @@ export function AnalyticsDateRangePicker({
                   <path d="M15 18l-6-6 6-6" />
                 </svg>
               </button>
-              <p className="w-[224px] text-center text-sm font-semibold text-[#32373c]">
+              <p className="w-[224px] text-center text-sm font-semibold text-ink">
                 {MONTHS_FULL[viewDate.getMonth()]} {viewDate.getFullYear()}
               </p>
-              <p className="w-[224px] text-center text-sm font-semibold text-[#32373c]">
+              <p className="w-[224px] text-center text-sm font-semibold text-ink">
                 {MONTHS_FULL[m2.getMonth()]} {m2.getFullYear()}
               </p>
               <button

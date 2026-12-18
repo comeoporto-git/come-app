@@ -34,9 +34,9 @@ type Draft = Omit<Quote, "lines" | "createdAt" | "updatedAt">;
 type Line = QuoteLine & { key: string };
 
 const field =
-  "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white focus:outline-none focus:border-[#667470] focus:ring-2 focus:ring-[#667470]/15 transition";
+  "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition";
 const cell =
-  "w-full border border-transparent hover:border-gray-200 focus:border-[#667470] rounded-lg px-2 py-1.5 text-sm bg-transparent focus:bg-white focus:outline-none tabular-nums transition";
+  "w-full border border-transparent hover:border-gray-200 focus:border-brand rounded-lg px-2 py-1.5 text-sm bg-transparent focus:bg-white focus:outline-none tabular-nums transition";
 
 /** One-click starter lines that aren't rentals from a supplier. */
 const QUICK_LINES: { category: string; description: string; qtyMode: "per_pax" | "fixed"; quantity: number; unitCost: number }[] = [
@@ -238,9 +238,9 @@ export function QuoteBuilder({
       {/* ── Top bar ─────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-4">
-          <Link href="/admin/orcamentos" className="text-sm text-white/70 hover:text-white transition-colors">← Orçamentos</Link>
+          <Link href="/admin/orcamentos" className="text-sm text-ink-muted hover:text-ink transition-colors">← Orçamentos</Link>
           {draft.saleId && (
-            <Link href={`/guide/tours/${draft.saleId}`} className="text-sm text-white/70 hover:text-white transition-colors">Ver serviço →</Link>
+            <Link href={`/guide/tours/${draft.saleId}`} className="text-sm text-ink-muted hover:text-ink transition-colors">Ver serviço →</Link>
           )}
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -256,14 +256,14 @@ export function QuoteBuilder({
             onSaveAsService={() => setServiceDialog(true)}
             onDelete={remove}
           />
-          <span className="text-xs text-white/80 min-w-[7rem] text-right tabular-nums" role="status" aria-live="polite">
+          <span className="text-xs text-ink min-w-[7rem] text-right tabular-nums" role="status" aria-live="polite">
             {saving ? "A guardar…" : dirty ? (message?.kind === "error" ? "" : "Alterações por guardar…") : "✓ Guardado automaticamente"}
           </span>
           {dirty && !saving && message?.kind === "error" && (
             <button
               type="button"
               onClick={() => save()}
-              className="bg-white text-[#32373c] text-sm font-semibold px-4 py-2 rounded-xl shadow-sm hover:bg-gray-50"
+              className="bg-white border border-line text-ink text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50"
               title="Ctrl/⌘ + S"
             >
               Tentar de novo
@@ -280,7 +280,7 @@ export function QuoteBuilder({
               <input
                 value={draft.name}
                 onChange={(e) => update("name", e.target.value)}
-                className="flex-1 min-w-[220px] text-xl font-bold bg-transparent border-b-2 border-transparent hover:border-gray-100 focus:border-[#667470] focus:outline-none py-1"
+                className="flex-1 min-w-[220px] text-xl font-bold bg-transparent border-b-2 border-transparent hover:border-gray-100 focus:border-brand focus:outline-none py-1"
                 placeholder="Nome do orçamento"
                 aria-label="Nome do orçamento"
               />
@@ -295,7 +295,7 @@ export function QuoteBuilder({
                       role="radio"
                       aria-checked={draft.status === s}
                       onClick={() => update("status", s as QuoteStatus)}
-                      className={`px-2.5 py-1 rounded-lg transition ${draft.status === s ? "bg-white shadow-sm text-[#32373c]" : "text-gray-500 hover:text-gray-700"}`}
+                      className={`px-2.5 py-1 rounded-lg transition ${draft.status === s ? "bg-white shadow-sm text-ink" : "text-gray-500 hover:text-gray-700"}`}
                     >
                       {s}
                     </button>
@@ -373,7 +373,7 @@ export function QuoteBuilder({
               <p className="text-sm font-medium">Outros custos</p>
               <p className="text-xs text-gray-400 mt-1">Além do material do menu: equipa, comida, bebidas, espaço, mesas, transporte…</p>
               <div className="flex flex-wrap gap-2 justify-center mt-4">
-                <button type="button" onClick={() => setPickerFor("Material")} className="text-sm font-semibold bg-[#32373c] text-white rounded-xl px-4 py-2 hover:bg-[#1a2018]">
+                <button type="button" onClick={() => setPickerFor("Material")} className="text-sm font-semibold bg-ink text-white rounded-xl px-4 py-2 hover:bg-port">
                   + Material do catálogo
                 </button>
                 <button
@@ -420,7 +420,7 @@ export function QuoteBuilder({
                         key={l.key}
                         ref={rowRef(l.key)}
                         className={`group flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_118px_76px_56px_88px_92px_52px] gap-1 md:items-center py-2 md:py-0.5 rounded-xl transition-shadow ${
-                          draggingKey === l.key ? "bg-white shadow-lg ring-2 ring-[#667470]/40 relative z-10" : ""
+                          draggingKey === l.key ? "bg-white shadow-lg ring-2 ring-brand/40 relative z-10" : ""
                         }`}
                       >
                         <div className="min-w-0 flex items-start gap-1">
@@ -438,7 +438,7 @@ export function QuoteBuilder({
                                 <select
                                   value={l.fornecedorId ?? ""}
                                   onChange={(e) => updateLine(l.key, { fornecedorId: e.target.value || null })}
-                                  className={`text-[10px] pl-1 pr-0.5 py-0.5 rounded border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#667470] max-w-[11rem] ${
+                                  className={`text-[10px] pl-1 pr-0.5 py-0.5 rounded border-0 cursor-pointer focus:outline-none focus:ring-1 focus:ring-brand max-w-[11rem] ${
                                     l.fornecedorId ? "bg-gray-100 text-gray-500" : "bg-transparent text-gray-300 hover:text-gray-500 hover:bg-gray-50"
                                   }`}
                                   aria-label="Fornecedor"
@@ -511,12 +511,12 @@ export function QuoteBuilder({
                   <button
                     type="button"
                     onClick={() => addLines([{ category, description: "Nova linha", supplierItemId: null, fornecedorId: null, qtyMode: "fixed", quantity: 1, unitCost: 0, vatRate: 0.23, notes: null, course: null }])}
-                    className="text-gray-500 hover:text-[#32373c] font-medium"
+                    className="text-gray-500 hover:text-ink font-medium"
                   >
                     + Linha
                   </button>
                   {category === "Material" && (
-                    <button type="button" onClick={() => setPickerFor(category)} className="text-[#4d5a56] hover:text-[#32373c] font-semibold">
+                    <button type="button" onClick={() => setPickerFor(category)} className="text-brand-hover hover:text-ink font-semibold">
                       + Do catálogo
                     </button>
                   )}
@@ -527,10 +527,10 @@ export function QuoteBuilder({
 
           {/* ── Add more ───────────────────────────────────────────── */}
           {lines.length > 0 && (
-            <section className="bg-white/10 rounded-2xl p-4 space-y-2">
-              <p className="text-xs font-medium text-white/80">Adicionar</p>
+            <section className="bg-white border border-line-soft rounded-2xl p-4 space-y-2">
+              <p className="text-xs font-medium text-ink">Adicionar</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => setPickerFor("Material")} className="text-xs font-semibold bg-white text-[#32373c] rounded-full px-3 py-1.5 hover:bg-gray-50">
+                <button type="button" onClick={() => setPickerFor("Material")} className="text-xs font-semibold bg-white text-ink rounded-full px-3 py-1.5 hover:bg-gray-50">
                   + Material do catálogo
                 </button>
                 {QUICK_LINES.map((q) => (
@@ -538,7 +538,7 @@ export function QuoteBuilder({
                     key={q.description}
                     type="button"
                     onClick={() => addLines([quickToLine(q)])}
-                    className="text-xs bg-white/15 text-white rounded-full px-3 py-1.5 hover:bg-white/25"
+                    className="text-xs bg-bone text-ink rounded-full px-3 py-1.5 hover:bg-gray-50"
                   >
                     + {q.description}
                   </button>
@@ -576,12 +576,12 @@ export function QuoteBuilder({
       </div>
 
       {/* Mobile bottom bar */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#32373c] text-white pl-4 pr-20 py-3 flex items-center justify-between gap-3 shadow-2xl">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-ink text-white pl-4 pr-20 py-3 flex items-center justify-between gap-3 shadow-2xl">
         <div className="tabular-nums min-w-0">
-          <p className="text-base font-bold">{eur(totals.pricePerPax)}<span className="text-xs font-normal text-white/60"> /pax s/ IVA</span></p>
-          <p className="text-xs text-white/60 truncate">Total {eur(totals.price)} · margem {pct(totals.margin)}</p>
+          <p className="text-base font-bold">{eur(totals.pricePerPax)}<span className="text-xs font-normal text-ink-muted"> /pax s/ IVA</span></p>
+          <p className="text-xs text-ink-muted truncate">Total {eur(totals.price)} · margem {pct(totals.margin)}</p>
         </div>
-        <span className="text-xs text-white/70 shrink-0" role="status">{saving ? "A guardar…" : dirty ? "…" : "✓ Guardado"}</span>
+        <span className="text-xs text-ink-muted shrink-0" role="status">{saving ? "A guardar…" : dirty ? "…" : "✓ Guardado"}</span>
       </div>
 
       {pickerFor && (
@@ -637,7 +637,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function Stepper({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
-    <div className="flex items-stretch rounded-xl border border-gray-200 overflow-hidden bg-white focus-within:border-[#667470]">
+    <div className="flex items-stretch rounded-xl border border-gray-200 overflow-hidden bg-white focus-within:border-brand">
       <button type="button" onClick={() => onChange(Math.max(0, value - 1))} className="px-3 text-gray-500 hover:bg-gray-50" aria-label="Menos">−</button>
       <input
         type="number"
@@ -755,26 +755,26 @@ function Summary({
 
   return (
     <aside className="lg:sticky lg:top-4 space-y-4">
-      <section className="bg-[#32373c] text-white rounded-2xl shadow-lg p-5 space-y-5">
+      <section className="bg-ink text-white rounded-2xl shadow-lg p-5 space-y-5">
         <div>
-          <p className="text-xs uppercase tracking-wide text-white/50">Preço por pessoa</p>
+          <p className="text-xs uppercase tracking-wide text-ink-muted">Preço por pessoa</p>
           <p className="text-4xl font-bold tabular-nums mt-1">{eur(totals.pricePerPax)}</p>
-          <p className="text-sm text-white/60 tabular-nums">{eur(totals.pricePerPaxInclVat)} c/ IVA · {totals.guests} pax</p>
+          <p className="text-sm text-ink-muted tabular-nums">{eur(totals.pricePerPaxInclVat)} c/ IVA · {totals.guests} pax</p>
         </div>
 
         <div className="space-y-1.5">
           <div className="flex justify-between text-xs">
-            <span className="text-white/60">Margem sobre o preço</span>
+            <span className="text-ink-muted">Margem sobre o preço</span>
             <span className="font-semibold tabular-nums">{pct(totals.margin, 1)} · {eur(totals.profit)}</span>
           </div>
-          <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+          <div className="h-2 rounded-full bg-white border border-line-soft overflow-hidden">
             <div className={`h-full ${marginTone} transition-all`} style={{ width: `${Math.max(0, Math.min(100, totals.margin * 100))}%` }} />
           </div>
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label htmlFor="markup" className="text-xs text-white/60">Markup sobre o custo</label>
+            <label htmlFor="markup" className="text-xs text-ink-muted">Markup sobre o custo</label>
             <span className="text-sm font-semibold tabular-nums">{draft.markupPct}%</span>
           </div>
           <input
@@ -788,16 +788,16 @@ function Summary({
             className="w-full accent-white"
             disabled={draft.pricePerPaxOverride !== null}
           />
-          <p className="text-[11px] text-white/50 tabular-nums">Sugerido: {eur(totals.suggestedPricePerPax)}/pax · {eur(totals.suggestedPrice)}</p>
+          <p className="text-[11px] text-ink-muted tabular-nums">Sugerido: {eur(totals.suggestedPricePerPax)}/pax · {eur(totals.suggestedPrice)}</p>
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs text-white/60">Preço final por pessoa (s/ IVA)</p>
+          <p className="text-xs text-ink-muted">Preço final por pessoa (s/ IVA)</p>
           <div className="flex gap-2 flex-wrap">
             <button
               type="button"
               onClick={() => onOverride(null)}
-              className={`text-xs px-3 py-1.5 rounded-full ${draft.pricePerPaxOverride === null ? "bg-white text-[#32373c] font-semibold" : "bg-white/10 hover:bg-white/20"}`}
+              className={`text-xs px-3 py-1.5 rounded-full ${draft.pricePerPaxOverride === null ? "bg-ink text-white font-semibold" : "bg-white border border-line-soft hover:bg-gray-50"}`}
             >
               Automático
             </button>
@@ -806,7 +806,7 @@ function Summary({
                 key={v}
                 type="button"
                 onClick={() => onOverride(v)}
-                className={`text-xs px-3 py-1.5 rounded-full tabular-nums ${draft.pricePerPaxOverride === v ? "bg-white text-[#32373c] font-semibold" : "bg-white/10 hover:bg-white/20"}`}
+                className={`text-xs px-3 py-1.5 rounded-full tabular-nums ${draft.pricePerPaxOverride === v ? "bg-ink text-white font-semibold" : "bg-white border border-line-soft hover:bg-gray-50"}`}
               >
                 {eur(v)}
               </button>
@@ -819,12 +819,12 @@ function Summary({
                 const n = Number(e.target.value.replace(",", "."));
                 onOverride(e.target.value.trim() && Number.isFinite(n) && n > 0 ? n : null);
               }}
-              className="w-20 text-xs px-3 py-1.5 rounded-full bg-white/10 placeholder:text-white/40 focus:bg-white/20 focus:outline-none tabular-nums"
+              className="w-20 text-xs px-3 py-1.5 rounded-full bg-white border border-line-soft placeholder:text-ink focus:bg-white focus:outline-none tabular-nums"
             />
           </div>
         </div>
 
-        <dl className="text-sm space-y-1.5 border-t border-white/10 pt-4 tabular-nums">
+        <dl className="text-sm space-y-1.5 border-t border-line-soft pt-4 tabular-nums">
           <Row k="Custo total" v={eur(totals.cost)} sub={`${eur(totals.costPerPax)}/pax`} />
           <Row k="Preço s/ IVA" v={eur(totals.price)} />
           <Row k={`IVA ${Math.round(draft.vatRate * 100)}%`} v={eur(totals.vat)} />
@@ -836,7 +836,7 @@ function Summary({
           <p className="text-xs bg-amber-400/15 text-amber-200 rounded-xl px-3 py-2">{totals.missingPrices} linha(s) sem custo — o lucro pode estar sobrestimado.</p>
         )}
 
-        <button type="button" onClick={copyForClient} className="w-full bg-white text-[#32373c] text-sm font-semibold rounded-xl py-2.5 hover:bg-gray-100">
+        <button type="button" onClick={copyForClient} className="w-full bg-white text-ink text-sm font-semibold rounded-xl py-2.5 hover:bg-gray-100">
           {copied || "Copiar resumo para email"}
         </button>
       </section>
@@ -851,19 +851,19 @@ function Summary({
                 <span className="text-gray-500">{eur(c.cost)} · {pct(c.share)}</span>
               </div>
               <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
-                <div className="h-full bg-[#667470]" style={{ width: `${c.share * 100}%` }} />
+                <div className="h-full bg-brand" style={{ width: `${c.share * 100}%` }} />
               </div>
             </div>
           ))}
         </section>
       )}
 
-      <section className="bg-white/10 rounded-2xl p-4 text-xs text-white/70 space-y-1">
-        <p className="font-medium text-white/90">Para {totals.guests} pessoas</p>
+      <section className="bg-white border border-line-soft rounded-2xl p-4 text-xs text-ink-muted space-y-1">
+        <p className="font-medium text-ink">Para {totals.guests} pessoas</p>
         <p>Muda o nº de pessoas e todas as linhas &quot;por pax&quot; recalculam (arredondadas à unidade).</p>
         <div className="flex gap-2 pt-1">
           {[20, 40, 60, 80, 100].map((n) => (
-            <button key={n} type="button" onClick={() => onGuests(n)} className={`px-2.5 py-1 rounded-full ${totals.guests === n ? "bg-white text-[#32373c] font-semibold" : "bg-white/10 hover:bg-white/20"}`}>
+            <button key={n} type="button" onClick={() => onGuests(n)} className={`px-2.5 py-1 rounded-full ${totals.guests === n ? "bg-ink text-white font-semibold" : "bg-white border border-line-soft hover:bg-gray-50"}`}>
               {n}
             </button>
           ))}
@@ -876,10 +876,10 @@ function Summary({
 function Row({ k, v, sub, strong, tone }: { k: string; v: string; sub?: string; strong?: boolean; tone?: string }) {
   return (
     <div className="flex justify-between gap-3">
-      <dt className="text-white/60">{k}</dt>
+      <dt className="text-ink-muted">{k}</dt>
       <dd className={`${strong ? "font-semibold" : ""} ${tone ?? ""} text-right`}>
         {v}
-        {sub && <span className="block text-[11px] text-white/40 font-normal">{sub}</span>}
+        {sub && <span className="block text-[11px] text-ink-muted font-normal">{sub}</span>}
       </dd>
     </div>
   );
@@ -924,7 +924,7 @@ function SupplierOrders({ orders, eventDate, location }: { orders: { name: strin
           <div key={o.name} className="rounded-xl bg-gray-50 px-3 py-2">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold">{o.name}</p>
-              <button type="button" onClick={() => copy(o)} className="text-xs font-medium text-[#4d5a56] hover:text-[#32373c]">
+              <button type="button" onClick={() => copy(o)} className="text-xs font-medium text-brand-hover hover:text-ink">
                 {copied === o.name ? "Copiado ✓" : "Copiar pedido"}
               </button>
             </div>
@@ -957,13 +957,13 @@ function ActionsMenu({
   const act = (f: () => void) => () => { setOpen(false); f(); };
   return (
     <div className="relative">
-      <button type="button" disabled={disabled} onClick={() => setOpen((o) => !o)} className="text-sm font-medium text-white bg-white/10 hover:bg-white/20 px-3 py-2 rounded-xl disabled:opacity-50">
+      <button type="button" disabled={disabled} onClick={() => setOpen((o) => !o)} className="text-sm font-medium text-ink bg-white border border-line-soft hover:bg-gray-50 px-3 py-2 rounded-xl disabled:opacity-50">
         {disabled ? "…" : "Mais ▾"}
       </button>
       {open && (
         <>
           <button type="button" aria-label="Fechar" className="fixed inset-0 z-10 cursor-default" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] bg-white text-[#32373c] rounded-2xl shadow-xl border border-gray-100 z-20 py-2 text-sm">
+          <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] bg-white text-ink rounded-2xl shadow-xl border border-gray-100 z-20 py-2 text-sm">
             {isTemplate ? (
               <button type="button" onClick={act(onDuplicate)} className="w-full text-left px-4 py-2 hover:bg-gray-50">
                 <span className="font-medium">Usar template</span>
@@ -1032,7 +1032,7 @@ function ServiceDialog({
             type="button"
             disabled={busy || !name.trim() || dirty}
             onClick={() => onCreate(name, description)}
-            className="text-sm font-semibold bg-[#32373c] text-white px-4 py-2 rounded-xl hover:bg-[#1a2018] disabled:opacity-50"
+            className="text-sm font-semibold bg-ink text-white px-4 py-2 rounded-xl hover:bg-port disabled:opacity-50"
           >
             {busy ? "A criar…" : "Criar serviço"}
           </button>

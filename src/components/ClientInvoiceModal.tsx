@@ -143,7 +143,7 @@ export function ClientInvoiceModal({
               value={base}
               onChange={(e) => setBase(e.target.value)}
               placeholder="0.00"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#667470]/40"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
             />
           </div>
 
@@ -171,7 +171,7 @@ export function ClientInvoiceModal({
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#667470]/40"
+              className="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
             />
           </div>
 
@@ -199,7 +199,7 @@ export function ClientInvoiceModal({
             ) : (
               <button
                 onClick={() => fileRef.current?.click()}
-                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-gray-200 text-sm text-gray-400 hover:border-[#667470]/40 hover:text-[#667470] transition-colors"
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-dashed border-gray-200 text-sm text-gray-400 hover:border-brand/40 hover:text-brand transition-colors"
               >
                 <span>📎</span> Carregar fatura
               </button>
@@ -215,7 +215,7 @@ export function ClientInvoiceModal({
           <button
             onClick={handleSubmit}
             disabled={saving || !baseNum}
-            className="w-full bg-[#32373c] hover:bg-[#1a2018] text-white font-semibold py-3.5 rounded-2xl text-sm disabled:opacity-50 transition-colors active:scale-[0.98]"
+            className="w-full bg-ink hover:bg-port text-white font-semibold py-3.5 rounded-2xl text-sm disabled:opacity-50 transition-colors active:scale-[0.98]"
           >
             {saving ? "A guardar…" : "Confirmar Faturação"}
           </button>

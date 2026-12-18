@@ -24,12 +24,12 @@ import {
 } from "@/actions/pricing";
 
 const inputCls =
-  "w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm text-[#32373c] bg-white placeholder:text-gray-300 focus:outline-none focus:border-[#667470] transition-colors";
+  "w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm text-ink bg-white placeholder:text-gray-300 focus:outline-none focus:border-brand transition-colors";
 const btnPrimary =
-  "bg-[#32373c] text-white text-xs font-semibold px-4 py-2 rounded-xl disabled:opacity-50 hover:bg-[#1a2018] transition-colors";
+  "bg-ink text-white text-xs font-semibold px-4 py-2 rounded-xl disabled:opacity-50 hover:bg-port transition-colors";
 const btnSecondary =
   "border border-gray-200 text-gray-600 text-xs font-semibold px-4 py-2 rounded-xl hover:bg-gray-50 transition-colors";
-const linkBtn = "text-xs text-[#667470] hover:text-[#32373c] font-medium";
+const linkBtn = "text-xs text-brand hover:text-ink font-medium";
 
 type Props = {
   serviceId: string;
@@ -72,7 +72,7 @@ export function ServicePricingSection({ serviceId, tiers, costs, transportHours,
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-[#32373c]">Preços e custos</h2>
+          <h2 className="text-sm font-semibold text-ink">Preços e custos</h2>
           <p className="text-xs text-gray-400 mt-0.5">Preços por pessoa s/ IVA · custos estimados c/ IVA</p>
         </div>
         {canEdit && !isNewYear && (
@@ -88,7 +88,7 @@ export function ServicePricingSection({ serviceId, tiers, costs, transportHours,
               type="button"
               onClick={() => setYear(y)}
               className={`text-xs px-2.5 py-1 rounded-full font-semibold transition-colors ${
-                y === year ? "bg-[#32373c] text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                y === year ? "bg-ink text-white" : "bg-gray-100 text-gray-500 hover:bg-gray-200"
               }`}
             >
               {y}
@@ -183,8 +183,8 @@ function TiersBlock({ serviceId, year, tiers, startEditing, canEdit }: {
               <tbody className="divide-y divide-gray-50">
                 {tiers.map((t) => (
                   <tr key={t.minPax}>
-                    <td className="py-1.5 pr-3 font-medium text-[#32373c]">{tierLabel(t)}</td>
-                    <td className="py-1.5 pr-3 text-right font-semibold text-[#32373c]">{eur(t.pricePerPax)}</td>
+                    <td className="py-1.5 pr-3 font-medium text-ink">{tierLabel(t)}</td>
+                    <td className="py-1.5 pr-3 text-right font-semibold text-ink">{eur(t.pricePerPax)}</td>
                     <td className="py-1.5 pr-3 text-right text-gray-500">{eur(t.pricePerPax * (1 + VAT_RATE))}</td>
                     <td className="py-1.5 text-right text-gray-500">{t.minChargedPax ? `${t.minChargedPax} pax` : "—"}</td>
                   </tr>
@@ -310,7 +310,7 @@ function CostsBlock({ serviceId, year, costs, tiers, startEditing, canEdit }: {
               <tbody className="divide-y divide-gray-50">
                 {costs.map((c, i) => (
                   <tr key={c.id ?? i}>
-                    <td className="py-1.5 pr-3 font-medium text-[#32373c]">
+                    <td className="py-1.5 pr-3 font-medium text-ink">
                       {c.item}
                       {isTeamRoleCost(c.item) && (
                         <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold" title={TEAM_COST_WARNING}>
@@ -320,7 +320,7 @@ function CostsBlock({ serviceId, year, costs, tiers, startEditing, canEdit }: {
                     </td>
                     <td className="py-1.5 pr-3 text-gray-500">{costTierLabel(c)}</td>
                     <td className="py-1.5 pr-3 text-gray-500">{c.costType === "Fixed" ? "Fixo / serviço" : "Por pessoa"}</td>
-                    <td className="py-1.5 text-right font-semibold text-[#32373c]">{eur(c.amount)}</td>
+                    <td className="py-1.5 text-right font-semibold text-ink">{eur(c.amount)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -452,9 +452,9 @@ function TeamPaymentsBlock({ serviceId, year, payments, tiers, startEditing, can
               <tbody className="divide-y divide-gray-50">
                 {payments.map((p, i) => (
                   <tr key={p.id ?? i}>
-                    <td className="py-1.5 pr-3 font-medium text-[#32373c]">{p.role}</td>
+                    <td className="py-1.5 pr-3 font-medium text-ink">{p.role}</td>
                     <td className="py-1.5 pr-3 text-gray-500">{costTierLabel(p)}</td>
-                    <td className="py-1.5 text-right font-semibold text-[#32373c]">{eur(p.amount)}</td>
+                    <td className="py-1.5 text-right font-semibold text-ink">{eur(p.amount)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -538,7 +538,7 @@ function MarginBlock({ tiers, costs, payments, year }: { tiers: PriceTier[]; cos
               const color = margin < 0 ? "text-red-600" : margin < 0.35 ? "text-amber-600" : "text-green-700";
               return (
                 <tr key={t.minPax}>
-                  <td className="py-1.5 pr-3 font-medium text-[#32373c]">{tierLabel(t)} <span className="text-xs text-gray-400">(a {pax})</span></td>
+                  <td className="py-1.5 pr-3 font-medium text-ink">{tierLabel(t)} <span className="text-xs text-gray-400">(a {pax})</span></td>
                   <td className="py-1.5 pr-3 text-right text-gray-500">{eur(cost.perPax)}</td>
                   <td className="py-1.5 pr-3 text-right text-gray-500">{eur(t.pricePerPax)}</td>
                   <td className={`py-1.5 text-right font-semibold ${color}`}>{pct(margin)}</td>
@@ -576,7 +576,7 @@ function TransportHoursBlock({ serviceId, hours, canEdit }: { serviceId: string;
       <div>
         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Transporte (extra)</p>
         {!editing && (
-          <p className="text-sm text-[#32373c] mt-0.5">
+          <p className="text-sm text-ink mt-0.5">
             {hours ? `Disponível · preço de ${hours} horas` : "Não disponível neste serviço"}
           </p>
         )}
@@ -618,7 +618,7 @@ function AvailableUntilBlock({ serviceId, year, canEdit }: { serviceId: string; 
       <div>
         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Oferecido até</p>
         {!editing && (
-          <p className={`text-sm mt-0.5 ${year ? "text-amber-700" : "text-[#32373c]"}`}>
+          <p className={`text-sm mt-0.5 ${year ? "text-amber-700" : "text-ink"}`}>
             {year ? `${year} — já não aparece na tabela de preços nem na calculadora para anos seguintes` : "Sem data de fim"}
           </p>
         )}

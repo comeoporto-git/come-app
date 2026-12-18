@@ -63,8 +63,8 @@ export function PostReviewPanel({
                 <div
                   className={`max-w-[85%] text-[13px] leading-relaxed px-3 py-2 rounded-xl break-words whitespace-pre-wrap ${
                     c.author_type === "owner"
-                      ? "bg-[#111514] text-white rounded-br-sm"
-                      : "bg-[#f5f5f0] text-[#32373c] rounded-bl-sm"
+                      ? "bg-ink text-white rounded-br-sm"
+                      : "bg-paper text-ink rounded-bl-sm"
                   }`}
                 >
                   {c.body}
@@ -74,7 +74,7 @@ export function PostReviewPanel({
           )}
           {isSending && (
             <div className="flex justify-start">
-              <div className="bg-[#f5f5f0] text-[#32373c]/50 text-[13px] px-3 py-2 rounded-xl rounded-bl-sm">
+              <div className="bg-paper text-ink/50 text-[13px] px-3 py-2 rounded-xl rounded-bl-sm">
                 A rever a legenda…
               </div>
             </div>
@@ -94,13 +94,13 @@ export function PostReviewPanel({
             }}
             placeholder="O que gostarias de mudar na legenda?"
             disabled={isSending}
-            className="flex-1 resize-none text-[13px] bg-gray-50 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-[#667470]/30 disabled:opacity-50 min-h-[38px] max-h-[120px]"
+            className="flex-1 resize-none text-[13px] bg-gray-50 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-brand/30 disabled:opacity-50 min-h-[38px] max-h-[120px]"
           />
           <button
             type="button"
             onClick={submitComment}
             disabled={isSending || !text.trim()}
-            className="flex-none text-xs font-semibold bg-[#32373c] hover:bg-[#202427] text-white px-4 py-2.5 rounded-xl transition-colors disabled:opacity-40"
+            className="flex-none text-xs font-semibold bg-ink hover:bg-port text-white px-4 py-2.5 rounded-xl transition-colors disabled:opacity-40"
           >
             Enviar
           </button>

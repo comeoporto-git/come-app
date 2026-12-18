@@ -7,91 +7,11 @@ import Image from "next/image";
 import { signOut } from "next-auth/react";
 import { AddExpenseModal } from "@/components/AddExpenseModal";
 import type { Fornecedor } from "@/lib/notion";
+import { ADMIN_NAV, findAdminLocation } from "@/lib/adminNav";
+import { NavIcon } from "@/components/admin/NavIcon";
 
-type NavItem = {
-  label: string;
-  href: string;
-  exact?: boolean;
-};
-
-const nav: { group: string | null; items: NavItem[] }[] = [
-  {
-    group: null,
-    items: [
-      { label: "Dashboard", href: "/admin", exact: true },
-      { label: "Caixa de Entrada", href: "/admin/inbox" },
-      { label: "Guia da Empresa", href: "/admin/guia" },
-      { label: "Tarefas", href: "/admin/tarefas" },
-    ],
-  },
-  {
-    group: "Operações",
-    items: [
-      { label: "Serviços", href: "/admin/servicos" },
-      { label: "Gestão", href: "/admin/gestao-servicos" },
-      { label: "Produtos & Serviços", href: "/admin/produtos" },
-      { label: "Tabela de Preços", href: "/admin/precos" },
-      { label: "Calculadora", href: "/admin/calculadora" },
-      { label: "Orçamentos Eventos", href: "/admin/orcamentos" },
-      { label: "Analytics", href: "/admin/analytics" },
-    ],
-  },
-  {
-    group: "CRM & Vendas",
-    items: [
-      { label: "Pipeline", href: "/admin/crm", exact: true },
-      { label: "Clientes", href: "/admin/crm/clients" },
-      { label: "Contactos", href: "/admin/crm/contacts" },
-      { label: "Semana", href: "/admin/crm/weekly" },
-      { label: "Prospecção", href: "/admin/crm/prospecting" },
-      { label: "Google Contacts", href: "/admin/crm/google-contacts" },
-    ],
-  },
-  {
-    group: "Financeiro",
-    items: [
-      { label: "Transações", href: "/admin/transacoes" },
-      { label: "Banco", href: "/admin/banco" },
-      { label: "Faturas", href: "/admin/invoices" },
-      { label: "Fat. Clientes", href: "/admin/faturas-clientes" },
-      { label: "Transferências", href: "/admin/transferencias" },
-      { label: "Reconciliação", href: "/admin/reconciliation" },
-      { label: "Em Falta", href: "/admin/em-falta" },
-      { label: "Honorários", href: "/admin/honorarios" },
-      { label: "Sócios", href: "/admin/socios" },
-    ],
-  },
-  {
-    group: "Fornecedores",
-    items: [
-      { label: "Lista", href: "/admin/fornecedores" },
-    ],
-  },
-  {
-    group: "Redes Sociais",
-    items: [
-      { label: "Fotos", href: "/admin/social/photos" },
-      { label: "Copy", href: "/admin/social/posts" },
-      { label: "Calendário", href: "/admin/social/calendar" },
-      { label: "Analytics", href: "/admin/social/analytics" },
-      { label: "Marca (no Guia)", href: "/admin/guia#marca-e-redes-sociais" },
-    ],
-  },
-  {
-    group: "Equipa",
-    items: [
-      { label: "Toda a Equipa", href: "/admin/equipa" },
-      { label: "Utilizadores", href: "/admin/users" },
-      { label: "Permissões", href: "/admin/permissoes" },
-    ],
-  },
-  {
-    group: "Sistema",
-    items: [
-      { label: "Configurações", href: "/admin/configuracoes" },
-    ],
-  },
-];
+const LOGO =
+  "https://comeoporto.com/wp-content/uploads/2023/08/cropped-COME-Porto-Food-Tours-Logo-Black-.png";
 
 type Props = {
   userName: string;
@@ -100,117 +20,107 @@ type Props = {
   fornecedores?: Fornecedor[];
 };
 
+/**
+ * Admin sidebar: one link per section (the pages inside a section are tabs
+ * in the page header). Light surface, line icons, brand-tinted active item.
+ */
 export function AdminSidebar({ userName, userEmail, userImage, fornecedores = [] }: Props) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expenseOpen, setExpenseOpen] = useState(false);
-
-  function isActive(item: NavItem) {
-    if (item.exact) return pathname === item.href;
-    return pathname === item.href || pathname.startsWith(item.href + "/");
-  }
+  const activeSection = findAdminLocation(pathname)?.section;
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#111514]">
+    <div className="flex flex-col h-full bg-white text-ink border-r border-line-soft">
       {/* Logo */}
-      <div className="px-4 py-[14px] border-b border-white/10 flex items-center gap-2.5">
-        <Link href="/" onClick={() => setMobileOpen(false)} aria-label="Ir para o Dashboard">
+      <div className="px-5 h-16 flex items-center gap-2.5 shrink-0">
+        <Link href="/admin" onClick={() => setMobileOpen(false)} aria-label="Ir para o início">
           <Image
-            src="https://comeoporto.com/wp-content/uploads/2023/08/cropped-COME-Porto-Food-Tours-Logo-Black-.png"
+            src={LOGO}
             alt="COME"
-            width={72}
-            height={28}
-            className="object-contain invert opacity-75 hover:opacity-100 transition-opacity"
+            width={68}
+            height={26}
+            className="object-contain"
           />
         </Link>
-        <span className="text-[10px] font-semibold text-white/30 uppercase tracking-widest">
-          Admin
-        </span>
+        <span className="text-[11px] font-medium text-ink-muted bg-bone rounded-md px-1.5 py-0.5">Gestão</span>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2">
-        {nav.map((section, si) => (
-          <div key={si} className={si > 0 ? "mt-5" : ""}>
-            {section.group && (
-              <p className="px-3 mb-1.5 text-[10px] font-semibold text-white/30 uppercase tracking-widest">
-                {section.group}
+      <nav className="flex-1 overflow-y-auto pt-2 pb-4 px-3 [scrollbar-width:thin]">
+        {ADMIN_NAV.map((g, gi) => (
+          <div key={gi} className={gi > 0 ? "mt-4" : ""}>
+            {g.group && (
+              <p className="px-3 mb-1 text-[11.5px] font-medium text-gray-400">
+                {g.group}
               </p>
             )}
-            <div className="space-y-0.5">
-              {section.items.map((item) => {
-                const active = isActive(item);
+            <ul className="space-y-0.5">
+              {g.sections.map((s) => {
+                const active = activeSection === s;
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center px-3 py-[7px] rounded-lg text-[13px] font-medium transition-colors ${
-                      active
-                        ? "bg-white/10 text-white"
-                        : "text-white/55 hover:text-white/90 hover:bg-white/5"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
+                  <li key={s.href}>
+                    <Link
+                      href={s.href}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex items-center gap-2.5 px-3 py-[7px] rounded-lg text-[13.5px] transition-colors ${
+                        active
+                          ? "bg-brand/10 text-brand font-semibold"
+                          : "text-gray-600 hover:text-ink hover:bg-gray-50"
+                      }`}
+                    >
+                      <NavIcon name={s.icon} className={`w-[18px] h-[18px] shrink-0 ${active ? "text-brand" : "text-gray-400"}`} />
+                      {s.label}
+                    </Link>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           </div>
         ))}
       </nav>
 
       {/* Quick actions */}
-      <div className="px-3 pb-3 flex gap-2">
+      <div className="px-3 pb-3 pt-3 grid grid-cols-2 gap-2 border-t border-line-soft">
         <button
           onClick={() => {
             setMobileOpen(false);
             setExpenseOpen(true);
           }}
-          className="flex-1 bg-white text-[#32373c] text-[13px] font-semibold py-2 rounded-xl hover:bg-white/90 active:scale-95 transition-all"
+          className="bg-ink text-white text-[13px] font-medium py-2 rounded-lg hover:bg-ink/85 transition-colors"
         >
           + Despesa
         </button>
         <Link
           href="/admin/gestao-servicos/novo"
           onClick={() => setMobileOpen(false)}
-          className="flex-1 bg-white text-[#32373c] text-[13px] font-semibold py-2 rounded-xl hover:bg-white/90 active:scale-95 transition-all text-center"
+          className="bg-white border border-line text-ink text-[13px] font-medium py-2 rounded-lg text-center hover:bg-gray-50 transition-colors"
         >
           + Serviço
         </Link>
       </div>
 
       {/* User */}
-      <div className="border-t border-white/10 px-4 py-3 space-y-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          {userImage ? (
-            <Image
-              src={userImage}
-              alt=""
-              width={28}
-              height={28}
-              className="rounded-full flex-none"
-            />
-          ) : (
-            <div className="w-7 h-7 flex-none rounded-full bg-white/15 flex items-center justify-center text-[12px] text-white font-medium">
-              {(userName || userEmail).charAt(0).toUpperCase()}
-            </div>
-          )}
-          <div className="min-w-0">
-            <p className="text-[12px] text-white/80 font-medium truncate leading-tight">
-              {userName || userEmail}
-            </p>
-            {userName && (
-              <p className="text-[11px] text-white/35 truncate leading-tight">{userEmail}</p>
-            )}
+      <div className="border-t border-line-soft px-4 py-3 flex items-center gap-2.5 min-w-0">
+        {userImage ? (
+          <Image src={userImage} alt="" width={28} height={28} className="rounded-full flex-none" />
+        ) : (
+          <div className="w-7 h-7 flex-none rounded-full bg-sand/60 text-ink flex items-center justify-center text-[12px] font-semibold">
+            {(userName || userEmail).charAt(0).toUpperCase()}
           </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] text-ink font-medium truncate leading-tight">
+            {userName || userEmail}
+          </p>
+          <button
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            className="text-[12px] text-ink-muted hover:text-ink transition-colors"
+          >
+            Terminar sessão
+          </button>
         </div>
-        <button
-          onClick={() => signOut({ callbackUrl: "/login" })}
-          className="text-[12px] text-white/40 hover:text-white/70 transition-colors"
-        >
-          Sair
-        </button>
       </div>
     </div>
   );
@@ -227,15 +137,15 @@ export function AdminSidebar({ userName, userEmail, userImage, fornecedores = []
       )}
 
       {/* Desktop sidebar — fixed */}
-      <aside className="hidden md:flex fixed inset-y-0 left-0 w-[220px] flex-col z-30 shadow-xl">
+      <aside className="hidden md:flex fixed inset-y-0 left-0 w-[220px] flex-col z-30">
         {sidebarContent}
       </aside>
 
       {/* Mobile: fixed top bar */}
-      <div className="md:hidden fixed top-0 inset-x-0 h-12 bg-[#111514] z-30 flex items-center px-4 gap-3 shadow-md">
+      <div className="md:hidden fixed top-0 inset-x-0 h-12 bg-white border-b border-line-soft z-30 flex items-center px-4 gap-3">
         <button
           onClick={() => setMobileOpen(true)}
-          className="text-white/60 hover:text-white p-1 -ml-1"
+          className="text-ink-muted hover:text-ink p-1 -ml-1"
           aria-label="Abrir menu"
         >
           <svg viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
@@ -246,22 +156,19 @@ export function AdminSidebar({ userName, userEmail, userImage, fornecedores = []
             />
           </svg>
         </button>
-        <Link href="/" aria-label="Ir para o Dashboard">
-          <Image
-            src="https://comeoporto.com/wp-content/uploads/2023/08/cropped-COME-Porto-Food-Tours-Logo-Black-.png"
-            alt="COME"
-            width={56}
-            height={22}
-            className="object-contain invert opacity-75"
-          />
+        <Link href="/admin" aria-label="Ir para o início">
+          <Image src={LOGO} alt="COME" width={56} height={22} className="object-contain" />
         </Link>
+        {activeSection && (
+          <span className="ml-auto text-[13px] text-ink-muted truncate">{activeSection.label}</span>
+        )}
       </div>
 
       {/* Mobile drawer overlay */}
       {mobileOpen && (
         <>
           <div
-            className="md:hidden fixed inset-0 bg-black/50 z-40"
+            className="md:hidden fixed inset-0 bg-ink/50 z-40"
             onClick={() => setMobileOpen(false)}
           />
           <aside className="md:hidden fixed inset-y-0 left-0 w-[260px] z-50 flex flex-col shadow-2xl">

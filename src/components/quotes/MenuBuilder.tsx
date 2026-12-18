@@ -171,7 +171,7 @@ export function MenuBuilder({
             ))}
           </div>
           {preferred && menuLines.some((l) => l.fornecedorId && l.fornecedorId !== preferred) && (
-            <button type="button" onClick={() => switchAllTo(preferred)} className="font-semibold text-[#4d5a56] hover:text-[#32373c]">
+            <button type="button" onClick={() => switchAllTo(preferred)} className="font-semibold text-brand-hover hover:text-ink">
               Passar o menu todo para {suppliers.find(([id]) => id === preferred)?.[1]}
             </button>
           )}
@@ -223,8 +223,8 @@ export function MenuBuilder({
             }}
             className="flex gap-2"
           >
-            <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Outro (ex.: Ostras)" className="flex-1 border border-gray-200 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-[#667470]" />
-            <button type="submit" disabled={!custom.trim()} className="text-xs font-semibold bg-[#32373c] text-white rounded-xl px-3 disabled:opacity-40">Adicionar</button>
+            <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Outro (ex.: Ostras)" className="flex-1 border border-gray-200 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-brand" />
+            <button type="submit" disabled={!custom.trim()} className="text-xs font-semibold bg-ink text-white rounded-xl px-3 disabled:opacity-40">Adicionar</button>
           </form>
         </div>
       </div>
@@ -234,7 +234,7 @@ export function MenuBuilder({
           <p className="text-xs font-medium text-gray-500 mb-2">Material total do menu para {guests} pessoas</p>
           <div className="flex flex-wrap gap-1.5">
             {totals.map((t) => (
-              <span key={t.name} className="text-xs bg-[#667470]/10 text-[#32373c] rounded-full px-3 py-1 tabular-nums">
+              <span key={t.name} className="text-xs bg-brand/10 text-ink rounded-full px-3 py-1 tabular-nums">
                 <span aria-hidden="true">{itemIcon(t.name)} </span>{t.name} <span className="font-semibold">{t.units} un</span>
                 {t.perPax > 0 && <span className="text-gray-500"> · {String(t.perPax).replace(".", ",")}/pax</span>}
               </span>
@@ -287,13 +287,13 @@ function CourseCard({
   return (
     <div className="rounded-2xl border border-gray-100 bg-gray-50/60 p-3 flex flex-col gap-2">
       <div className="flex items-center gap-2">
-        <span className="w-6 h-6 shrink-0 rounded-full bg-[#32373c] text-white text-[11px] font-semibold flex items-center justify-center">{index + 1}</span>
+        <span className="w-6 h-6 shrink-0 rounded-full bg-ink text-white text-[11px] font-semibold flex items-center justify-center">{index + 1}</span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           onBlur={() => (name.trim() ? onRename(name) : setName(course))}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-          className="flex-1 min-w-0 text-sm font-semibold bg-transparent border-b border-transparent hover:border-gray-200 focus:border-[#667470] focus:outline-none py-0.5"
+          className="flex-1 min-w-0 text-sm font-semibold bg-transparent border-b border-transparent hover:border-gray-200 focus:border-brand focus:outline-none py-0.5"
           aria-label="Nome do prato"
         />
         <span className="text-xs text-gray-500 tabular-nums shrink-0">{eur(guests ? cost / guests : 0)}/pax</span>
@@ -312,7 +312,7 @@ function CourseCard({
               key={l.key}
               ref={rowRef(l.key)}
               className={`group flex items-center gap-2 bg-white rounded-xl pl-1 pr-2.5 py-1.5 transition-shadow ${
-                draggingKey === l.key ? "shadow-lg ring-2 ring-[#667470]/40 relative z-10" : ""
+                draggingKey === l.key ? "shadow-lg ring-2 ring-brand/40 relative z-10" : ""
               }`}
             >
               <DragHandle {...handle(l.key)} />
@@ -408,7 +408,7 @@ function MaterialSearch({
           if (e.key === "Escape") setOpen(false);
         }}
         placeholder="+ Material (ex.: prato sobremesa, garfo peixe)"
-        className="w-full border border-dashed border-gray-300 bg-white rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-solid focus:border-[#667470]"
+        className="w-full border border-dashed border-gray-300 bg-white rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-solid focus:border-brand"
         aria-label="Adicionar material"
       />
       {open && q.trim() && (

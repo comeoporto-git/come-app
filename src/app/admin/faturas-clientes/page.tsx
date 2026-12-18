@@ -12,10 +12,10 @@ export default async function FaturasClientesPage() {
   const earningsBySale = await getEarningsForSales(allIds);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-4xl mx-auto px-4 py-6">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-6">
         {sales.length === 0 && invoicedSales.length === 0 ? (
-          <div className="text-center py-16 text-white/50">
+          <div className="text-center py-16 text-ink-muted">
             <p className="text-lg">Sem faturas a emitir</p>
             <p className="text-sm mt-1">Nenhum serviço com estado "Finalised"</p>
           </div>

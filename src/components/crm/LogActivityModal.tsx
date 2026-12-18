@@ -105,7 +105,7 @@ export function LogActivityModal({
     <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 bg-white px-5 pt-5 pb-3 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="font-bold text-[#32373c]">Registar Atividade</h2>
+          <h2 className="font-bold text-ink">Registar Atividade</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
         </div>
         <form onSubmit={handleSubmit} className="px-5 py-4 space-y-3">
@@ -116,7 +116,7 @@ export function LogActivityModal({
                 key={value}
                 type="button"
                 onClick={() => setType(value)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${type === value ? "bg-[#667470] text-white border-[#667470]" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"}`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${type === value ? "bg-brand text-white border-brand" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"}`}
               >
                 <span>{icon}</span> {label}
               </button>
@@ -137,7 +137,7 @@ export function LogActivityModal({
 
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Título *</label>
-            <input name="title" required className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#667470]/30" placeholder={`ex: ${ACTIVITY_TYPES.find((t) => t.value === type)?.label} com CEO`} />
+            <input name="title" required className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30" placeholder={`ex: ${ACTIVITY_TYPES.find((t) => t.value === type)?.label} com CEO`} />
           </div>
 
           {contacts.length > 0 && (
@@ -147,7 +147,7 @@ export function LogActivityModal({
                 name="contact_id"
                 value={selectedContactId}
                 onChange={(e) => setSelectedContactId(e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand/30"
               >
                 <option value="">—</option>
                 {contacts.map((c) => <option key={c.id} value={c.id}>{c.name}{c.role ? ` (${c.role})` : ""}</option>)}
@@ -157,7 +157,7 @@ export function LogActivityModal({
 
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">{status === "todo" ? "Data prevista" : "Data"}</label>
-            <input name="date" type="date" defaultValue={today} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#667470]/30" />
+            <input name="date" type="date" defaultValue={today} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30" />
           </div>
 
           {/* Gmail thread selector — only for email type */}
@@ -186,7 +186,7 @@ export function LogActivityModal({
                         className={`w-full text-left px-3 py-2 border-b border-gray-100 last:border-0 transition-colors ${isSelected ? "bg-blue-50" : "hover:bg-gray-50"}`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <p className={`text-xs font-medium truncate ${isSelected ? "text-blue-700" : "text-[#32373c]"}`}>
+                          <p className={`text-xs font-medium truncate ${isSelected ? "text-blue-700" : "text-ink"}`}>
                             {email.subject || "(sem assunto)"}
                           </p>
                           <span className="text-xs text-gray-400 shrink-0">{formatEmailDate(email.date)}</span>
@@ -206,7 +206,7 @@ export function LogActivityModal({
                   <input
                     value={manualLink}
                     onChange={(e) => setManualLink(e.target.value)}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                     placeholder="https://mail.google.com/..."
                   />
                 </div>
@@ -219,7 +219,7 @@ export function LogActivityModal({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-xs text-blue-500 hover:underline mt-1"
                 >
-                  ✉️ Ver email selecionado no Gmail
+                  Ver email selecionado no Gmail
                 </a>
               )}
             </div>
@@ -227,13 +227,13 @@ export function LogActivityModal({
 
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Notas</label>
-            <textarea name="description" rows={3} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#667470]/30 resize-none" />
+            <textarea name="description" rows={3} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30 resize-none" />
           </div>
 
           {error && <p className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-2 pt-1">
             <button type="button" onClick={onClose} className="flex-1 border border-gray-200 rounded-xl py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition-colors">Cancelar</button>
-            <button type="submit" disabled={isPending} className="flex-1 bg-[#667470] text-white rounded-xl py-2.5 text-sm font-medium hover:bg-[#556360] transition-colors disabled:opacity-50">
+            <button type="submit" disabled={isPending} className="flex-1 bg-brand text-white rounded-xl py-2.5 text-sm font-medium hover:bg-brand-hover transition-colors disabled:opacity-50">
               {isPending ? "A guardar…" : "Guardar"}
             </button>
           </div>

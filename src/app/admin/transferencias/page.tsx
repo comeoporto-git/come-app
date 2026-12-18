@@ -10,12 +10,12 @@ export default async function TransferenciasPage() {
   const [guideExpenses, fornecedores] = await Promise.all([getGuideExpenses(), getFornecedores()]);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-4xl mx-auto px-4 py-8">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-8">
         <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-[#32373c]">Transferências em Falta</h2>
+              <h2 className="text-sm font-semibold text-ink">Transferências em Falta</h2>
               <p className="text-xs text-gray-400 mt-0.5">Reembolsos pendentes e pagamentos por fazer</p>
             </div>
             {guideExpenses.length > 0 && (
@@ -26,7 +26,7 @@ export default async function TransferenciasPage() {
           </div>
           {guideExpenses.length === 0 ? (
             <div className="px-5 py-8 text-center text-sm text-gray-400">
-              ✅ Sem transferências pendentes
+              Sem transferências pendentes
             </div>
           ) : (
             <GuideExpensesList expenses={guideExpenses} fornecedores={fornecedores} />

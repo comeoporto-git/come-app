@@ -323,10 +323,10 @@ export function EditEarningModal({
               ) : (
                 <div className="grid grid-cols-2 gap-2">
                   <button onClick={() => cameraRef.current?.click()} className="flex items-center justify-center gap-2 border border-dashed border-emerald-400/40 rounded-xl py-3 text-sm text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition-colors font-medium">
-                    📷 Tirar Foto
+                    Tirar Foto
                   </button>
                   <button onClick={() => fileRef.current?.click()} className="flex items-center justify-center gap-2 border border-dashed border-gray-300 rounded-xl py-3 text-sm text-gray-500 hover:bg-gray-50 transition-colors font-medium">
-                    🖼️ Carregar Ficheiro
+                    Carregar Ficheiro
                   </button>
                 </div>
               )}
@@ -357,7 +357,7 @@ function InvoicePreview({ url, onZoom }: { url: string; onZoom: (src: string) =>
         <span className="text-2xl">{failed ? "🖼️" : "📄"}</span>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-gray-700">{failed ? "Ver fatura" : "Fatura em PDF"}</p>
-          <p className="text-xs text-[#667470]">Toque para abrir</p>
+          <p className="text-xs text-brand">Toque para abrir</p>
         </div>
         <span className="text-xs text-gray-400">↗</span>
       </a>

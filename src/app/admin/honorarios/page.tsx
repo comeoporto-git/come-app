@@ -32,13 +32,11 @@ export default async function HonorariosEmFaltaPage() {
   const total = missing.reduce((s, l) => s + (l.expected ?? 0), 0);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
-        <div className="flex items-center gap-3">
-          <Link href="/admin/em-falta" className="text-white/60 hover:text-white text-lg leading-none">←</Link>
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-8 space-y-6">
+        <div>
           <div>
-            <h1 className="text-lg font-bold text-white">Honorários em Falta</h1>
-            <p className="text-xs text-white/60">
+            <p className="text-sm text-ink-muted">
               Serviços realizados desde {new Date(`${HONORARIOS_TRACKING_START}T00:00:00`).toLocaleDateString("pt-PT")} sem fatura de honorários da equipa
             </p>
           </div>
@@ -119,7 +117,7 @@ function Kpi({ label, value }: { label: string; value: string }) {
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
       <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <p className="text-lg font-bold text-[#32373c]">{value}</p>
+      <p className="text-lg font-bold text-ink">{value}</p>
     </div>
   );
 }

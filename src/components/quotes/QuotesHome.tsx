@@ -80,13 +80,9 @@ export function QuotesHome({ quotes, services }: { quotes: QuoteListItem[]; serv
     <div className="space-y-6">
       <header className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-xl font-bold text-white">Orçamentos de eventos</h1>
-          <p className="text-sm text-white/60">Custos reais de fornecedores, margem e preço por pessoa — num só sítio.</p>
+          <p className="text-sm text-ink-muted">Custos reais de fornecedores, margem e preço por pessoa — num só sítio.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <Link href="/admin/orcamentos/precos" className="text-sm font-medium text-white/85 hover:text-white px-3 py-2 rounded-xl hover:bg-white/10 transition-colors">
-            Preços de fornecedores →
-          </Link>
           <NewQuoteMenu templates={templates} disabled={pending} onCreate={create} />
         </div>
       </header>
@@ -112,7 +108,7 @@ export function QuotesHome({ quotes, services }: { quotes: QuoteListItem[]; serv
               type="button"
               onClick={() => setTab(t)}
               className={`px-3 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 -mb-px transition-colors ${
-                tab === t ? "border-[#32373c] text-[#32373c]" : "border-transparent text-gray-400 hover:text-gray-600"
+                tab === t ? "border-ink text-ink" : "border-transparent text-gray-400 hover:text-gray-600"
               }`}
             >
               {label}
@@ -126,13 +122,13 @@ export function QuotesHome({ quotes, services }: { quotes: QuoteListItem[]; serv
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Procurar por nome, cliente, serviço, local…"
-              className="flex-1 min-w-[200px] border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#667470]"
+              className="flex-1 min-w-[200px] border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand"
             />
             {tab === "quotes" && (
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as QuoteStatus | "")}
-                className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-[#667470]"
+                className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-brand"
               >
                 <option value="">Todos os estados</option>
                 {(Object.keys(STATUS_STYLE) as QuoteStatus[]).map((s) => <option key={s}>{s}</option>)}
@@ -153,7 +149,7 @@ export function QuotesHome({ quotes, services }: { quotes: QuoteListItem[]; serv
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-sm truncate">{q.name}</span>
                     {!q.isTemplate && <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${STATUS_STYLE[q.status]}`}>{q.status}</span>}
-                    {q.serviceName && <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#667470]/10 text-[#4d5a56]">{q.serviceName}</span>}
+                    {q.serviceName && <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand/10 text-brand-hover">{q.serviceName}</span>}
                     {q.totals.missingPrices > 0 && (
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">{q.totals.missingPrices} sem preço</span>
                     )}
@@ -221,14 +217,14 @@ function NewQuoteMenu({
         type="button"
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
-        className="bg-white text-[#32373c] text-sm font-semibold px-4 py-2 rounded-xl shadow-sm hover:bg-gray-50 disabled:opacity-50"
+        className="bg-white border border-line text-ink text-sm font-semibold px-4 py-2 rounded-xl hover:bg-gray-50 disabled:opacity-50"
       >
         {disabled ? "A criar…" : "+ Novo orçamento"}
       </button>
       {open && (
         <>
           <button type="button" aria-label="Fechar" className="fixed inset-0 z-10 cursor-default" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-white text-[#32373c] rounded-2xl shadow-xl border border-gray-100 z-20 py-2 max-h-[70vh] overflow-y-auto">
+          <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] bg-white text-ink rounded-2xl shadow-xl border border-gray-100 z-20 py-2 max-h-[70vh] overflow-y-auto">
             <MenuItem title="Em branco" sub="Começar do zero" onClick={() => { setOpen(false); onCreate({}); }} />
             <MenuItem title="Novo template" sub="Modelo para eventos que se repetem" onClick={() => { setOpen(false); onCreate({ asTemplate: true }); }} />
             {templates.length > 0 && <p className="px-4 pt-3 pb-1 text-[11px] uppercase tracking-wide text-gray-400">A partir de um template</p>}
@@ -296,7 +292,7 @@ function ServicesGrid({
                   type="button"
                   disabled={disabled}
                   onClick={() => onCreate(t ? { fromId: t.id, serviceId: s.id } : { serviceId: s.id, name: s.name })}
-                  className="flex-1 text-xs font-semibold bg-[#32373c] text-white rounded-xl px-3 py-2 hover:bg-[#1a2018] disabled:opacity-50"
+                  className="flex-1 text-xs font-semibold bg-ink text-white rounded-xl px-3 py-2 hover:bg-port disabled:opacity-50"
                 >
                   Novo orçamento
                 </button>
@@ -332,7 +328,7 @@ function EmptyState({ tab, onCreate, disabled }: { tab: Tab; onCreate: () => voi
         type="button"
         onClick={onCreate}
         disabled={disabled}
-        className="mt-4 text-sm font-semibold bg-[#32373c] text-white rounded-xl px-4 py-2 hover:bg-[#1a2018] disabled:opacity-50"
+        className="mt-4 text-sm font-semibold bg-ink text-white rounded-xl px-4 py-2 hover:bg-port disabled:opacity-50"
       >
         {tab === "templates" ? "Criar template" : "Criar orçamento"}
       </button>

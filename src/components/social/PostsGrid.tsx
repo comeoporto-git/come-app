@@ -78,7 +78,7 @@ export function PostsGrid({ posts }: { posts: PostRow[] }) {
             <button
               type="button"
               onClick={() => setSelectMode(true)}
-              className="text-xs font-semibold bg-white/10 hover:bg-white/15 text-white/70 px-3 py-1.5 rounded-full transition-colors"
+              className="text-xs font-semibold bg-white border border-line-soft hover:bg-gray-50 text-ink-muted px-3 py-1.5 rounded-full transition-colors"
             >
               Selecionar várias
             </button>
@@ -87,35 +87,35 @@ export function PostsGrid({ posts }: { posts: PostRow[] }) {
               <button
                 type="button"
                 onClick={toggleSelectAll}
-                className="text-xs font-semibold bg-white/10 hover:bg-white/15 text-white/70 px-3 py-1.5 rounded-full transition-colors"
+                className="text-xs font-semibold bg-white border border-line-soft hover:bg-gray-50 text-ink-muted px-3 py-1.5 rounded-full transition-colors"
               >
                 {selectedIds.size === schedulable.length ? "Limpar seleção" : "Selecionar todas aprovadas"}
               </button>
-              <span className="text-xs text-white/50">{selectedIds.size} selecionada(s)</span>
+              <span className="text-xs text-ink-muted">{selectedIds.size} selecionada(s)</span>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="text-xs bg-white/10 text-white rounded-full px-3 py-1.5 border-0 focus:outline-none focus:ring-2 focus:ring-white/30 [color-scheme:dark]"
+                className="text-xs bg-white border border-line-soft text-ink rounded-full px-3 py-1.5 border-0 focus:outline-none focus:ring-2 focus:ring-ink/20 "
               />
               <button
                 type="button"
                 onClick={handleBulkSchedule}
                 disabled={selectedIds.size === 0 || !startDate || isPending}
-                className="text-xs font-semibold bg-[#32373c] hover:bg-[#202427] text-white px-3 py-1.5 rounded-full transition-colors disabled:opacity-40"
+                className="text-xs font-semibold bg-ink hover:bg-port text-white px-3 py-1.5 rounded-full transition-colors disabled:opacity-40"
               >
                 {isPending ? "A agendar…" : "Agendar automaticamente"}
               </button>
               <button
                 type="button"
                 onClick={exitSelectMode}
-                className="text-xs text-white/40 hover:text-white/70 transition-colors"
+                className="text-xs text-ink-muted hover:text-ink transition-colors"
               >
                 Cancelar
               </button>
             </div>
           )}
-          {message && <span className="text-xs text-white/60">{message}</span>}
+          {message && <span className="text-xs text-ink-muted">{message}</span>}
         </div>
       )}
 
@@ -133,13 +133,13 @@ export function PostsGrid({ posts }: { posts: PostRow[] }) {
                 }
               }}
               className={`relative bg-white rounded-2xl border shadow-sm overflow-hidden flex flex-col hover:shadow-md transition-shadow ${
-                selectedIds.has(post.id) ? "border-[#667470] ring-2 ring-[#667470]/40" : "border-gray-100"
+                selectedIds.has(post.id) ? "border-brand ring-2 ring-brand/40" : "border-gray-100"
               }`}
             >
               {canSelect && (
                 <span
                   className={`absolute top-2 left-2 z-10 w-5 h-5 rounded-md border-2 flex items-center justify-center text-[11px] font-bold ${
-                    selectedIds.has(post.id) ? "bg-[#667470] border-[#667470] text-white" : "bg-white/80 border-white text-transparent"
+                    selectedIds.has(post.id) ? "bg-brand border-brand text-white" : "bg-white/80 border-white text-transparent"
                   }`}
                 >
                   ✓

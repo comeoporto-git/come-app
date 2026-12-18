@@ -16,14 +16,11 @@ export default async function SociosPage() {
   ]);
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm px-5 py-4">
-          <h1 className="text-sm font-semibold text-[#32373c]">Sócios</h1>
-          <p className="text-xs text-gray-400 mt-0.5">
-            Saldo de faturação e despesas por conta de pagamento (António, Bernardo, Manel)
-          </p>
-        </div>
+    <div className="min-h-screen text-ink">
+      <main className="max-w-4xl px-4 md:px-8 py-8 space-y-6">
+        <p className="text-sm text-ink-muted">
+          Saldo de faturação e despesas por conta de pagamento (António, Bernardo, Manel).
+        </p>
 
         <PartnerSection
           title="Até 30 de Setembro de 2025"
@@ -61,7 +58,7 @@ function PartnerSection({
   return (
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-5 py-3.5 border-b border-gray-50">
-        <h2 className="text-sm font-semibold text-[#32373c]">{title}</h2>
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
         <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-gray-50">
@@ -98,7 +95,7 @@ function PartnerCard({
   const owed = adjustment < -0.005;
   return (
     <div className="px-5 py-4 space-y-3">
-      <p className="text-sm font-semibold text-[#32373c]">{name}</p>
+      <p className="text-sm font-semibold text-ink">{name}</p>
       <div className="space-y-1.5">
         <Row label="Faturação" value={earnings} color="text-emerald-600" />
         <Row label="Despesas" value={-expenses} color="text-red-500" />
@@ -137,7 +134,7 @@ function Row({
   const sign = value > 0 ? "+" : value < 0 ? "-" : "";
   return (
     <div className={`flex items-center justify-between ${className}`}>
-      <span className={`text-xs ${bold ? "font-semibold text-[#32373c]" : "text-gray-500"}`}>{label}</span>
+      <span className={`text-xs ${bold ? "font-semibold text-ink" : "text-gray-500"}`}>{label}</span>
       <span className={`text-sm ${bold ? "font-bold" : "font-medium"} ${color}`}>
         {sign}€{Math.abs(value).toFixed(2)}
       </span>

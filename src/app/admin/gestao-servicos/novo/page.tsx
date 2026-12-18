@@ -71,8 +71,8 @@ export default async function NovoServicoPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#667470] text-[#32373c]">
-      <main className="max-w-2xl mx-auto px-4 py-8">
+    <div className="min-h-screen text-ink">
+      <main className="max-w-2xl px-4 md:px-8 py-8">
         <NewServiceForm serviceTypes={serviceTypes} clients={clients} guides={guides} chefs={chefs} transportVehicles={transportVehicles} action={handleCreate} />
       </main>
     </div>

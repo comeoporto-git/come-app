@@ -117,7 +117,7 @@ function DateRangeControl({ from, to }: { from: string; to: string }) {
       {/* Trigger button */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-2 bg-white rounded-2xl px-4 py-3 text-sm font-semibold text-[#32373c] shadow-sm hover:bg-gray-50 active:scale-[0.99] transition-all"
+        className="w-full flex items-center justify-between gap-2 bg-white rounded-2xl px-4 py-3 text-sm font-semibold text-ink shadow-sm hover:bg-gray-50 active:scale-[0.99] transition-all"
       >
         <span className="flex items-center gap-2">
           <span className="text-base">📅</span>
@@ -139,8 +139,8 @@ function DateRangeControl({ from, to }: { from: string; to: string }) {
                   onClick={() => navigate(p.from, p.to)}
                   className={`text-left px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                     active
-                      ? "bg-[#667470] text-white"
-                      : "bg-gray-50 text-[#32373c] hover:bg-[#667470]/10"
+                      ? "bg-brand text-white"
+                      : "bg-gray-50 text-ink hover:bg-brand/10"
                   }`}
                 >
                   {p.label}
@@ -160,7 +160,7 @@ function DateRangeControl({ from, to }: { from: string; to: string }) {
                   value={customFrom}
                   max={customTo}
                   onChange={(e) => setCustomFrom(e.target.value)}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] focus:outline-none focus:border-[#667470]/50"
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand/50"
                 />
               </div>
               <div className="flex-1">
@@ -171,14 +171,14 @@ function DateRangeControl({ from, to }: { from: string; to: string }) {
                   min={customFrom}
                   max={todayStr()}
                   onChange={(e) => setCustomTo(e.target.value)}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] focus:outline-none focus:border-[#667470]/50"
+                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-brand/50"
                 />
               </div>
             </div>
             <button
               onClick={() => navigate(customFrom, customTo)}
               disabled={!customFrom || !customTo || customFrom > customTo}
-              className="w-full bg-[#32373c] text-white font-semibold py-2.5 rounded-xl text-sm disabled:opacity-40 hover:bg-[#1a2018] transition-colors"
+              className="w-full bg-ink text-white font-semibold py-2.5 rounded-xl text-sm disabled:opacity-40 hover:bg-port transition-colors"
             >
               Aplicar
             </button>
@@ -288,7 +288,7 @@ export function TransactionsList({
         placeholder="Pesquisar fornecedor, fatura, serviço, ficheiro…"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        className="w-full bg-white rounded-xl border border-transparent px-4 py-2.5 text-sm text-[#32373c] placeholder-gray-400 focus:outline-none focus:border-[#667470]/40"
+        className="w-full bg-white rounded-xl border border-transparent px-4 py-2.5 text-sm text-ink placeholder-gray-400 focus:outline-none focus:border-brand/40"
       />
 
       {/* Type filter */}
@@ -298,7 +298,7 @@ export function TransactionsList({
             key={t}
             onClick={() => setTypeFilter(t)}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
-              typeFilter === t ? "bg-white text-[#32373c]" : "bg-white/25 text-white hover:bg-white/35"
+              typeFilter === t ? "bg-ink text-white" : "bg-white border border-line text-ink hover:bg-gray-50"
             }`}
           >
             {t}
@@ -313,7 +313,7 @@ export function TransactionsList({
             key={s}
             onClick={() => setStatusFilter(s)}
             className={`px-3 py-1 rounded-xl text-xs font-medium transition-colors ${
-              statusFilter === s ? "bg-white text-[#32373c]" : "bg-white/20 text-white/80 hover:bg-white/30"
+              statusFilter === s ? "bg-ink text-white" : "bg-white border border-line text-ink hover:bg-gray-50"
             }`}
           >
             {s === "Paid" ? "Pago" : s}
@@ -323,13 +323,13 @@ export function TransactionsList({
 
       {/* Sort */}
       <div className="flex gap-2 flex-wrap items-center">
-        <span className="text-xs text-white/50 font-medium">Ordenar:</span>
+        <span className="text-xs text-ink-muted font-medium">Ordenar:</span>
         {SORT_OPTIONS.map(({ key, label }) => (
           <button
             key={key}
             onClick={() => setSort(key)}
             className={`px-3 py-1 rounded-xl text-xs font-medium transition-colors ${
-              sort === key ? "bg-white text-[#32373c]" : "bg-white/20 text-white/80 hover:bg-white/30"
+              sort === key ? "bg-ink text-white" : "bg-white border border-line text-ink hover:bg-gray-50"
             }`}
           >
             {label}
@@ -383,7 +383,7 @@ export function TransactionsList({
                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                       <span className="text-xs text-gray-400">{tx.date ?? "—"}</span>
                       {tx.tourName && (
-                        <span className="text-xs text-[#667470] truncate max-w-[120px]">{tx.tourName}</span>
+                        <span className="text-xs text-brand truncate max-w-[120px]">{tx.tourName}</span>
                       )}
                       {tx.splitGroupId && (
                         <span className="text-[10px] px-1.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold" title="Parte de uma fatura dividida por vários serviços">
@@ -423,7 +423,7 @@ export function TransactionsList({
         )}
       </div>
 
-      <p className="text-center text-xs text-white/40 pb-4">
+      <p className="text-center text-xs text-ink-muted pb-4">
         {filtered.length} de {transactions.length} transações
       </p>
 

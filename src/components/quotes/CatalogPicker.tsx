@@ -130,7 +130,7 @@ export function CatalogPicker({
                 if (e.key === "Enter" && filtered.length === 0) addCustom();
               }}
               placeholder="Procurar: copo vinho, cadeira, prato ladeiro…"
-              className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#667470] focus:ring-2 focus:ring-[#667470]/15"
+              className="flex-1 border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
             />
             <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-700 text-lg px-2" aria-label="Fechar">✕</button>
           </div>
@@ -144,12 +144,12 @@ export function CatalogPicker({
 
         <ul className="flex-1 overflow-y-auto divide-y divide-gray-50">
           {customPicks.map(([key, p]) => (
-            <li key={key} className="px-4 py-2.5 bg-[#667470]/5">
+            <li key={key} className="px-4 py-2.5 bg-brand/5">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => removeCustom(key)}
-                  className="w-5 h-5 rounded-md border-2 shrink-0 flex items-center justify-center text-[11px] bg-[#32373c] border-[#32373c] text-white"
+                  className="w-5 h-5 rounded-md border-2 shrink-0 flex items-center justify-center text-[11px] bg-ink border-ink text-white"
                   aria-label="Remover"
                 >
                   ✓
@@ -157,7 +157,7 @@ export function CatalogPicker({
                 <input
                   value={p.line.description}
                   onChange={(e) => patch(key, { description: e.target.value })}
-                  className="flex-1 min-w-0 text-sm font-medium bg-transparent border-b border-dashed border-gray-300 focus:outline-none focus:border-[#667470] py-0.5"
+                  className="flex-1 min-w-0 text-sm font-medium bg-transparent border-b border-dashed border-gray-300 focus:outline-none focus:border-brand py-0.5"
                   aria-label="Descrição"
                 />
                 <span className="text-[10px] uppercase tracking-wide text-gray-400 shrink-0">fora do catálogo</span>
@@ -166,7 +166,7 @@ export function CatalogPicker({
                 <select
                   value={p.line.fornecedorId ?? ""}
                   onChange={(e) => patch(key, { fornecedorId: e.target.value || null })}
-                  className="border border-gray-200 rounded-lg px-2 py-1 text-xs bg-white focus:outline-none focus:border-[#667470] max-w-[12rem]"
+                  className="border border-gray-200 rounded-lg px-2 py-1 text-xs bg-white focus:outline-none focus:border-brand max-w-[12rem]"
                   aria-label="Fornecedor"
                 >
                   <option value="">Sem fornecedor</option>
@@ -180,7 +180,7 @@ export function CatalogPicker({
                       key={m}
                       type="button"
                       onClick={() => patch(key, { qtyMode: m, quantity: m === "fixed" ? Math.max(1, lineUnits(p.line, guests)) : 1 })}
-                      className={`px-2 py-1 rounded-md ${p.line.qtyMode === m ? "bg-[#32373c] text-white" : "text-gray-500"}`}
+                      className={`px-2 py-1 rounded-md ${p.line.qtyMode === m ? "bg-ink text-white" : "text-gray-500"}`}
                     >
                       {m === "per_pax" ? "por pax" : "total"}
                     </button>
@@ -199,7 +199,7 @@ export function CatalogPicker({
           {query.trim() && (
             <li className="px-4 py-2.5">
               <button type="button" onClick={addCustom} className="w-full flex items-center gap-3 text-left group">
-                <span className="w-5 h-5 rounded-md border-2 border-dashed border-gray-300 shrink-0 flex items-center justify-center text-xs text-gray-400 group-hover:border-[#667470] group-hover:text-[#32373c]">+</span>
+                <span className="w-5 h-5 rounded-md border-2 border-dashed border-gray-300 shrink-0 flex items-center justify-center text-xs text-gray-400 group-hover:border-brand group-hover:text-ink">+</span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-medium truncate">Adicionar «{query.trim()}» fora do catálogo</span>
                   <span className="block text-xs text-gray-400">Sem preço ou de outro fornecedor — defines o preço depois</span>
@@ -214,12 +214,12 @@ export function CatalogPicker({
             const isBest = best?.id === item.id;
             const hasAlt = best && !isBest && best.unitPrice != null && item.unitPrice != null && best.unitPrice < item.unitPrice;
             return (
-              <li key={item.id} className={`px-4 py-2.5 ${p ? "bg-[#667470]/5" : "hover:bg-gray-50"}`}>
+              <li key={item.id} className={`px-4 py-2.5 ${p ? "bg-brand/5" : "hover:bg-gray-50"}`}>
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => toggle(item)}
-                    className={`w-5 h-5 rounded-md border-2 shrink-0 flex items-center justify-center text-[11px] ${p ? "bg-[#32373c] border-[#32373c] text-white" : "border-gray-300"}`}
+                    className={`w-5 h-5 rounded-md border-2 shrink-0 flex items-center justify-center text-[11px] ${p ? "bg-ink border-ink text-white" : "border-gray-300"}`}
                     aria-label={p ? "Remover" : "Selecionar"}
                   >
                     {p ? "✓" : ""}
@@ -248,7 +248,7 @@ export function CatalogPicker({
                           key={m}
                           type="button"
                           onClick={() => patch(item.id, { qtyMode: m, quantity: m === "fixed" ? Math.max(1, lineUnits(p.line, guests)) : 1 })}
-                          className={`px-2 py-1 rounded-md ${p.line.qtyMode === m ? "bg-[#32373c] text-white" : "text-gray-500"}`}
+                          className={`px-2 py-1 rounded-md ${p.line.qtyMode === m ? "bg-ink text-white" : "text-gray-500"}`}
                         >
                           {m === "per_pax" ? "por pax" : "total"}
                         </button>
@@ -276,7 +276,7 @@ export function CatalogPicker({
               onAdd([...picked.values()].map((p) => p.line));
               onClose();
             }}
-            className="bg-[#32373c] text-white text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-[#1a2018] disabled:opacity-40"
+            className="bg-ink text-white text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-port disabled:opacity-40"
           >
             Adicionar ao orçamento
           </button>
@@ -292,7 +292,7 @@ function Chip({ active, onClick, children, subtle }: { active: boolean; onClick:
       type="button"
       onClick={onClick}
       className={`text-xs whitespace-nowrap px-3 py-1.5 rounded-full transition ${
-        active ? "bg-[#32373c] text-white" : subtle ? "bg-gray-50 text-gray-500 hover:bg-gray-100" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+        active ? "bg-ink text-white" : subtle ? "bg-gray-50 text-gray-500 hover:bg-gray-100" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
       }`}
     >
       {children}
@@ -328,7 +328,7 @@ function DecimalInput({
         const n = Number(e.target.value.replace(",", ".") || 0);
         if (Number.isFinite(n)) onChange(n);
       }}
-      className="w-16 border border-gray-200 rounded-lg px-2 py-1 text-sm text-right tabular-nums focus:outline-none focus:border-[#667470]"
+      className="w-16 border border-gray-200 rounded-lg px-2 py-1 text-sm text-right tabular-nums focus:outline-none focus:border-brand"
       aria-label={label}
     />
   );

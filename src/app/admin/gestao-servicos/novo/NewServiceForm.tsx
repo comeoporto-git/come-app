@@ -46,7 +46,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
       {/* Core details */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-50">
-          <h2 className="text-sm font-semibold text-[#32373c]">Detalhes</h2>
+          <h2 className="text-sm font-semibold text-ink">Detalhes</h2>
         </div>
         <div className="px-5 py-4 space-y-4">
           <div>
@@ -56,7 +56,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
               required
               value={serviceId}
               onChange={(e) => setServiceId(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
             >
               <option value="">— Selecionar serviço —</option>
               {serviceTypes.map((s) => (
@@ -76,7 +76,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
               <select
                 name="transportVehicle"
                 defaultValue=""
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white focus:outline-none focus:border-[#667470] transition-colors"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white focus:outline-none focus:border-brand transition-colors"
               >
                 <option value="">Sem transporte</option>
                 <option value={TRANSPORT_BY_DMC}>{TRANSPORT_BY_DMC}</option>
@@ -94,7 +94,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
               <button
                 type="button"
                 onClick={() => { setNewClient(!newClient); setClientQuery(""); }}
-                className="text-xs text-[#667470] hover:text-[#32373c] font-medium"
+                className="text-xs text-brand hover:text-ink font-medium"
               >
                 {newClient ? "← Selecionar existente" : "+ Novo cliente"}
               </button>
@@ -105,12 +105,12 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
                 value={clientQuery}
                 onChange={(e) => setClientQuery(e.target.value)}
                 placeholder="Nome do novo cliente…"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
               />
             ) : (
               <select
                 name="clientId"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
               >
                 <option value="">— Selecionar cliente —</option>
                 {clients.map((c) => (
@@ -128,7 +128,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
             />
           </div>
 
@@ -138,7 +138,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
               <input
                 name="startTime"
                 type="time"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
               />
             </div>
             <div>
@@ -146,7 +146,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
               <input
                 name="endTime"
                 type="time"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
               />
             </div>
           </div>
@@ -156,7 +156,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
             <select
               name="status"
               defaultValue="Pending"
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
             >
               <option value="Pending">Pending</option>
               <option value="Confirmed">Confirmed</option>
@@ -169,7 +169,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
             <input
               name="notionId"
               placeholder="Ex: 2575, MyBookpack 001…"
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
             />
           </div>
         </div>
@@ -178,7 +178,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
       {/* Team */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-50">
-          <h2 className="text-sm font-semibold text-[#32373c]">Equipa</h2>
+          <h2 className="text-sm font-semibold text-ink">Equipa</h2>
         </div>
         <div className="px-5 py-4 space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -186,7 +186,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
               <label className="block text-xs font-medium text-gray-500 mb-1">Guia</label>
               <select
                 name="guideId"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
               >
                 <option value="">— Nenhum —</option>
                 {guides.map((g) => (
@@ -198,7 +198,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
               <label className="block text-xs font-medium text-gray-500 mb-1">Chef</label>
               <select
                 name="chefId"
-                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
               >
                 <option value="">— Nenhum —</option>
                 {chefs.map((c) => (
@@ -213,7 +213,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
       {/* Guests */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-50">
-          <h2 className="text-sm font-semibold text-[#32373c]">Participantes</h2>
+          <h2 className="text-sm font-semibold text-ink">Participantes</h2>
         </div>
         <div className="px-5 py-4 space-y-4">
           <div>
@@ -225,21 +225,21 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
               placeholder="0"
               value={guests}
               onChange={(e) => setGuests(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
             />
           </div>
           <ChildrenInputs
             value={children}
             onChange={setChildren}
             totalGuests={guests ? Number(guests) : null}
-            inputClassName="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+            inputClassName="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
           />
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">Nomes</label>
             <input
               name="names"
               placeholder="Ex: João, Maria, Pedro…"
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
             />
           </div>
           <div>
@@ -248,7 +248,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
               name="phoneNumber"
               type="tel"
               placeholder="+351 9XX XXX XXX"
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
             />
           </div>
         </div>
@@ -257,7 +257,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
       {/* Logistics */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-50">
-          <h2 className="text-sm font-semibold text-[#32373c]">Logística</h2>
+          <h2 className="text-sm font-semibold text-ink">Logística</h2>
         </div>
         <div className="px-5 py-4 space-y-4">
           <div>
@@ -265,7 +265,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
             <input
               name="meetingPoint"
               placeholder="Ex: Praça da Ribeira"
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors"
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors"
             />
           </div>
           <div>
@@ -274,7 +274,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
               name="notes"
               rows={3}
               placeholder="Informações adicionais…"
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors resize-none"
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors resize-none"
             />
           </div>
         </div>
@@ -283,7 +283,7 @@ export default function NewServiceForm({ serviceTypes, clients, guides, chefs, t
       <button
         type="submit"
         disabled={loading}
-        className="w-full bg-[#32373c] text-white font-semibold py-3.5 rounded-2xl text-sm hover:bg-[#444c52] active:scale-[0.98] transition-all disabled:opacity-50"
+        className="w-full bg-ink text-white font-semibold py-3.5 rounded-2xl text-sm hover:bg-[#444c52] active:scale-[0.98] transition-all disabled:opacity-50"
       >
         {loading ? "A criar…" : "Criar Serviço"}
       </button>

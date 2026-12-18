@@ -22,17 +22,17 @@ export function AccountStatsPanel({ stats }: { stats: CRMAccountStats }) {
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 h-full">
-      <h2 className="text-sm font-semibold text-[#32373c] mb-4">Histórico de Vendas</h2>
+      <h2 className="text-sm font-semibold text-ink mb-4">Histórico de Vendas</h2>
 
       {/* KPI row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         <div className="bg-gray-50 rounded-xl p-3 overflow-hidden">
           <p className="text-xs text-gray-400">Serviços</p>
-          <p className="text-2xl font-bold text-[#32373c] truncate">{stats.totalBookings}</p>
+          <p className="text-2xl font-bold text-ink truncate">{stats.totalBookings}</p>
         </div>
         <div className="bg-gray-50 rounded-xl p-3 overflow-hidden">
           <p className="text-xs text-gray-400">Total Pax</p>
-          <p className="text-2xl font-bold text-[#32373c] truncate">{stats.totalPax}</p>
+          <p className="text-2xl font-bold text-ink truncate">{stats.totalPax}</p>
           <p className="text-xs text-gray-400 truncate">média {stats.avgGroupSize} pax</p>
         </div>
         <div className="bg-emerald-50 rounded-xl p-3 overflow-hidden">
@@ -41,7 +41,7 @@ export function AccountStatsPanel({ stats }: { stats: CRMAccountStats }) {
         </div>
         <div className="bg-gray-50 rounded-xl p-3 overflow-hidden">
           <p className="text-xs text-gray-400">Cliente desde</p>
-          <p className="text-sm font-bold text-[#32373c] truncate">{formatDate(stats.firstBooking)}</p>
+          <p className="text-sm font-bold text-ink truncate">{formatDate(stats.firstBooking)}</p>
           <p className="text-xs text-gray-400 truncate">último: {formatDate(stats.lastBooking)}</p>
         </div>
       </div>
@@ -54,11 +54,11 @@ export function AccountStatsPanel({ stats }: { stats: CRMAccountStats }) {
             {recentMonths.map((m) => (
               <div key={m.month} className="flex-1 h-20 flex flex-col justify-end group relative">
                 <div
-                  className="w-full bg-[#667470]/70 rounded-t hover:bg-[#667470] transition-colors"
+                  className="w-full bg-brand/70 rounded-t hover:bg-brand transition-colors"
                   style={{ height: `${Math.round((m.bookings / maxBookings) * 100)}%`, minHeight: m.bookings > 0 ? "3px" : "0" }}
                 />
                 {/* Tooltip */}
-                <div className="absolute bottom-full mb-1 hidden group-hover:block bg-[#32373c] text-white text-xs rounded px-2 py-1 whitespace-nowrap z-10 pointer-events-none">
+                <div className="absolute bottom-full mb-1 hidden group-hover:block bg-ink text-white text-xs rounded px-2 py-1 whitespace-nowrap z-10 pointer-events-none">
                   {formatMonth(m.month)}: {m.bookings} serviço{m.bookings !== 1 ? "s" : ""}{m.revenue > 0 ? ` · ${euros(m.revenue)}` : ""}
                 </div>
               </div>
@@ -86,7 +86,7 @@ export function AccountStatsPanel({ stats }: { stats: CRMAccountStats }) {
                       <span className="text-xs text-gray-400 shrink-0 ml-2">{s.count}×</span>
                     </div>
                     <div className="h-1.5 bg-gray-100 rounded-full">
-                      <div className="h-1.5 bg-[#667470]/60 rounded-full" style={{ width: `${pct}%` }} />
+                      <div className="h-1.5 bg-brand/60 rounded-full" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 </div>

@@ -32,7 +32,7 @@ function SaleCard({ sale }: { sale: ClientSale }) {
   return (
     <Link href={`/guide/tours/${sale.id}`} className="block bg-white rounded-xl border border-gray-100 shadow-sm p-3 hover:shadow-md hover:border-gray-200 transition-all group">
       <div className="flex items-start justify-between gap-2 mb-1.5">
-        <p className="text-xs font-semibold text-[#32373c] leading-tight group-hover:text-[#667470] transition-colors line-clamp-2">
+        <p className="text-xs font-semibold text-ink leading-tight group-hover:text-brand transition-colors line-clamp-2">
           {sale.service_name ?? sale.service_type ?? "Serviço"}
         </p>
         <div className={`w-2 h-2 rounded-full shrink-0 mt-0.5 ${STATUS_DOT[sale.status] ?? "bg-gray-300"}`} />
@@ -67,7 +67,7 @@ function KanbanColumn({ status, label, color, sales }: {
       {!expanded && hidden > 0 && (
         <button
           onClick={() => setExpanded(true)}
-          className="mt-2 w-full text-xs text-gray-400 hover:text-[#667470] py-1.5 border border-dashed border-gray-200 rounded-xl hover:border-[#667470]/40 transition-colors"
+          className="mt-2 w-full text-xs text-gray-400 hover:text-brand py-1.5 border border-dashed border-gray-200 rounded-xl hover:border-brand/40 transition-colors"
         >
           + {hidden} mais
         </button>
@@ -75,7 +75,7 @@ function KanbanColumn({ status, label, color, sales }: {
       {expanded && sales.length > LIMIT && (
         <button
           onClick={() => setExpanded(false)}
-          className="mt-2 w-full text-xs text-gray-400 hover:text-[#667470] py-1.5 transition-colors"
+          className="mt-2 w-full text-xs text-gray-400 hover:text-brand py-1.5 transition-colors"
         >
           ↑ Mostrar menos
         </button>
@@ -90,7 +90,7 @@ export function ClientSalesKanban({ sales }: { sales: ClientSale[] }) {
   return (
     <div className="mt-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold text-[#32373c]">Serviços</h2>
+        <h2 className="text-sm font-semibold text-ink">Serviços</h2>
         <span className="text-xs text-gray-400">{sales.length} no total</span>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">

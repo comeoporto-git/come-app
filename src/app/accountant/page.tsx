@@ -51,7 +51,7 @@ export default async function AccountantPage({
   const invoiceTotal = transactions.reduce((s, t) => s + t.totalCost, 0);
 
   return (
-    <div className="min-h-screen bg-gray-50 text-[#32373c]">
+    <div className="min-h-screen bg-gray-50 text-ink">
       <header className="bg-white border-b border-gray-100 sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <div>
@@ -60,7 +60,7 @@ export default async function AccountantPage({
           </div>
           <div className="flex items-center gap-3">
             {tab === "faturas" && <ExportCSVButton transactions={transactions} />}
-            <Link href="/profile" className="text-xs text-gray-400 hover:text-[#667470] transition-colors">Perfil</Link>
+            <Link href="/profile" className="text-xs text-gray-400 hover:text-brand transition-colors">Perfil</Link>
             <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
               <button className="text-xs text-gray-400 hover:text-red-500 transition-colors">Sair</button>
             </form>
@@ -78,7 +78,7 @@ export default async function AccountantPage({
               href={`?tab=${key}&days=${days}`}
               className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
                 tab === key
-                  ? "border-[#667470] text-[#32373c]"
+                  ? "border-brand text-ink"
                   : "border-transparent text-gray-400 hover:text-gray-600"
               }`}
             >
@@ -109,7 +109,7 @@ export default async function AccountantPage({
               </div>
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 overflow-hidden">
                 <p className="text-xs text-gray-400 mb-1">Com fatura</p>
-                <p className="text-xl font-bold text-[#667470] truncate">{matchedCount}/{debits.length}</p>
+                <p className="text-xl font-bold text-brand truncate">{matchedCount}/{debits.length}</p>
               </div>
             </div>
 
@@ -119,14 +119,14 @@ export default async function AccountantPage({
               {[7, 30, 60, 90].map((d) => (
                 <Link key={d} href={`?tab=movimentos&days=${d}`}
                   className={`text-xs px-3 py-1 rounded-full font-medium transition-colors ${
-                    days === d ? "bg-[#667470] text-white" : "bg-white border border-gray-200 text-gray-500 hover:border-[#667470]"
+                    days === d ? "bg-brand text-white" : "bg-white border border-gray-200 text-gray-500 hover:border-brand"
                   }`}>
                   {d} dias
                 </Link>
               ))}
               <Link href="?tab=movimentos&days=0"
                 className={`text-xs px-3 py-1 rounded-full font-medium transition-colors ${
-                  days === 0 ? "bg-[#667470] text-white" : "bg-white border border-gray-200 text-gray-500 hover:border-[#667470]"
+                  days === 0 ? "bg-brand text-white" : "bg-white border border-gray-200 text-gray-500 hover:border-brand"
                 }`}>
                 Tudo
               </Link>
@@ -137,7 +137,7 @@ export default async function AccountantPage({
                 <div className="text-4xl mb-3">🏦</div>
                 <p className="text-sm font-medium text-gray-600">Sem movimentos bancários importados</p>
                 <p className="text-xs mt-1">A sincronização corre automaticamente às 2h. Para forçar agora:</p>
-                <Link href="/admin/banco" className="mt-3 inline-block text-xs bg-[#32373c] text-white px-4 py-2 rounded-xl hover:bg-[#1a2018] transition-colors">
+                <Link href="/admin/banco" className="mt-3 inline-block text-xs bg-ink text-white px-4 py-2 rounded-xl hover:bg-port transition-colors">
                   Ir para Sincronização →
                 </Link>
               </div>
@@ -337,26 +337,26 @@ export default async function AccountantPage({
                           <span className="text-gray-200 text-lg">📄</span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-[#32373c] whitespace-nowrap">{tx.date ?? "—"}</td>
-                      <td className="px-3 py-2.5 font-medium text-[#32373c]">{tx.supplier}</td>
-                      <td className="px-3 py-2.5 text-[#32373c]">{tx.invoiceId || "—"}</td>
+                      <td className="px-3 py-2.5 text-ink whitespace-nowrap">{tx.date ?? "—"}</td>
+                      <td className="px-3 py-2.5 font-medium text-ink">{tx.supplier}</td>
+                      <td className="px-3 py-2.5 text-ink">{tx.invoiceId || "—"}</td>
                       <td className="px-3 py-2.5 text-right text-gray-500">{tx.iva6  ? fmt(inc(tx.iva6,  0.06)) : "—"}</td>
-                      <td className="px-3 py-2.5 text-right text-[#32373c]">{tx.iva6  ? fmt(tx.iva6)  : "—"}</td>
+                      <td className="px-3 py-2.5 text-right text-ink">{tx.iva6  ? fmt(tx.iva6)  : "—"}</td>
                       <td className="px-3 py-2.5 text-right text-gray-500">{tx.iva13 ? fmt(inc(tx.iva13, 0.13)) : "—"}</td>
-                      <td className="px-3 py-2.5 text-right text-[#32373c]">{tx.iva13 ? fmt(tx.iva13) : "—"}</td>
+                      <td className="px-3 py-2.5 text-right text-ink">{tx.iva13 ? fmt(tx.iva13) : "—"}</td>
                       <td className="px-3 py-2.5 text-right text-gray-500">{tx.iva23 ? fmt(inc(tx.iva23, 0.23)) : "—"}</td>
-                      <td className="px-3 py-2.5 text-right text-[#32373c]">{tx.iva23 ? fmt(tx.iva23) : "—"}</td>
+                      <td className="px-3 py-2.5 text-right text-ink">{tx.iva23 ? fmt(tx.iva23) : "—"}</td>
                       <td className="px-3 py-2.5 text-right text-amber-700" title="Não dedutível em Portugal">
                         {tx.ivaForeign ? <>{fmt(Math.abs(tx.ivaForeign))} <span className="text-[10px] text-gray-400">{foreignVatLabel(tx).replace(/^IVA /, "")}</span></> : "—"}
                       </td>
-                      <td className="px-3 py-2.5 text-right text-[#32373c]">{fmt(tx.taxFree)}</td>
-                      <td className="px-3 py-2.5 text-right font-semibold text-[#32373c]">{fmt(tx.totalCost)}</td>
+                      <td className="px-3 py-2.5 text-right text-ink">{fmt(tx.taxFree)}</td>
+                      <td className="px-3 py-2.5 text-right font-semibold text-ink">{fmt(tx.totalCost)}</td>
                       <td className="px-3 py-2.5">
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                           tx.status === "Paid" ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"
                         }`}>{tx.status}</span>
                       </td>
-                      <td className="px-3 py-2.5 text-[#32373c] text-xs">{tx.paymentMethod}</td>
+                      <td className="px-3 py-2.5 text-ink text-xs">{tx.paymentMethod}</td>
                       <td className="px-3 py-2.5">
                         {tx.bankReference ? (
                           <span className="font-mono text-xs text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded" title={tx.bankReference}>
@@ -404,7 +404,7 @@ export default async function AccountantPage({
                   </div>
                   {tx.bankReference && (
                     <p className="font-mono text-xs text-blue-500 truncate" title={tx.bankReference}>
-                      🏦 {tx.bankReference}
+                      {tx.bankReference}
                     </p>
                   )}
                   <div className="flex items-center justify-between">

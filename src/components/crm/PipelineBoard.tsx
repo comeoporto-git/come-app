@@ -33,7 +33,7 @@ function AccountCard({ account }: { account: CRMAccount }) {
     <div className={`bg-white rounded-xl border shadow-sm p-3 hover:shadow-md transition-shadow group ${stale ? "border-orange-200" : "border-gray-100"}`}>
       <Link href={`/admin/crm/accounts/${account.id}`} className="block">
         <div className="flex items-start gap-1.5 flex-wrap">
-          <p className="font-semibold text-sm text-[#32373c] truncate group-hover:text-[#667470] transition-colors">{account.name}</p>
+          <p className="font-semibold text-sm text-ink truncate group-hover:text-brand transition-colors">{account.name}</p>
           {account.category && (
             <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium shrink-0 ${CATEGORY_COLORS[account.category] ?? CATEGORY_COLORS.Other}`}>{account.category}</span>
           )}
@@ -81,7 +81,7 @@ function PipelineColumn({ stage, accounts }: { stage: string; accounts: CRMAccou
           {!expanded && hidden > 0 && (
             <button
               onClick={() => setExpanded(true)}
-              className="mt-1 w-full text-xs text-gray-400 hover:text-[#667470] py-1.5 border border-dashed border-gray-200 rounded-xl hover:border-[#667470]/40 transition-colors"
+              className="mt-1 w-full text-xs text-gray-400 hover:text-brand py-1.5 border border-dashed border-gray-200 rounded-xl hover:border-brand/40 transition-colors"
             >
               + {hidden} mais
             </button>
@@ -89,7 +89,7 @@ function PipelineColumn({ stage, accounts }: { stage: string; accounts: CRMAccou
           {expanded && accounts.length > COLUMN_LIMIT && (
             <button
               onClick={() => setExpanded(false)}
-              className="mt-1 w-full text-xs text-gray-400 hover:text-[#667470] py-1 transition-colors"
+              className="mt-1 w-full text-xs text-gray-400 hover:text-brand py-1 transition-colors"
             >
               ↑ Menos
             </button>
@@ -125,7 +125,7 @@ export function PipelineBoard({ accounts }: { accounts: CRMAccount[] }) {
           <div className="flex gap-2 flex-wrap">
             <button
               onClick={() => setActiveStage(null)}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${activeStage === null && !activeCategory ? "bg-[#667470] text-white" : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"}`}
+              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${activeStage === null && !activeCategory ? "bg-brand text-white" : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"}`}
             >
               Todas ({accounts.length})
             </button>
@@ -135,7 +135,7 @@ export function PipelineBoard({ accounts }: { accounts: CRMAccount[] }) {
                 <button
                   key={s}
                   onClick={() => setActiveStage(activeStage === s ? null : s)}
-                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${activeStage === s ? "bg-[#667470] text-white" : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"}`}
+                  className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${activeStage === s ? "bg-brand text-white" : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"}`}
                 >
                   {s} ({count})
                 </button>
@@ -162,7 +162,7 @@ export function PipelineBoard({ accounts }: { accounts: CRMAccount[] }) {
         </div>
         <button
           onClick={() => setShowAdd(true)}
-          className="bg-[#667470] text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-[#556360] transition-colors shrink-0"
+          className="bg-brand text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-brand-hover transition-colors shrink-0"
         >
           + Empresa
         </button>

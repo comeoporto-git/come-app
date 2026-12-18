@@ -39,7 +39,7 @@ function formatDuration(minutes: number | null): string {
   return `${h}h${m}min`;
 }
 
-const inputCls = "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-[#32373c] bg-white placeholder:text-gray-400 focus:outline-none focus:border-[#667470] transition-colors";
+const inputCls = "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white placeholder:text-gray-400 focus:outline-none focus:border-brand transition-colors";
 
 export function ServiceCatalogDetail({ service, canEdit, showAdminSections, navTopClass }: Props) {
   const sections = useMemo(
@@ -115,9 +115,9 @@ function CoreSection({ service, canEdit }: { service: ServiceDetail; canEdit: bo
   return (
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-[#32373c]">Detalhes</h2>
+        <h2 className="text-sm font-semibold text-ink">Detalhes</h2>
         {canEdit && !editing && (
-          <button type="button" onClick={() => setEditing(true)} className="text-xs text-[#667470] hover:text-[#32373c] font-medium">
+          <button type="button" onClick={() => setEditing(true)} className="text-xs text-brand hover:text-ink font-medium">
             Editar
           </button>
         )}
@@ -127,22 +127,22 @@ function CoreSection({ service, canEdit }: { service: ServiceDetail; canEdit: bo
           <>
             <div>
               <p className="text-xs text-gray-500 mb-1">Nome</p>
-              <p className="text-sm font-semibold text-[#32373c]">{service.name}</p>
+              <p className="text-sm font-semibold text-ink">{service.name}</p>
             </div>
             <div className="flex gap-6 flex-wrap">
               <div>
                 <p className="text-xs text-gray-500 mb-1">Tipo</p>
-                <p className="text-sm text-[#32373c] font-medium">{service.type || "—"}</p>
+                <p className="text-sm text-ink font-medium">{service.type || "—"}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-500 mb-1">Duração</p>
-                <p className="text-sm text-[#32373c] font-medium">{formatDuration(service.durationMinutes)}</p>
+                <p className="text-sm text-ink font-medium">{formatDuration(service.durationMinutes)}</p>
               </div>
             </div>
             {service.description && (
               <div>
                 <p className="text-xs text-gray-500 mb-1">Descrição</p>
-                <p className="text-sm text-[#32373c] whitespace-pre-line">{service.description}</p>
+                <p className="text-sm text-ink whitespace-pre-line">{service.description}</p>
               </div>
             )}
             <div>
@@ -150,7 +150,7 @@ function CoreSection({ service, canEdit }: { service: ServiceDetail; canEdit: bo
               {service.equipa.length ? (
                 <div className="flex flex-wrap gap-1.5">
                   {service.equipa.map((r) => (
-                    <span key={r} className="text-xs bg-[#667470]/10 text-[#667470] border border-[#667470]/20 px-2 py-0.5 rounded-md font-medium">{r}</span>
+                    <span key={r} className="text-xs bg-brand/10 text-brand border border-brand/20 px-2 py-0.5 rounded-md font-medium">{r}</span>
                   ))}
                 </div>
               ) : (
@@ -188,8 +188,8 @@ function CoreSection({ service, canEdit }: { service: ServiceDetail; canEdit: bo
                     onClick={() => toggleRole(r)}
                     className={`text-xs px-2.5 py-1 rounded-full font-medium border transition-colors ${
                       equipa.includes(r)
-                        ? "bg-[#667470] text-white border-[#667470]"
-                        : "bg-white text-gray-500 border-gray-200 hover:border-[#667470]/40"
+                        ? "bg-brand text-white border-brand"
+                        : "bg-white text-gray-500 border-gray-200 hover:border-brand/40"
                     }`}
                   >
                     {r}
@@ -199,7 +199,7 @@ function CoreSection({ service, canEdit }: { service: ServiceDetail; canEdit: bo
             </div>
             {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
             <div className="flex gap-2 pt-1">
-              <button onClick={handleSave} disabled={saving} className="flex-1 bg-[#32373c] text-white text-xs font-semibold py-2 rounded-xl disabled:opacity-50 hover:bg-[#1a2018] transition-colors">
+              <button onClick={handleSave} disabled={saving} className="flex-1 bg-ink text-white text-xs font-semibold py-2 rounded-xl disabled:opacity-50 hover:bg-port transition-colors">
                 {saving ? "A guardar…" : "Guardar"}
               </button>
               <button onClick={() => setEditing(false)} disabled={saving} className="flex-1 border border-gray-200 text-gray-600 text-xs font-semibold py-2 rounded-xl hover:bg-gray-50 transition-colors">
@@ -273,9 +273,9 @@ function StepsSection({ service, canEdit }: { service: ServiceDetail; canEdit: b
   return (
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-[#32373c]">Passos do Serviço</h2>
+        <h2 className="text-sm font-semibold text-ink">Passos do Serviço</h2>
         {canEdit && !adding && (
-          <button type="button" onClick={() => setAdding(true)} className="text-xs text-[#667470] hover:text-[#32373c] font-medium">
+          <button type="button" onClick={() => setAdding(true)} className="text-xs text-brand hover:text-ink font-medium">
             + Adicionar
           </button>
         )}
@@ -307,14 +307,14 @@ function StepsSection({ service, canEdit }: { service: ServiceDetail; canEdit: b
                 className={`px-5 py-3 flex items-start gap-3 transition-opacity ${dragIndex === i ? "opacity-40" : ""}`}
               >
                 {canEdit && <DragHandle />}
-                <span className="w-6 h-6 rounded-full bg-[#667470]/10 text-[#667470] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+                <span className="w-6 h-6 rounded-full bg-brand/10 text-brand text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#32373c]">{step.title}</p>
+                  <p className="text-sm font-semibold text-ink">{step.title}</p>
                   {step.description && <p className="text-sm text-gray-500 mt-0.5 whitespace-pre-line">{step.description}</p>}
                 </div>
                 {canEdit && (
                   <div className="flex gap-2 shrink-0">
-                    <button type="button" onClick={() => setEditingId(step.id)} className="text-xs text-gray-400 hover:text-[#667470]">Editar</button>
+                    <button type="button" onClick={() => setEditingId(step.id)} className="text-xs text-gray-400 hover:text-brand">Editar</button>
                     <DeleteButton onConfirm={() => deleteServiceStepAction(service.id, step.id)} />
                   </div>
                 )}
@@ -376,7 +376,7 @@ function StepForm({
       )}
       {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
       <div className="flex gap-2">
-        <button onClick={handleSave} disabled={saving} className="bg-[#32373c] text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-[#1a2018] transition-colors">
+        <button onClick={handleSave} disabled={saving} className="bg-ink text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-port transition-colors">
           {saving ? "A guardar…" : "Guardar"}
         </button>
         <button onClick={onDone} disabled={saving} className="border border-gray-200 text-gray-600 text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors">
@@ -414,7 +414,7 @@ function DeleteButton({ onConfirm }: { onConfirm: () => Promise<{ error?: string
 const TASK_ROLE_COLORS: Record<string, string> = {
   Admin:         "bg-purple-50 text-purple-600 border-purple-100",
   "Super Guide": "bg-purple-50 text-purple-600 border-purple-100",
-  Guide:         "bg-[#667470]/10 text-[#667470] border-[#667470]/20",
+  Guide:         "bg-brand/10 text-brand border-brand/20",
   Chef:          "bg-red-50 text-red-600 border-red-100",
   Driver:        "bg-slate-100 text-slate-600 border-slate-200",
   Logistics:     "bg-orange-50 text-orange-600 border-orange-100",
@@ -436,11 +436,11 @@ function TasksSection({ service, canEdit }: { service: ServiceDetail; canEdit: b
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-[#32373c]">Lista de Tarefas</h2>
+          <h2 className="text-sm font-semibold text-ink">Lista de Tarefas</h2>
           <p className="text-xs text-gray-400 mt-0.5">Admin</p>
         </div>
         {canEdit && !adding && (
-          <button type="button" onClick={() => setAdding(true)} className="text-xs text-[#667470] hover:text-[#32373c] font-medium">
+          <button type="button" onClick={() => setAdding(true)} className="text-xs text-brand hover:text-ink font-medium">
             + Adicionar
           </button>
         )}
@@ -476,7 +476,7 @@ function TasksSection({ service, canEdit }: { service: ServiceDetail; canEdit: b
                 {canEdit && <DragHandle />}
                 <span className="w-5 h-5 rounded border border-gray-200 shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#32373c]">{task.name}</p>
+                  <p className="text-sm font-semibold text-ink">{task.name}</p>
                   {task.description && <p className="text-sm text-gray-500 mt-0.5 whitespace-pre-line">{task.description}</p>}
                   {task.role && (
                     <span className={`inline-block text-xs border px-1.5 py-0.5 rounded-md font-medium mt-1.5 ${TASK_ROLE_COLORS[task.role] ?? "bg-gray-50 text-gray-500 border-gray-100"}`}>
@@ -486,7 +486,7 @@ function TasksSection({ service, canEdit }: { service: ServiceDetail; canEdit: b
                 </div>
                 {canEdit && (
                   <div className="flex gap-2 shrink-0">
-                    <button type="button" onClick={() => setEditingId(task.id)} className="text-xs text-gray-400 hover:text-[#667470]">Editar</button>
+                    <button type="button" onClick={() => setEditingId(task.id)} className="text-xs text-gray-400 hover:text-brand">Editar</button>
                     <DeleteButton onConfirm={() => deleteServiceTaskAction(service.id, task.id)} />
                   </div>
                 )}
@@ -525,7 +525,7 @@ function RestaurantsSection({ service, canEdit }: { service: ServiceDetail; canE
   return (
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-50 flex items-center justify-between gap-3 flex-wrap">
-        <h2 className="text-sm font-semibold text-[#32373c]">Restaurantes Sugeridos</h2>
+        <h2 className="text-sm font-semibold text-ink">Restaurantes Sugeridos</h2>
         <div className="flex items-center gap-2">
           <label className="text-xs text-gray-400">Ver estado em</label>
           <input type="date" value={checkDate} onChange={(e) => setCheckDate(e.target.value)} className="border border-gray-200 rounded-lg px-2 py-1 text-xs" />
@@ -552,12 +552,12 @@ function RestaurantsSection({ service, canEdit }: { service: ServiceDetail; canE
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-[#32373c]">{r.name}</p>
+                      <p className="text-sm font-semibold text-ink">{r.name}</p>
                       {r.address && <p className="text-xs text-gray-400 mt-0.5">{r.address}</p>}
                       {r.phone && <p className="text-xs text-gray-400 mt-0.5">{r.phone}</p>}
                       {r.notes && <p className="text-xs text-gray-400 mt-0.5 whitespace-pre-line">{r.notes}</p>}
                       {r.googleUrl && (
-                        <a href={r.googleUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[#667470] hover:underline mt-0.5 inline-block">
+                        <a href={r.googleUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-brand hover:underline mt-0.5 inline-block">
                           Ver no Google Maps
                         </a>
                       )}
@@ -587,7 +587,7 @@ function RestaurantsSection({ service, canEdit }: { service: ServiceDetail; canE
           </div>
         ) : (
           <div className="px-5 py-3 border-t border-gray-50">
-            <button type="button" onClick={() => setAdding(true)} className="text-xs text-[#667470] hover:text-[#32373c] font-medium">
+            <button type="button" onClick={() => setAdding(true)} className="text-xs text-brand hover:text-ink font-medium">
               + Adicionar restaurante
             </button>
           </div>
@@ -625,7 +625,7 @@ function RestaurantHoursEditor({
 }) {
   const [editing, setEditing] = useState(false);
   if (!editing) {
-    return <button type="button" onClick={() => setEditing(true)} className="text-xs text-gray-400 hover:text-[#667470]">Editar restaurante</button>;
+    return <button type="button" onClick={() => setEditing(true)} className="text-xs text-gray-400 hover:text-brand">Editar restaurante</button>;
   }
   return <HoursForm serviceId={serviceId} restaurant={restaurant} onDone={() => setEditing(false)} />;
 }
@@ -749,7 +749,7 @@ function HoursForm({
       </div>
       {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
       <div className="flex gap-2 pt-1">
-        <button onClick={handleSave} disabled={saving} className="bg-[#32373c] text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-[#1a2018] transition-colors">
+        <button onClick={handleSave} disabled={saving} className="bg-ink text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-port transition-colors">
           {saving ? "A guardar…" : "Guardar restaurante"}
         </button>
         <button onClick={onDone} disabled={saving} className="border border-gray-200 text-gray-600 text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors">
@@ -810,7 +810,7 @@ function NewRestaurantForm({ serviceId, onDone }: { serviceId: string; onDone: (
       </div>
       {error && <p className="text-xs text-red-500 font-medium">{error}</p>}
       <div className="flex gap-2">
-        <button onClick={handleSave} disabled={saving} className="bg-[#32373c] text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-[#1a2018] transition-colors">
+        <button onClick={handleSave} disabled={saving} className="bg-ink text-white text-xs font-semibold px-3 py-1.5 rounded-lg disabled:opacity-50 hover:bg-port transition-colors">
           {saving ? "A guardar…" : "Guardar restaurante"}
         </button>
         <button onClick={onDone} disabled={saving} className="border border-gray-200 text-gray-600 text-xs font-semibold px-3 py-1.5 rounded-lg hover:bg-gray-50 transition-colors">

@@ -10,7 +10,7 @@ export function AddStandaloneExpenseButton({ fornecedores }: { fornecedores: For
     <>
       <button
         onClick={() => setOpen(true)}
-        className="text-xs bg-[#32373c] text-white font-semibold px-3 py-1.5 rounded-full hover:bg-[#1a2018] active:scale-95 transition-all"
+        className="text-xs bg-ink text-white font-semibold px-3 py-1.5 rounded-full hover:bg-port active:scale-95 transition-all"
       >
         + Despesa
       </button>

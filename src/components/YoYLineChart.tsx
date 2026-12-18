@@ -158,7 +158,7 @@ export function YoYLineChart({ points, color, currentLabel, previousLabel, forma
 
         {hp && width > 0 && (
           <div
-            className="absolute top-0 z-20 pointer-events-none bg-[#32373c] text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow whitespace-nowrap space-y-0.5"
+            className="absolute top-0 z-20 pointer-events-none bg-ink text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow whitespace-nowrap space-y-0.5"
             style={{
               left: x(hover!),
               transform: x(hover!) > width / 2 ? "translateX(calc(-100% - 10px))" : "translateX(10px)",

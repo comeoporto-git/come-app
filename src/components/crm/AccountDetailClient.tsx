@@ -53,7 +53,7 @@ function ActivityItem({ activity, accountId }: { activity: CRMActivity; accountI
       <div className="flex-1 pb-4 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-sm font-medium text-[#32373c]">{activity.activitie}</p>
+            <p className="text-sm font-medium text-ink">{activity.activitie}</p>
             {activity.contact_name && <p className="text-xs text-gray-400 mt-0.5">{activity.contact_name}</p>}
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -69,7 +69,7 @@ function ActivityItem({ activity, accountId }: { activity: CRMActivity; accountI
         {activity.description && <p className="text-xs text-gray-500 mt-1 whitespace-pre-line">{activity.description}</p>}
         {gmailUrl && (
           <a href={gmailUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-blue-500 hover:underline mt-1">
-            ✉️ Ver no Gmail
+            Ver no Gmail
           </a>
         )}
       </div>
@@ -117,7 +117,7 @@ function ContactCard({ contact, accountId }: { contact: CRMContact; accountId: s
               name={name}
               defaultValue={defaultValue}
               required={required}
-              className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+              className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand/30"
             />
           </div>
         ))}
@@ -126,7 +126,7 @@ function ContactCard({ contact, accountId }: { contact: CRMContact; accountId: s
           Contacto principal
         </label>
         <div className="flex gap-2">
-          <button type="submit" disabled={isPending} className="px-3 py-1.5 bg-[#667470] text-white rounded-lg text-xs font-medium hover:bg-[#556360] transition-colors disabled:opacity-50">
+          <button type="submit" disabled={isPending} className="px-3 py-1.5 bg-brand text-white rounded-lg text-xs font-medium hover:bg-brand-hover transition-colors disabled:opacity-50">
             Guardar
           </button>
           <button type="button" onClick={() => setEditing(false)} className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs text-gray-500 hover:bg-gray-50 transition-colors">
@@ -144,9 +144,9 @@ function ContactCard({ contact, accountId }: { contact: CRMContact; accountId: s
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#32373c] truncate">
+          <p className="text-sm font-semibold text-ink truncate">
             {contact.name}
-            {contact.is_primary && <span className="ml-1.5 text-xs bg-[#667470]/10 text-[#667470] px-1.5 py-0.5 rounded-full">principal</span>}
+            {contact.is_primary && <span className="ml-1.5 text-xs bg-brand/10 text-brand px-1.5 py-0.5 rounded-full">principal</span>}
           </p>
           {contact.role && <p className="text-xs text-gray-500 mt-0.5">{contact.role}</p>}
         </div>
@@ -158,12 +158,12 @@ function ContactCard({ contact, accountId }: { contact: CRMContact; accountId: s
       </div>
       <div className="mt-2 space-y-1">
         {contact.email && (
-          <a href={`mailto:${contact.email}`} onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5 text-xs text-gray-600 hover:text-[#667470]">
+          <a href={`mailto:${contact.email}`} onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5 text-xs text-gray-600 hover:text-brand">
             <span>✉️</span> <span className="truncate">{contact.email}</span>
           </a>
         )}
         {contact.phone && (
-          <a href={`tel:${contact.phone}`} onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5 text-xs text-gray-600 hover:text-[#667470]">
+          <a href={`tel:${contact.phone}`} onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5 text-xs text-gray-600 hover:text-brand">
             <span>📞</span> {contact.phone}
           </a>
         )}
@@ -191,10 +191,10 @@ export function ActivityPanel({
   return (
     <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-col flex-1 ${className}`}>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold text-[#32373c]">Atividade</h2>
+        <h2 className="text-sm font-semibold text-ink">Atividade</h2>
         <button
           onClick={onLog}
-          className="bg-[#667470] text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-[#556360] transition-colors"
+          className="bg-brand text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-brand-hover transition-colors"
         >+ Registar</button>
       </div>
       {activities.length === 0 ? (
@@ -361,7 +361,7 @@ export function AccountDetailClient({
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl font-bold text-[#32373c]">{account.name}</h1>
+              <h2 className="text-xl font-bold text-ink">{account.name}</h2>
               <StageBadge stage={account.stage} />
               {category && (
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${CATEGORY_COLORS[category] ?? CATEGORY_COLORS.Other}`}>
@@ -375,8 +375,8 @@ export function AccountDetailClient({
                   {account.industry && <span>{account.industry}</span>}
                   {account.company_size && <span>{account.company_size} colaboradores</span>}
                   {account.country && <span>{account.country}</span>}
-                  {account.phone && <a href={`tel:${account.phone}`} className="hover:text-[#667470]">{account.phone}</a>}
-                  {account.email && <a href={`mailto:${account.email}`} className="hover:text-[#667470]">{account.email}</a>}
+                  {account.phone && <a href={`tel:${account.phone}`} className="hover:text-brand">{account.phone}</a>}
+                  {account.email && <a href={`mailto:${account.email}`} className="hover:text-brand">{account.email}</a>}
                   {account.website && (
                     <a href={account.website} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">{account.website}</a>
                   )}
@@ -392,7 +392,7 @@ export function AccountDetailClient({
                   </div>
                 )}
                 {account.notes && <p className="text-sm text-gray-600 mt-2 whitespace-pre-line">{account.notes}</p>}
-                <button onClick={() => setEditingDetails(true)} className="mt-2 text-xs text-gray-400 hover:text-[#667470] transition-colors">Editar detalhes</button>
+                <button onClick={() => setEditingDetails(true)} className="mt-2 text-xs text-gray-400 hover:text-brand transition-colors">Editar detalhes</button>
               </>
             ) : (
               <form onSubmit={handleSaveDetails} className="mt-3 space-y-2 w-full max-w-lg">
@@ -414,17 +414,17 @@ export function AccountDetailClient({
                       <input
                         name={name}
                         defaultValue={defaultValue ?? ""}
-                        className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+                        className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand/30"
                       />
                     </div>
                   ))}
                 </div>
                 <div>
                   <label className="block text-[10px] text-gray-400 mb-0.5">Notas</label>
-                  <textarea name="notes" defaultValue={account.notes ?? ""} rows={2} className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-[#667470]/30 resize-none" />
+                  <textarea name="notes" defaultValue={account.notes ?? ""} rows={2} className="w-full border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand/30 resize-none" />
                 </div>
                 <div className="flex gap-2">
-                  <button type="submit" className="px-3 py-1.5 bg-[#667470] text-white rounded-lg text-xs font-medium hover:bg-[#556360] transition-colors">Guardar</button>
+                  <button type="submit" className="px-3 py-1.5 bg-brand text-white rounded-lg text-xs font-medium hover:bg-brand-hover transition-colors">Guardar</button>
                   <button type="button" onClick={() => setEditingDetails(false)} className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs text-gray-500 hover:bg-gray-50 transition-colors">Cancelar</button>
                 </div>
               </form>
@@ -434,7 +434,7 @@ export function AccountDetailClient({
             <select
               value={category}
               onChange={handleCategoryChange}
-              className="border border-gray-200 rounded-lg px-2 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#667470]/30"
+              className="border border-gray-200 rounded-lg px-2 py-1 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-brand/30"
             >
               <option value="">Categoria…</option>
               {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
@@ -445,14 +445,14 @@ export function AccountDetailClient({
               disabled={isEnriching}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-purple-50 text-purple-700 hover:bg-purple-100 transition-colors disabled:opacity-50"
             >
-              {isEnriching ? "A pesquisar…" : "✨ Enriquecer com IA"}
+              {isEnriching ? "A pesquisar…" : "Enriquecer com IA"}
             </button>
             <button
               onClick={handleDelete}
               disabled={isDeleting}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-red-50 text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50"
             >
-              {isDeleting ? "A eliminar…" : "🗑 Eliminar"}
+              {isDeleting ? "A eliminar…" : "Eliminar"}
             </button>
           </div>
         </div>
@@ -472,7 +472,7 @@ export function AccountDetailClient({
         <div className="lg:col-span-2 flex flex-col gap-3">
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex-1">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold text-[#32373c]">Contactos</h2>
+              <h2 className="text-sm font-semibold text-ink">Contactos</h2>
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleImportGmail}
@@ -480,7 +480,7 @@ export function AccountDetailClient({
                   title="Importar contactos dos emails trocados no Gmail"
                   className="flex items-center gap-1 text-xs text-red-500 hover:text-red-700 font-medium disabled:opacity-50 transition-colors"
                 >
-                  {isImportingGmail ? "A importar…" : "✉ Gmail"}
+                  {isImportingGmail ? "A importar…" : "Gmail"}
                 </button>
                 <span className="text-gray-200">|</span>
                 <button
@@ -488,12 +488,12 @@ export function AccountDetailClient({
                   disabled={isEnrichingContacts}
                   className="flex items-center gap-1 text-xs text-purple-600 hover:text-purple-800 font-medium disabled:opacity-50 transition-colors"
                 >
-                  {isEnrichingContacts ? "A pesquisar…" : "✨ IA"}
+                  {isEnrichingContacts ? "A pesquisar…" : "IA"}
                 </button>
                 <span className="text-gray-200">|</span>
                 <button
                   onClick={() => setShowAddContact(true)}
-                  className="text-xs text-[#667470] hover:text-[#556360] font-medium"
+                  className="text-xs text-brand hover:text-brand-hover font-medium"
                 >+ Adicionar</button>
               </div>
             </div>
@@ -543,8 +543,8 @@ export function AccountDetailClient({
           <div className="mt-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
             <div className="flex items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-[#32373c]">Insights IA</h2>
-                <span className="text-xs bg-purple-50 text-purple-600 px-2 py-0.5 rounded-full">✨ Enriquecido</span>
+                <h2 className="text-sm font-semibold text-ink">Insights IA</h2>
+                <span className="text-xs bg-purple-50 text-purple-600 px-2 py-0.5 rounded-full">Enriquecido</span>
               </div>
               <button
                 onClick={() => startCategoryTransition(async () => {
@@ -580,11 +580,11 @@ export function AccountDetailClient({
                 <div className="space-y-2">
                   {contacts.map((c, i) => (
                     <div key={i} className="flex items-center gap-3 bg-gray-50 rounded-xl p-3">
-                      <div className="w-8 h-8 rounded-full bg-[#667470]/10 text-[#667470] flex items-center justify-center text-xs font-bold shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-brand/10 text-brand flex items-center justify-center text-xs font-bold shrink-0">
                         {c.name[0]?.toUpperCase()}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-[#32373c]">{c.name} {c.role && <span className="text-xs text-gray-400 font-normal">· {c.role}</span>}</p>
+                        <p className="text-sm font-medium text-ink">{c.name} {c.role && <span className="text-xs text-gray-400 font-normal">· {c.role}</span>}</p>
                         <div className="flex gap-3 flex-wrap mt-0.5">
                           {c.email && <span className="text-xs text-gray-500">{c.email}</span>}
                           {c.linkedin_url && (

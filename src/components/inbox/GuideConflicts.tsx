@@ -46,7 +46,7 @@ export function GuideConflicts({ conflicts }: { conflicts: ConflictView[] }) {
         >
           {pending ? "A verificar…" : "Verificar conflitos no guia"}
         </button>
-        {msg && <span className="text-[12px] text-white/70">{msg}</span>}
+        {msg && <span className="text-[12px] text-ink-muted">{msg}</span>}
       </div>
 
       {conflicts.length > 0 && (
@@ -66,7 +66,7 @@ export function GuideConflicts({ conflicts }: { conflicts: ConflictView[] }) {
                     <button
                       disabled={pending}
                       onClick={() => run(() => resolveGuideConflictAction(c.id, { kind: "keep", keepId: e.id }), `Mantida "${e.title}"; as outras foram desativadas.`)}
-                      className="text-[12px] font-semibold text-[#32373c] bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-lg"
+                      className="text-[12px] font-semibold text-ink bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-lg"
                     >
                       Manter esta
                     </button>
@@ -86,7 +86,7 @@ export function GuideConflicts({ conflicts }: { conflicts: ConflictView[] }) {
                     <button
                       disabled={pending}
                       onClick={() => run(() => resolveGuideConflictAction(c.id, { kind: "proposal", content: edits[c.id] }), "Regra única aplicada.")}
-                      className="text-[12px] font-semibold text-white bg-[#111514] px-3 py-1 rounded-lg"
+                      className="text-[12px] font-semibold text-white bg-ink px-3 py-1 rounded-lg"
                     >
                       Aprovar proposta
                     </button>
