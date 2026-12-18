@@ -551,6 +551,16 @@ export async function setSocioTransferenciaFeitaAction(
   revalidatePath("/admin/socios");
 }
 
+// "Saldar contas": marks every listed personal expense as settled at once.
+export async function settleSocioTransferenciasAction(transactionIds: string[]): Promise<void> {
+  const session = await requireAuth();
+  if (session.user.role !== "Admin" && session.user.role !== "Super Guide") {
+    throw new Error("Forbidden");
+  }
+  await Promise.all(transactionIds.map((id) => setSocioTransferenciaFeita(id, true)));
+  revalidatePath("/admin/socios");
+}
+
 export async function deleteExpenseAction(
   transactionId: string,
   tourId: string,

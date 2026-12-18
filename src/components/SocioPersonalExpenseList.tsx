@@ -3,7 +3,7 @@
 import { netCost } from "@/lib/foreignVat";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { setSocioTransferenciaFeitaAction } from "@/actions/transactions";
+import { setSocioTransferenciaFeitaAction, settleSocioTransferenciasAction } from "@/actions/transactions";
 import type { Transaction, Fornecedor } from "@/lib/notion";
 import { PARTNERS, ownershipForDate } from "@/lib/constants";
 import { EditExpenseModal } from "./EditExpenseModal";
@@ -15,19 +15,57 @@ export function SocioPersonalExpenseList({
   expenses: Transaction[];
   fornecedores?: Fornecedor[];
 }) {
+  const router = useRouter();
   const [editing, setEditing] = useState<Transaction | null>(null);
+  const [settling, setSettling] = useState(false);
+  const [settleError, setSettleError] = useState<string | null>(null);
 
   if (expenses.length === 0) return null;
 
   const transfers = computePendingTransfers(expenses);
+  const openIds = expenses.filter((e) => !e.socioTransferenciaFeita).map((e) => e.id);
+
+  async function handleSettle() {
+    const summary = transfers
+      .map((t) => `${t.from} → ${t.to}: €${t.amount.toFixed(2)}`)
+      .join("\n");
+    const msg =
+      `Saldar contas?\n\n${summary ? `Transferências a fazer:\n${summary}\n\n` : ""}` +
+      `Todas as ${openIds.length} despesas em aberto serão marcadas como feitas.`;
+    if (!window.confirm(msg)) return;
+    setSettling(true);
+    setSettleError(null);
+    try {
+      await settleSocioTransferenciasAction(openIds);
+      router.refresh();
+    } catch {
+      setSettleError("Não foi possível saldar as contas. Tenta novamente.");
+    } finally {
+      setSettling(false);
+    }
+  }
 
   return (
     <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-5 py-3.5 border-b border-gray-50">
-        <h2 className="text-sm font-semibold text-ink">Despesas Pessoais a Redistribuir</h2>
-        <p className="text-xs text-gray-400 mt-0.5">
-          Despesas pagas com o cartão da empresa para uso pessoal de um sócio
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-ink">Despesas Pessoais a Redistribuir</h2>
+            <p className="text-xs text-gray-400 mt-0.5">
+              Despesas pagas com o cartão da empresa para uso pessoal de um sócio
+            </p>
+          </div>
+          {openIds.length > 0 && (
+            <button
+              type="button"
+              onClick={handleSettle}
+              disabled={settling}
+              className="shrink-0 text-xs font-medium px-3 py-1.5 rounded-lg bg-ink text-white hover:opacity-90 disabled:opacity-50 transition-opacity"
+            >
+              {settling ? "A saldar…" : "Saldar contas"}
+            </button>
+          )}
+        </div>
         {transfers.length > 0 && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2.5">
             {transfers.map((t) => (
@@ -39,6 +77,7 @@ export function SocioPersonalExpenseList({
             ))}
           </div>
         )}
+        {settleError && <p className="text-xs text-red-500 mt-2">{settleError}</p>}
       </div>
       <ul className="divide-y divide-gray-50">
         {expenses.map((e) => (
@@ -68,35 +107,46 @@ function splitBase(e: Transaction): number {
   return noIva ? Math.abs(e.totalCost) : 0;
 }
 
-// Amount each partner still owes each other partner, netted out per pair
-// (a partner can both owe and be owed by the same person, since expenses
-// for different partners' personal use are mixed together). The partner
-// whose personal expense it was (socioPessoal) is the one who owes the
-// others their share back.
+// Settlement with the fewest transfers. First work out each partner's net
+// balance across all open expenses (positive = is owed money, negative =
+// owes money): the partner whose personal expense it was (socioPessoal) owes
+// each other partner their ownership share of it. Then repeatedly pay the
+// biggest creditor from the biggest debtor, which needs at most
+// (partners - 1) transfers and never routes money through a middleman
+// (e.g. "Manel → António → Bernardo" becomes "Manel → Bernardo").
 function computePendingTransfers(expenses: Transaction[]): { from: string; to: string; amount: number }[] {
-  const owedTo: Record<string, number> = {}; // key `${beneficiary}->${owed partner}`
+  const cents: Record<string, number> = {};
+  for (const p of PARTNERS) cents[p] = 0;
 
   for (const e of expenses) {
     if (e.socioTransferenciaFeita) continue;
     const beneficiary = e.socioPessoal;
     if (!beneficiary) continue;
     const ownership = ownershipForDate(e.date);
+    const base = splitBase(e);
     for (const p of PARTNERS) {
       if (p === beneficiary) continue;
-      const amount = ((ownership[p] ?? 0) / 100) * splitBase(e);
-      const key = `${beneficiary}->${p}`;
-      owedTo[key] = (owedTo[key] ?? 0) + amount;
+      const amount = Math.round(((ownership[p] ?? 0) / 100) * base * 100);
+      cents[p] = (cents[p] ?? 0) + amount;
+      cents[beneficiary] = (cents[beneficiary] ?? 0) - amount;
     }
   }
 
+  const creditors = Object.entries(cents).filter(([, c]) => c > 0).map(([name, c]) => ({ name, c }));
+  const debtors = Object.entries(cents).filter(([, c]) => c < 0).map(([name, c]) => ({ name, c: -c }));
+
   const transfers: { from: string; to: string; amount: number }[] = [];
-  for (let i = 0; i < PARTNERS.length; i++) {
-    for (let j = i + 1; j < PARTNERS.length; j++) {
-      const [a, b] = [PARTNERS[i], PARTNERS[j]];
-      const net = (owedTo[`${a}->${b}`] ?? 0) - (owedTo[`${b}->${a}`] ?? 0);
-      if (net > 0.005) transfers.push({ from: a, to: b, amount: net });
-      else if (net < -0.005) transfers.push({ from: b, to: a, amount: -net });
-    }
+  while (creditors.length && debtors.length) {
+    creditors.sort((a, b) => b.c - a.c);
+    debtors.sort((a, b) => b.c - a.c);
+    const cr = creditors[0];
+    const db = debtors[0];
+    const amount = Math.min(cr.c, db.c);
+    if (amount > 0) transfers.push({ from: db.name, to: cr.name, amount: amount / 100 });
+    cr.c -= amount;
+    db.c -= amount;
+    if (cr.c <= 0) creditors.shift();
+    if (db.c <= 0) debtors.shift();
   }
   return transfers;
 }
