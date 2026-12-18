@@ -407,10 +407,13 @@ export function InboxClient(props: {
 
             {/* Conversation */}
             <div className="bg-white border border-line-soft rounded-2xl shadow-sm overflow-hidden">
-              <p className="eyebrow px-5 py-3 border-b border-line-soft">Conversa</p>
+              <div className="flex items-baseline justify-between px-5 py-3 border-b border-line-soft"><p className="eyebrow">Conversa</p><span className="text-[11.5px] text-ink-muted">Mais recente primeiro</span></div>
               {props.messagesError && <p className="px-4 py-3 text-[12px] text-red-600">{props.messagesError}</p>}
               <ul className="divide-y divide-line-soft">
-                {props.messages.map((m) => (
+                {[...props.messages]
+                  .map((m, i) => ({ m, i, t: m.date ? Date.parse(m.date) : NaN }))
+                  .sort((a, b) => (Number.isNaN(a.t) || Number.isNaN(b.t) ? b.i - a.i : b.t - a.t || b.i - a.i))
+                  .map(({ m }) => (
                   <li key={m.id} className={`px-5 py-4 ${m.fromUs ? "bg-paper" : ""}`}>
                     <div className="flex items-baseline gap-2 text-[12px]">
                       <span className="font-semibold truncate flex-1">{m.fromUs ? "COME" : m.from}</span>
