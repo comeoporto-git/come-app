@@ -62,7 +62,7 @@ export function PostCarouselEditor({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-white/50 uppercase tracking-wide">
+        <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide">
           Carrossel {photos.length > 0 && `· ${photos.length + 1} fotos`}
         </p>
         {candidatePhotos.length > 0 && (
@@ -70,14 +70,14 @@ export function PostCarouselEditor({
             type="button"
             onClick={() => setShowPicker((v) => !v)}
             disabled={isPending}
-            className="text-xs font-semibold text-white/60 hover:text-white transition-colors"
+            className="text-xs font-semibold text-brand hover:text-ink transition-colors"
           >
             {showPicker ? "Fechar" : "+ Adicionar foto"}
           </button>
         )}
       </div>
 
-      {error && <p className="text-xs text-red-300">{error}</p>}
+      {error && <p className="text-xs text-red-600">{error}</p>}
 
       {photos.length > 0 && (
         <div className="flex gap-2 flex-wrap">
@@ -111,14 +111,14 @@ export function PostCarouselEditor({
       )}
 
       {showPicker && (
-        <div className="grid grid-cols-6 gap-1.5 bg-white/5 rounded-xl p-2 max-h-40 overflow-y-auto">
+        <div className="grid grid-cols-6 gap-1.5 bg-gray-50 border border-line-soft rounded-xl p-2 max-h-40 overflow-y-auto">
           {candidatePhotos.map((photo) => (
             <button
               key={photo.id}
               type="button"
               onClick={() => handleAdd(photo.id)}
               disabled={isPending}
-              className="relative aspect-square rounded-md overflow-hidden bg-black/20 hover:ring-2 hover:ring-white/60 transition-all"
+              className="relative aspect-square rounded-md overflow-hidden bg-black/20 hover:ring-2 hover:ring-brand/60 transition-all"
             >
               <Image src={photo.blob_url} alt={photo.filename ?? ""} fill sizes="48px" className="object-cover" />
             </button>

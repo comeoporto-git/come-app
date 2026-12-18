@@ -829,11 +829,11 @@ function Summary({
           <Row k="Preço s/ IVA" v={eur(totals.price)} />
           <Row k={`IVA ${Math.round(draft.vatRate * 100)}%`} v={eur(totals.vat)} />
           <Row k="Total c/ IVA" v={eur(totals.priceInclVat)} strong />
-          <Row k="Lucro" v={eur(totals.profit)} strong tone={totals.profit < 0 ? "text-rose-300" : "text-emerald-300"} />
+          <Row k="Lucro" v={eur(totals.profit)} strong tone={totals.profit < 0 ? "text-rose-600" : "text-emerald-700"} />
         </dl>
 
         {totals.missingPrices > 0 && (
-          <p className="text-xs bg-amber-400/15 text-amber-200 rounded-xl px-3 py-2">{totals.missingPrices} linha(s) sem custo — o lucro pode estar sobrestimado.</p>
+          <p className="text-xs bg-amber-50 text-amber-800 rounded-xl px-3 py-2">{totals.missingPrices} linha(s) sem custo — o lucro pode estar sobrestimado.</p>
         )}
 
         <button type="button" onClick={copyForClient} className="w-full bg-white text-ink text-sm font-semibold rounded-xl py-2.5 hover:bg-gray-100">

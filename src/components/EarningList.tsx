@@ -129,7 +129,7 @@ export function EarningList({
                     {e.iva23 > 0 && <span>IVA 23%: €{e.iva23.toFixed(2)}</span>}
                   </div>
                 )}
-                {isAdmin && <p className="text-xs text-emerald-300 text-right">toque para editar</p>}
+                {isAdmin && <p className="text-xs text-ink-muted text-right">toque para editar</p>}
               </li>
             ))}
           </ul>

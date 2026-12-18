@@ -1041,7 +1041,7 @@ export function BankLedger({
             </>
           ) : (
             <>
-              <span className="text-xs text-red-300 font-semibold">Apagar {selectedIds.size} movimentos?</span>
+              <span className="text-xs text-red-600 font-semibold">Apagar {selectedIds.size} movimentos?</span>
               <button
                 disabled={bulkPending}
                 onClick={handleBulkDelete}
