@@ -3,6 +3,7 @@
 // admin backfills) that have no user session.
 
 import Anthropic from "@anthropic-ai/sdk";
+import { TASK_MODEL, responseText } from "@/lib/claude";
 import {
   buildFewShotExamples,
   buildSupplierContext,
@@ -107,8 +108,9 @@ export async function analyzeInvoice(
   };
 
   let response = await anthropic.messages.create({
-    model: "claude-sonnet-4-6",
-    max_tokens: 1024,
+    model: TASK_MODEL.documentRead,
+    max_tokens: 8000,
+    output_config: { effort: "medium" },
     system: systemPrompt,
     messages: [userMessage],
   });
@@ -118,14 +120,15 @@ export async function analyzeInvoice(
   // truncated response.
   if (response.stop_reason === "max_tokens") {
     response = await anthropic.messages.create({
-      model: "claude-sonnet-4-6",
-      max_tokens: 2048,
+      model: TASK_MODEL.documentRead,
+      max_tokens: 16000,
+      output_config: { effort: "medium" },
       system: systemPrompt,
       messages: [userMessage],
     });
   }
 
-  const raw = (response.content[0] as { type: string; text: string }).text.trim();
+  const raw = responseText(response);
 
   try {
     return normalizeForeignVat(JSON.parse(extractJson(raw)) as InvoiceData);
@@ -133,8 +136,9 @@ export async function analyzeInvoice(
     // Give the model one chance to repair its own malformed JSON before
     // surfacing a failure to the user.
     const repair = await anthropic.messages.create({
-      model: "claude-sonnet-4-6",
-      max_tokens: 1024,
+      model: TASK_MODEL.documentRead,
+      max_tokens: 8000,
+      output_config: { effort: "low" },
       system: "Return ONLY a corrected, valid JSON object — no markdown fences, no explanation.",
       messages: [
         userMessage,
@@ -142,7 +146,7 @@ export async function analyzeInvoice(
         { role: "user", content: "That was not valid JSON. Return the same data as a single valid JSON object." },
       ],
     });
-    const repaired = (repair.content[0] as { type: string; text: string }).text.trim();
+    const repaired = responseText(repair);
     return normalizeForeignVat(JSON.parse(extractJson(repaired)) as InvoiceData);
   }
 }
@@ -212,8 +216,9 @@ export async function analyzeComprovativo(
     : { type: "image" as const, source: { type: "base64" as const, media_type: mediaType, data: fileBase64 } };
 
   const response = await anthropic.messages.create({
-    model: "claude-sonnet-4-6",
-    max_tokens: 256,
+    model: TASK_MODEL.documentRead,
+    max_tokens: 4000,
+    output_config: { effort: "low" },
     system: COMPROVATIVO_SYSTEM_PROMPT,
     messages: [{
       role: "user",
@@ -225,7 +230,7 @@ export async function analyzeComprovativo(
     }],
   });
 
-  const raw = (response.content[0] as { type: string; text: string }).text.trim();
+  const raw = responseText(response);
   try {
     return JSON.parse(extractJson(raw)) as ComprovativoData;
   } catch {
