@@ -134,7 +134,8 @@ export async function saveInboxGoogleAccount(a: {
   }
 
   const { supabase } = await import("./notion");
-  const patch: Record<string, unknown> = { owner_user_id: userId };
+  // Gmail is connected again: drop the old "Falta autorizar o Gmail" error.
+  const patch: Record<string, unknown> = { owner_user_id: userId, last_sync_error: null };
   if (a.email) patch.owner_email = a.email;
   await supabase.from("inbox_settings").update(patch).eq("id", 1);
   return userId;
