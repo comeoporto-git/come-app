@@ -39,6 +39,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         params: {
           scope: "openid email profile",
           access_type: "offline",
+          // Always show Google's account chooser, so someone signed in to
+          // several Google accounts can pick which one to use.
+          prompt: "select_account",
         },
       },
     }),
