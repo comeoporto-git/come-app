@@ -15,9 +15,21 @@ export function DespesaCategoriasBackfillButton() {
     const exclude: string[] = [];
     let done = 0, failed = 0, skipped = 0;
     const errors: string[] = [];
+    let networkErrors = 0;
     try {
-      for (let round = 0; round < 40; round++) {
-        const r = await backfillDespesaCategoriasAction(exclude);
+      for (let round = 0; round < 200; round++) {
+        let r;
+        try {
+          r = await backfillDespesaCategoriasAction(exclude);
+          networkErrors = 0;
+        } catch (e) {
+          // Dropped connection (phone screen off, weak signal…): the work already
+          // done is saved, so wait a moment and carry on from where it stopped.
+          if (++networkErrors > 3) throw e;
+          setStatus(`${done} faturas divididas · ligação falhou, a tentar de novo…`);
+          await new Promise((res) => setTimeout(res, 3000 * networkErrors));
+          continue;
+        }
         done += r.done;
         failed += r.failed;
         skipped += r.skippedIds.length - r.failed;
@@ -33,7 +45,7 @@ export function DespesaCategoriasBackfillButton() {
       );
       router.refresh();
     } catch (e) {
-      setStatus(`Erro: ${e instanceof Error ? e.message : String(e)}`);
+      setStatus(`${done} faturas divididas · parou (${e instanceof Error ? e.message : String(e)}). Carregue de novo para continuar: o que já foi feito fica guardado.`);
     } finally {
       setRunning(false);
     }
@@ -48,7 +60,7 @@ export function DespesaCategoriasBackfillButton() {
         className="px-3 py-1.5 rounded-lg border border-gray-200 bg-white font-medium text-gray-700 hover:border-gray-300 disabled:opacity-50"
         title="Lê as faturas antigas de supermercados, lojas, etc. e divide cada despesa por categoria (ex.: Produto + Material). Honorários e restaurantes ficam de fora."
       >
-        {running ? "A dividir faturas…" : "Dividir faturas antigas por categoria"}
+        {running ? "A dividir faturas… (mantenha esta página aberta)" : "Dividir faturas antigas por categoria"}
       </button>
       {status && <span>{status}</span>}
     </div>
