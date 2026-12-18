@@ -56,6 +56,10 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const tok = ownerId ? await getGoogleToken(ownerId, [GMAIL_SCOPE]) : mine;
   const connected = tok.status === "ok";
   const calendarConnected = tok.status === "ok" && tok.scopes.includes(CALENDAR_SCOPE);
+  // The last automatic sync failed for lack of Gmail access (e.g. the stored
+  // token lost its Gmail scope): offer to connect again even if this page's
+  // own token check passes.
+  const syncNeedsAuth = /autorizar o Gmail|Sem ligação ao Google/.test((settings?.last_sync_error as string | null) ?? "");
 
   let q = supabase
     .from("inbox_threads")
@@ -173,10 +177,10 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         <div className="flex flex-wrap items-end justify-end gap-3 empty:hidden mb-4">
           <div className="flex flex-wrap items-start gap-2">
           {connected && showPush ? <PushToggle /> : null}
-          {!connected || !calendarConnected ? (
+          {!connected || !calendarConnected || syncNeedsAuth ? (
             <form action={connectGmail}>
-              <button type="submit" className="text-sm font-semibold bg-white text-ink px-4 py-2 rounded-xl shadow-sm hover:bg-gray-50">
-                {connected ? "Autorizar também o Calendário" : "Ligar Gmail e Calendário"}
+              <button type="submit" className="text-sm font-semibold bg-white text-ink px-4 py-2 rounded-lg border border-line hover:bg-gray-50">
+                {syncNeedsAuth && connected && calendarConnected ? "Voltar a ligar o Gmail" : connected ? "Autorizar também o Calendário" : "Ligar Gmail e Calendário"}
               </button>
             </form>
           ) : null}

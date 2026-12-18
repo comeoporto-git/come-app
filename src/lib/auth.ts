@@ -39,6 +39,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         params: {
           scope: "openid email profile",
           access_type: "offline",
+          // Keep the Gmail / Calendar access already granted to this app in
+          // the new token, so logging in never takes the inbox's access away.
+          include_granted_scopes: "true",
           // Always show Google's account chooser, so someone signed in to
           // several Google accounts can pick which one to use.
           prompt: "select_account",
@@ -96,15 +99,27 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.googleAccessToken = account.access_token;
         try {
           const sql = getDb();
-          await sql`
-            UPDATE accounts
-            SET access_token  = ${account.access_token},
-                refresh_token = COALESCE(${account.refresh_token ?? null}, refresh_token),
-                expires_at    = ${account.expires_at ?? null},
-                scope         = COALESCE(${account.scope ?? null}, scope)
-            WHERE provider = 'google'
-              AND "providerAccountId" = ${account.providerAccountId}
+          // A plain login only asks for openid/email/profile. Never let such a
+          // token replace a stored one that also has Gmail / Calendar access:
+          // that would cut the inbox off ("Falta autorizar o Gmail").
+          const [row] = await sql<{ scope: string | null }[]>`
+            SELECT scope FROM accounts
+            WHERE provider = 'google' AND "providerAccountId" = ${account.providerAccountId}
           `;
+          const stored = (row?.scope ?? "").split(/\s+/).filter(Boolean);
+          const fresh = new Set((account.scope ?? "").split(/\s+/).filter(Boolean));
+          const losesAccess = stored.some((s) => !fresh.has(s));
+          if (!losesAccess) {
+            await sql`
+              UPDATE accounts
+              SET access_token  = ${account.access_token},
+                  refresh_token = COALESCE(${account.refresh_token ?? null}, refresh_token),
+                  expires_at    = ${account.expires_at ?? null},
+                  scope         = COALESCE(${account.scope ?? null}, scope)
+              WHERE provider = 'google'
+                AND "providerAccountId" = ${account.providerAccountId}
+            `;
+          }
         } catch { /* never fail auth over a token cache update */ }
       }
 
