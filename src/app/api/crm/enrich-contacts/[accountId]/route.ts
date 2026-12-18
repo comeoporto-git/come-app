@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import Anthropic from "@anthropic-ai/sdk";
+import { TASK_MODEL } from "@/lib/claude";
 import { supabase } from "@/lib/notion";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -66,16 +67,18 @@ Return 3–6 people. Only include people you are reasonably confident actually w
     let response;
     try {
       response = await anthropic.messages.create({
-        model: "claude-sonnet-4-6",
-        max_tokens: 1500,
+        model: TASK_MODEL.crm,
+        max_tokens: 8000,
+        output_config: { effort: "medium" },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         tools: [{ type: "web_search_20250305" } as any],
         messages: [{ role: "user", content: prompt }],
       });
     } catch {
       response = await anthropic.messages.create({
-        model: "claude-sonnet-4-6",
-        max_tokens: 1500,
+        model: TASK_MODEL.crm,
+        max_tokens: 8000,
+        output_config: { effort: "medium" },
         messages: [{ role: "user", content: prompt }],
       });
     }

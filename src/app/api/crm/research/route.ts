@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import Anthropic from "@anthropic-ai/sdk";
+import { TASK_MODEL } from "@/lib/claude";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -65,8 +66,9 @@ Use your knowledge of real companies. If you don't know exact contact details, o
     let response;
     try {
       response = await anthropic.messages.create({
-        model: "claude-sonnet-4-6",
-        max_tokens: 4000,
+        model: TASK_MODEL.crm,
+        max_tokens: 16000,
+        output_config: { effort: "medium" },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         tools: [{ type: "web_search_20250305" } as any],
         messages: [{ role: "user", content: prompt }],
@@ -74,8 +76,9 @@ Use your knowledge of real companies. If you don't know exact contact details, o
     } catch {
       // Web search not available — fall back to knowledge-only
       response = await anthropic.messages.create({
-        model: "claude-sonnet-4-6",
-        max_tokens: 4000,
+        model: TASK_MODEL.crm,
+        max_tokens: 16000,
+        output_config: { effort: "medium" },
         messages: [{ role: "user", content: prompt }],
       });
     }

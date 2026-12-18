@@ -3,6 +3,7 @@
 import { auth } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import Anthropic from "@anthropic-ai/sdk";
+import { TASK_MODEL } from "@/lib/claude";
 import { QUOTE_STATUSES, type QuoteLine } from "@/lib/eventQuotes";
 import {
   createEventService,
@@ -206,8 +207,9 @@ export async function extractPricesFromEmailAction(text: string): Promise<Result
     if (body.length < 20) return { error: "Cola o texto do email do fornecedor" };
     const anthropic = new Anthropic();
     const response = await anthropic.messages.create({
-      model: "claude-sonnet-4-6",
-      max_tokens: 4096,
+      model: TASK_MODEL.documentRead,
+      max_tokens: 16000,
+      output_config: { effort: "medium" },
       system: `You read Portuguese equipment-rental quotes (aluguer de material para eventos) pasted from emails.
 Return ONLY JSON: {"date": "YYYY-MM-DD" or null, "items": [{"name": string, "unitPrice": number, "quantity": number or null, "category": string or null}]}.
 - unitPrice is the price per unit EXCLUDING VAT (these quotes say "acresce IVA" or show "TOTAL S/IVA").
