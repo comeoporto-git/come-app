@@ -184,7 +184,7 @@ export default async function AccountantPage({
                               ) : inv ? (
                                 <span className="text-gray-300 text-lg">📄</span>
                               ) : isDebit ? (
-                                <span className="text-xs text-orange-400 font-medium">Sem fatura</span>
+                                <span className="text-xs text-orange-700 font-medium">Sem fatura</span>
                               ) : null}
                             </td>
                             <td className="px-4 py-3 text-sm text-gray-700">{inv?.supplier ?? "—"}</td>

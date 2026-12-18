@@ -62,11 +62,11 @@ const STATUS_COLORS: Record<string, string> = {
 // ── Categories ────────────────────────────────────────────────────────────────
 
 const CATEGORIES = [
-  { id: "resumo",     label: "Resumo",     icon: "📊" },
-  { id: "servicos",   label: "Serviços",   icon: "🗓️" },
-  { id: "equipa",     label: "Equipa",     icon: "👥" },
-  { id: "clientes",   label: "Clientes",   icon: "🤝" },
-  { id: "financeiro", label: "Financeiro", icon: "💰" },
+  { id: "resumo",     label: "Resumo" },
+  { id: "servicos",   label: "Serviços" },
+  { id: "equipa",     label: "Equipa" },
+  { id: "clientes",   label: "Clientes" },
+  { id: "financeiro", label: "Financeiro" },
 ] as const;
 
 type Category = typeof CATEGORIES[number]["id"];
@@ -1050,21 +1050,22 @@ export function AnalyticsDashboard({
       </div>
 
       {/* ── Category buttons ── */}
-      <div className="w-full flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {CATEGORIES.map(({ id, label, icon }) => (
-          <button
-            key={id}
-            onClick={() => setCategory(id)}
-            className={`shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-              category === id
-                ? "bg-ink text-white"
-                : "bg-white border border-line-soft text-ink-muted hover:bg-gray-50 hover:text-ink"
-            }`}
-          >
-            <span>{icon}</span>
-            {label}
-          </button>
-        ))}
+      <div className="max-w-full overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="inline-flex gap-1 bg-bone/70 rounded-lg p-1">
+          {CATEGORIES.map(({ id, label }) => (
+            <button
+              key={id}
+              onClick={() => setCategory(id)}
+              className={`shrink-0 px-3.5 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                category === id
+                  ? "bg-white text-ink shadow-sm"
+                  : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ── KPIs — always visible ── */}
@@ -1083,9 +1084,9 @@ export function AnalyticsDashboard({
 
       {/* ── Future data notice banner ── */}
       {a.hasFuture && (
-        <div className="flex items-center gap-2.5 bg-amber-400/15 border border-amber-400/30 rounded-xl px-4 py-2.5">
-          <span className="text-amber-300 text-base">🔮</span>
-          <p className="text-xs text-amber-200">
+        <div className="flex items-center gap-2.5 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-none" />
+          <p className="text-xs text-amber-800">
             <span className="font-semibold">{a.futureCompleted.length} serviços futuros</span>
             {" "}incluídos nos gráficos em barras mais claras · os KPIs de serviços excluem futuros
           </p>

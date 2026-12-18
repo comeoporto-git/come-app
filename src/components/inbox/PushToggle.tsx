@@ -103,7 +103,7 @@ export function PushToggle() {
           No iPhone, adiciona a app ao ecrã principal (Partilhar → Adicionar ao ecrã principal) e abre-a por lá para ativar notificações.
         </p>
       )}
-      {msg ? <p className="text-xs text-red-200">{msg}</p> : null}
+      {msg ? <p className="text-xs text-red-600">{msg}</p> : null}
     </div>
   );
 }

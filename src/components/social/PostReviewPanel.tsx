@@ -36,14 +36,14 @@ export function PostReviewPanel({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold text-white/50 uppercase tracking-wide">Conversa de revisão</p>
+        <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide">Conversa de revisão</p>
         <button
           type="button"
           onClick={toggleApproval}
           disabled={isToggling}
           className={`text-xs font-semibold px-3 py-1.5 rounded-full transition-colors disabled:opacity-50 ${
             status === "approved"
-              ? "bg-white/10 text-white/60 hover:bg-white/15"
+              ? "bg-gray-100 text-ink-muted hover:bg-gray-200"
               : "bg-emerald-600 hover:bg-emerald-700 text-white"
           }`}
         >

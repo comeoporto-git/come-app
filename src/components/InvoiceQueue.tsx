@@ -186,7 +186,7 @@ export function InvoiceQueue({
                     )}
                   </button>
                   {retryMsg[t.id] && (
-                    <p className={`text-xs text-center px-2 ${retryMsg[t.id].startsWith("✓") ? "text-green-300" : "text-red-300"}`}>
+                    <p className={`text-xs text-center px-2 ${retryMsg[t.id].startsWith("✓") ? "text-green-700" : "text-red-600"}`}>
                       {retryMsg[t.id]}
                     </p>
                   )}
