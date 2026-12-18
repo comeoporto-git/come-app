@@ -28,6 +28,22 @@ function mediaTypeOf(url: string, contentType: string): MediaType {
   return "image/jpeg";
 }
 
+/**
+ * Phone photos of receipts can be well over the AI's 10 MB image limit. Big
+ * images are turned upright and scaled to fit 2400 px as JPEG: still sharp
+ * enough to read every line, a fraction of the size. PDFs go as they are.
+ */
+async function shrinkImage(data: Buffer, mediaType: MediaType): Promise<{ data: Buffer; mediaType: MediaType }> {
+  if (mediaType === "application/pdf" || data.length <= 3_000_000) return { data, mediaType };
+  const { default: sharp } = await import("sharp");
+  const out = await sharp(data, { failOn: "none" })
+    .rotate()
+    .resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true })
+    .jpeg({ quality: 82 })
+    .toBuffer();
+  return { data: out, mediaType: "image/jpeg" };
+}
+
 export type CategorizeOutcome = "done" | "copied" | "skipped" | "cleared";
 
 /**
@@ -84,8 +100,11 @@ export async function categorizeTransaction(id: string, opts: { force?: boolean 
 
   const res = await fetch(tx.fatura_url);
   if (!res.ok) throw new Error(`Não foi possível abrir a fatura (HTTP ${res.status})`);
-  const mediaType = mediaTypeOf(tx.fatura_url, res.headers.get("content-type") ?? "");
-  const base64 = Buffer.from(await res.arrayBuffer()).toString("base64");
+  const { data: fileData, mediaType } = await shrinkImage(
+    Buffer.from(await res.arrayBuffer()),
+    mediaTypeOf(tx.fatura_url, res.headers.get("content-type") ?? ""),
+  );
+  const base64 = fileData.toString("base64");
 
   // The usual mixed categories, plus any created in the app (including ones the AI
   // created on earlier receipts, so they get reused) and the supplier's own.
