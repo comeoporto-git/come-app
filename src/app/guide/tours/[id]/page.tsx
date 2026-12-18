@@ -16,6 +16,7 @@ import {
 } from "@/lib/notion";
 import type { Fornecedor, TeamSlotRole, Transaction } from "@/lib/notion";
 import { categoriaBadgeClass } from "@/lib/fornecedor-categories";
+import { custoPorCategoria } from "@/lib/despesaCategorias";
 import { getOpenStatusForDate, isRowClosed, formatDayHours } from "@/lib/restaurantOpenStatus";
 import { WEEKDAY_LABELS, EVENT_SERVICE_TYPE } from "@/lib/constants";
 import { redirect, notFound } from "next/navigation";
@@ -81,9 +82,10 @@ function computeCategoryBreakdown(
     const categoria = t.fornecedorId ? categoriaById.get(t.fornecedorId) : null;
     const teamLabel = (t.memberTeamId ? roleByTeamId.get(t.memberTeamId) : undefined)
       ?? roleByName.get(t.supplier.trim().toLowerCase());
-    const label = categoria || teamLabel || "Outros";
-
-    totals.set(label, (totals.get(label) ?? 0) + amount);
+    // A fatura com compras de vários tipos (ex.: peixe + vassoura) conta em cada categoria.
+    for (const part of custoPorCategoria(amount, t, categoria, categoria || teamLabel || "Outros")) {
+      totals.set(part.label, (totals.get(part.label) ?? 0) + part.amount);
+    }
   }
 
   return Array.from(totals.entries())
