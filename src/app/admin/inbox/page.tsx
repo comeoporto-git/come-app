@@ -59,7 +59,18 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   // The last automatic sync failed for lack of Gmail access (e.g. the stored
   // token lost its Gmail scope): offer to connect again even if this page's
   // own token check passes.
-  const syncNeedsAuth = /autorizar o Gmail|Sem ligação ao Google/.test((settings?.last_sync_error as string | null) ?? "");
+  // Checked now against the account the automatic sync uses, so an old error
+  // from before a reconnect is not shown once access is back.
+  const ownerUserId = (settings?.owner_user_id as string | null) ?? null;
+  const ownerOk = ownerUserId
+    ? ownerUserId === session.user.id && mine.status === "ok"
+      ? true
+      : (await getGoogleToken(ownerUserId, [GMAIL_SCOPE])).status === "ok"
+    : connected;
+  const storedSyncError = (settings?.last_sync_error as string | null) ?? null;
+  const isAuthError = /autorizar o Gmail|Sem ligação ao Google/.test(storedSyncError ?? "");
+  const syncNeedsAuth = isAuthError && !ownerOk;
+  const lastSyncError = isAuthError && ownerOk ? null : storedSyncError;
 
   let q = supabase
     .from("inbox_threads")
@@ -229,7 +240,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             messagesError={messagesError}
             saleOptions={saleOptions}
             lastSyncedAt={(settings?.last_synced_at as string | null) ?? null}
-            lastSyncError={(settings?.last_sync_error as string | null) ?? null}
+            lastSyncError={lastSyncError}
             settings={{
               gmailQuery: (settings?.gmail_query as string) ?? "",
               calendarId: (settings?.calendar_id as string) ?? "primary",
