@@ -76,14 +76,15 @@ type RecentThread = {
 
 const NEEDS_REPLY = ["attention", "needs_reply", "awaiting_approval"];
 
-/** Latest conversations already read into the native inbox (Caixa de Entrada). */
+/** Pending conversations from the native inbox (Caixa de Entrada), newest first. */
 async function getRecentInboxThreads(limit = 15): Promise<RecentThread[]> {
   try {
     const { data, error } = await supabase
       .from("inbox_threads")
       .select("id, subject, from_name, from_email, snippet, last_message_at, last_from_us, status, unread")
       .not("subject", "is", null)
-      .neq("status", "deleted")
+      // Same as "Pendentes" in Caixa de Entrada: needs something from us, or still unread.
+      .or("status.in.(attention,needs_reply,awaiting_approval),and(unread.eq.true,status.in.(replied,no_reply))")
       .order("last_message_at", { ascending: false, nullsFirst: false })
       .limit(limit);
     if (error) {
@@ -437,7 +438,7 @@ export default async function AdminDashboard({
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-sm font-bold text-[#32373c]">Emails Recentes — Gmail</h2>
+              <h2 className="text-sm font-bold text-[#32373c]">Emails Pendentes — Gmail</h2>
               {pendingReplies > 0 && (
                 <p className="text-xs text-gray-400 mt-0.5">
                   <span className="font-semibold text-red-600">{pendingReplies}</span> por responder
@@ -451,12 +452,8 @@ export default async function AdminDashboard({
 
           {inboxEmails.length === 0 ? (
             <div className="text-center py-6">
-              <p className="text-sm text-gray-400">Sem emails sincronizados</p>
-              <p className="text-xs text-gray-300 mt-1">
-                Liga o Gmail na{" "}
-                <Link href="/admin/inbox" className="underline hover:text-gray-500">Caixa de Entrada</Link>
-                {" "}para ver aqui as conversas recentes.
-              </p>
+              <p className="text-sm text-gray-400">Sem emails pendentes</p>
+              <p className="text-xs text-gray-300 mt-1">Tudo tratado na Caixa de Entrada.</p>
             </div>
           ) : (
             <div className="divide-y divide-gray-50">
@@ -465,7 +462,7 @@ export default async function AdminDashboard({
                 return (
                   <Link
                     key={email.id}
-                    href={`/admin/inbox?t=${email.id}&f=todos`}
+                    href={`/admin/inbox?t=${email.id}`}
                     className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0 hover:bg-gray-50 -mx-2 px-2 rounded-lg"
                   >
                     <div className="w-6 h-6 rounded-full bg-[#667470]/10 flex items-center justify-center text-[10px] font-bold text-[#667470] shrink-0 mt-0.5">
