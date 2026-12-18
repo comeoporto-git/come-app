@@ -18,7 +18,7 @@ import {
   getCRMMonthlyActivity,
   getTransactionsNeedingInvoice,
 } from "@/lib/notion";
-import { getRecentInboxEmails } from "@/lib/integration";
+import { supabase } from "@/lib/notion";
 import { getFornecedores } from "@/lib/notion";
 
 function getMondayOfThisWeek(): string {
@@ -62,16 +62,50 @@ function emailAgeClass(dateStr: string): string {
   return "text-gray-400";
 }
 
-function avgResponseTime(emails: { date: string }[]): string | null {
-  if (emails.length < 2) return null;
-  const sorted = [...emails].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  let totalMs = 0;
-  for (let i = 1; i < sorted.length; i++) {
-    totalMs += new Date(sorted[i].date).getTime() - new Date(sorted[i - 1].date).getTime();
+type RecentThread = {
+  id: string;
+  subject: string;
+  fromName: string;
+  fromEmail: string;
+  snippet: string;
+  date: string | null;
+  unread: boolean;
+  lastFromUs: boolean;
+  needsReply: boolean;
+};
+
+const NEEDS_REPLY = ["attention", "needs_reply", "awaiting_approval"];
+
+/** Latest conversations already read into the native inbox (Caixa de Entrada). */
+async function getRecentInboxThreads(limit = 15): Promise<RecentThread[]> {
+  try {
+    const { data, error } = await supabase
+      .from("inbox_threads")
+      .select("id, subject, from_name, from_email, snippet, last_message_at, last_from_us, status, unread")
+      .not("subject", "is", null)
+      .neq("status", "deleted")
+      .order("last_message_at", { ascending: false, nullsFirst: false })
+      .limit(limit);
+    if (error) {
+      console.error("[admin] inbox_threads:", error.message);
+      return [];
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (data ?? []).map((r: any) => ({
+      id: r.id,
+      subject: r.subject ?? "",
+      fromName: r.from_name ?? "",
+      fromEmail: r.from_email ?? "",
+      snippet: r.snippet ?? "",
+      date: r.last_message_at,
+      unread: !!r.unread,
+      lastFromUs: !!r.last_from_us,
+      needsReply: NEEDS_REPLY.includes(r.status),
+    }));
+  } catch (e) {
+    console.error("[admin] inbox_threads:", e);
+    return [];
   }
-  const avgHours = Math.round(totalMs / (sorted.length - 1) / 3600000);
-  if (avgHours < 24) return `${avgHours}h`;
-  return `${Math.round(avgHours / 24)} dias`;
 }
 
 function trend(current: number, previous: number): { text: string; up: boolean } {
@@ -146,7 +180,7 @@ export default async function AdminDashboard({
     getWeeklyActions(thisMonday),
     getStaleProspects(30),
     getCRMMonthlyActivity(),
-    getRecentInboxEmails(15),
+    getRecentInboxThreads(15),
     getFornecedores(),
   ]);
 
@@ -177,7 +211,7 @@ export default async function AdminDashboard({
   }
   const clientCount = crmAccounts.filter((a) => a.stage === "Client").length;
 
-  const avgResp = avgResponseTime(inboxEmails);
+  const pendingReplies = inboxEmails.filter((e) => e.needsReply).length;
 
   return (
     <div className="min-h-screen bg-[#667470] text-[#32373c]">
@@ -404,39 +438,61 @@ export default async function AdminDashboard({
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-sm font-bold text-[#32373c]">Emails Recentes — Gmail</h2>
-              {avgResp && (
-                <p className="text-xs text-gray-400 mt-0.5">Tempo médio entre emails: <span className="font-semibold text-[#32373c]">{avgResp}</span></p>
+              {pendingReplies > 0 && (
+                <p className="text-xs text-gray-400 mt-0.5">
+                  <span className="font-semibold text-red-600">{pendingReplies}</span> por responder
+                </p>
               )}
             </div>
-            {inboxEmails.length > 0 && (
-              <span className="text-xs text-gray-400">{inboxEmails.length} emails</span>
-            )}
+            <Link href="/admin/inbox" className="text-xs text-gray-400 hover:text-[#32373c]">
+              Ver caixa de entrada →
+            </Link>
           </div>
 
           {inboxEmails.length === 0 ? (
             <div className="text-center py-6">
-              <p className="text-sm text-gray-400">Sem dados de inbox disponíveis</p>
-              <p className="text-xs text-gray-300 mt-1">A integração Gmail requer configuração do endpoint <code className="bg-gray-100 px-1 rounded">INTEGRATION_API_URL</code></p>
+              <p className="text-sm text-gray-400">Sem emails sincronizados</p>
+              <p className="text-xs text-gray-300 mt-1">
+                Liga o Gmail na{" "}
+                <Link href="/admin/inbox" className="underline hover:text-gray-500">Caixa de Entrada</Link>
+                {" "}para ver aqui as conversas recentes.
+              </p>
             </div>
           ) : (
             <div className="divide-y divide-gray-50">
-              {inboxEmails.map((email) => (
-                <div key={email.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
-                  <div className="w-6 h-6 rounded-full bg-[#667470]/10 flex items-center justify-center text-[10px] font-bold text-[#667470] shrink-0 mt-0.5">
-                    {(email.from.match(/^([^<@]+)/)?.[1]?.trim() ?? "?")[0]?.toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs font-semibold text-[#32373c] truncate">
-                        {email.from.replace(/<[^>]+>/, "").trim() || email.from}
-                      </p>
-                      <span className={`text-[10px] shrink-0 ${emailAgeClass(email.date)}`}>{emailAge(email.date)}</span>
+              {inboxEmails.map((email) => {
+                const name = email.fromName || email.fromEmail || "?";
+                return (
+                  <Link
+                    key={email.id}
+                    href={`/admin/inbox?t=${email.id}&f=todos`}
+                    className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0 hover:bg-gray-50 -mx-2 px-2 rounded-lg"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-[#667470]/10 flex items-center justify-center text-[10px] font-bold text-[#667470] shrink-0 mt-0.5">
+                      {name[0]?.toUpperCase()}
                     </div>
-                    <p className="text-[11px] text-gray-500 truncate">{email.subject}</p>
-                    <p className="text-[11px] text-gray-300 truncate mt-0.5">{email.snippet}</p>
-                  </div>
-                </div>
-              ))}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        {email.unread && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />}
+                        <p className={`text-xs truncate text-[#32373c] ${email.unread ? "font-bold" : "font-semibold"}`}>{name}</p>
+                        {email.needsReply && (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-red-50 text-red-600 shrink-0">Responder</span>
+                        )}
+                        {email.lastFromUs && !email.needsReply && (
+                          <span className="text-[10px] text-gray-300 shrink-0">Respondido</span>
+                        )}
+                        {email.date && (
+                          <span className={`text-[10px] shrink-0 ml-auto ${email.needsReply ? emailAgeClass(email.date) : "text-gray-400"}`}>
+                            {emailAge(email.date)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-gray-500 truncate">{email.subject}</p>
+                      {email.snippet && <p className="text-[11px] text-gray-300 truncate mt-0.5">{email.snippet}</p>}
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           )}
         </div>
