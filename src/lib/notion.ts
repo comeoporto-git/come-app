@@ -6,6 +6,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { assertBlobFileUrl } from "@/lib/fileUrl";
+import { parseDespesaCategorias, type DespesaCategorias } from "@/lib/despesaCategorias";
 import { unstable_cache } from "next/cache";
 import {
   COST_COLUMNS,
@@ -165,6 +166,8 @@ export type Transaction = {
   splitGroupId?: string | null;
   /** Bank matching only: this row stands for a whole split invoice of N parts (totalCost = invoice total). */
   splitPartCount?: number;
+  /** Divisão da despesa por categoria de gasto (lida da fatura); null = usa a categoria do fornecedor. */
+  despesaCategorias?: DespesaCategorias | null;
 };
 
 export type Fornecedor = {
@@ -282,6 +285,7 @@ function mapTransactionRow(row: any): Transaction {
     createdByTeamId:         row.created_by_team_id ?? null,
     memberTeamId:            row.team_id ?? null,
     splitGroupId:            row.split_group_id ?? null,
+    despesaCategorias:       parseDespesaCategorias(row.despesa_categorias),
   };
 }
 

@@ -5,6 +5,7 @@ import { runInboxSync, rememberAppUrl } from "@/lib/inboxSyncRunner";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { supabase, createTransaction, findOrCreateFornecedor, isSplitPart, updateTransactionRow } from "@/lib/notion";
+import { categorizeLater } from "@/lib/despesaCategoriasServer";
 import { getGoogleToken, GMAIL_SCOPE } from "@/lib/google-token";
 import { sendReply, markThreadRead, trashThread } from "@/lib/gmail";
 import { learnFromDecision, GUIDE_SECTIONS, detectGuideConflicts, resolveGuideConflict } from "@/lib/companyGuide";
@@ -313,6 +314,7 @@ async function execAddExpense(p: AddExpensePayload, createdBy: string | null) {
       ...(p.socio_pessoal ? { socio_pessoal: p.socio_pessoal } : {}),
     });
     if (error) throw new Error(error);
+    categorizeLater(tx.id, { force: true });
     revalidatePath("/admin/transacoes");
     return { transaction_id: tx.id, attached: true };
   }
@@ -338,6 +340,7 @@ async function execAddExpense(p: AddExpensePayload, createdBy: string | null) {
     contaPagamento: p.conta_pagamento || "COME",
     socioPessoal: p.socio_pessoal || null,
   }, createdBy);
+  if (p.file_url) categorizeLater(id);
   revalidatePath("/admin/transacoes");
   revalidatePath("/admin/transferencias");
   if (p.sale_id) revalidatePath(`/guide/tours/${p.sale_id}`);

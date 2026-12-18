@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getAnalyticsTours, getAnalyticsTransactions, getTeamMembers, getFornecedores, resolvePageTitles } from "@/lib/notion";
 import { AnalyticsDashboard } from "@/components/AnalyticsDashboard";
+import { DespesaCategoriasBackfillButton } from "@/components/DespesaCategoriasBackfillButton";
 
 export default async function AnalyticsPage() {
   const session = await auth();
@@ -46,6 +47,9 @@ export default async function AnalyticsPage() {
   return (
     <div className="min-h-screen text-ink overflow-x-hidden">
       <main className="w-full max-w-6xl px-4 md:px-8 py-6 overflow-x-hidden">
+        {session.user.role === "Admin" && (
+          <div className="mb-4 flex justify-end"><DespesaCategoriasBackfillButton /></div>
+        )}
         <AnalyticsDashboard
           tours={tours}
           transactions={transactions}

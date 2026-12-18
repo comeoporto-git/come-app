@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Tour, Transaction, Fornecedor } from "@/lib/notion";
 import { categoriaBadgeClass } from "@/lib/fornecedor-categories";
+import { custoPorCategoria } from "@/lib/despesaCategorias";
 import { YoYLineChart, type YoYPoint } from "@/components/YoYLineChart";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -79,7 +80,7 @@ function monthLabel(key: string) {
 
 // ── Stats for one period ──────────────────────────────────────────────────────
 
-type TourFin = { tour: Tour; revenue: number; cost: number; costs: { label: string; fornecedor: string; categoria: string | null; amount: number }[] };
+type TourFin = { tour: Tour; revenue: number; cost: number; costs: { label: string; fornecedor: string; categoria: string | null; fornLabel: string; amount: number }[] };
 
 function computeStats(tourFins: TourFin[], allInPeriod: Tour[]) {
   const n = tourFins.length;
@@ -119,7 +120,7 @@ function computeStats(tourFins: TourFin[], allInPeriod: Tour[]) {
   const forn = new Map<string, { categoria: string | null; label: string; perTour: Map<string, number> }>();
   for (const tf of tourFins) {
     for (const c of tf.costs) {
-      const f = forn.get(c.fornecedor) ?? { categoria: c.categoria, label: c.label, perTour: new Map() };
+      const f = forn.get(c.fornecedor) ?? { categoria: c.categoria, label: c.fornLabel, perTour: new Map() };
       f.perTour.set(tf.tour.id, (f.perTour.get(tf.tour.id) ?? 0) + c.amount);
       forn.set(c.fornecedor, f);
     }
@@ -283,7 +284,11 @@ export function ServiceDeepDive({
         const fornName = (f?.name || tx.supplier || "Sem fornecedor").trim();
         const role = roles.find(([n]) => n === tx.supplier.trim().toLowerCase())?.[1];
         const categoria = f?.categoria ?? null;
-        costs.push({ label: categoria || role || "Outros", fornecedor: fornName, categoria, amount });
+        // A fatura com compras de vários tipos (ex.: peixe + vassoura) conta em cada categoria.
+        const fornLabel = categoria || role || "Outros";
+        for (const part of custoPorCategoria(amount, tx, categoria, fornLabel)) {
+          costs.push({ label: part.label, fornecedor: fornName, categoria, fornLabel, amount: part.amount });
+        }
       }
       out.set(t.id, { tour: t, revenue, cost, costs });
     }

@@ -8,6 +8,8 @@ import { PARTNERS, PARTNER_PAYMENT_METHODS, ownershipForDate, partnerPaymentByMe
 import { WhoPaidPicker, peopleForMethod, type ServicePerson } from "./WhoPaidPicker";
 import { ForeignVatRow } from "./ForeignVatRow";
 import { foreignVatFields, foreignVatForm } from "@/lib/foreignVat";
+import { podeDividirPorCategoria } from "@/lib/despesaCategorias";
+import { DespesaCategoriasEditor } from "./DespesaCategoriasEditor";
 
 type FormState = {
   supplier: string;
@@ -71,6 +73,7 @@ export function EditExpenseModal({
   }
   // Local fornecedor list (grows if user creates a new one)
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>(initialFornecedores);
+  const fornecedorCategoria = fornecedores.find((f) => f.id === transaction.fornecedorId)?.categoria ?? null;
   const [creatingFornecedor, setCreatingFornecedor] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -530,6 +533,17 @@ export function EditExpenseModal({
                   </p>
                 )}
               </div>
+            )}
+
+            {/* Divisão por categoria de gasto (ex.: peixe + vassoura no mesmo talão) */}
+            {canChoosePayer && podeDividirPorCategoria({ fornecedorId: transaction.fornecedorId, fornecedorCategoria, paymentMethod: transaction.paymentMethod }) && (
+              <DespesaCategoriasEditor
+                transactionId={transaction.id}
+                value={transaction.despesaCategorias}
+                fornecedorCategoria={fornecedorCategoria}
+                hasInvoice={!!transaction.invoiceImageUrl}
+                expenseTotal={transaction.totalCost}
+              />
             )}
 
             {/* Replace receipt photo */}
