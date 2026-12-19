@@ -12,7 +12,7 @@ import type { ServicePerson } from "./WhoPaidPicker";
 import { partnerPaymentByWhoPaid, displayExpenseStatus, isMemberFeeMethod } from "@/lib/constants";
 import { convertExpenseToHonorarioAction } from "@/actions/transactions";
 import { useRouter } from "next/navigation";
-import { custoPorCategoria, somarPor } from "@/lib/despesaCategorias";
+import { custoPorCategoria, somarPor, SEM_DETALHE } from "@/lib/despesaCategorias";
 import { categoriaBadgeClass } from "@/lib/fornecedor-categories";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -73,6 +73,16 @@ export function ExpenseList({
     const res = await removeSplitPartAction(tx.id);
     if (res.error) alert(res.error);
     else router.refresh();
+  }
+
+  // Team member → role label, for expenses paid straight to someone on the service (as in the charts).
+  const roleByName = new Map<string, string>();
+  for (const [n, r] of [
+    [guideName, "Guia"], [chefName, "Chef"], [driverName, "Motorista"], [logisticsName, "Logistics"], [decoradorName, "Decorador"],
+    ...extraTeam.map((m) => [m.name, m.role] as const),
+  ] as const) {
+    const key = (n ?? "").trim().toLowerCase();
+    if (key && !roleByName.has(key)) roleByName.set(key, r);
   }
 
   const payerName = (tx: Transaction): string | undefined => {
@@ -152,18 +162,33 @@ export function ExpenseList({
               </div>
             )}
 
-            {/* Divisão por categoria (fatura com compras de vários tipos) — Admin / Super Guide */}
+            {/* Categoria da despesa — Admin / Super Guide. Uma fatura com compras de vários
+                tipos mostra o valor de cada categoria; as outras, a sua categoria (e subcategoria). */}
             {(userRole === "Admin" || userRole === "Super Guide") && (() => {
               const categoria = tx.fornecedorId ? fornecedores.find((f) => f.id === tx.fornecedorId)?.categoria ?? null : null;
-              const parts = somarPor(custoPorCategoria(Math.abs(tx.totalCost), tx, categoria, categoria || "Outros"), (p) => p.label, (p) => p.amount);
-              if (parts.length < 2) return null;
+              const fallback = categoria || roleByName.get(tx.supplier.trim().toLowerCase())
+                || (isMemberFeeMethod(tx.paymentMethod) ? "Honorários" : "Sem categoria");
+              const custo = custoPorCategoria(Math.abs(tx.totalCost), tx, categoria, fallback);
+              const parts = somarPor(custo, (p) => p.label, (p) => p.amount);
+              if (parts.length >= 2) {
+                return (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {parts.map((part) => (
+                      <span key={part.label} className={`text-[11px] px-1.5 py-0.5 rounded-full font-medium tabular-nums ${categoriaBadgeClass(part.label)}`}>
+                        {part.label} €{part.total.toFixed(2)}
+                      </span>
+                    ))}
+                  </div>
+                );
+              }
+              const subs = [...new Set(custo.map((p) => p.sub).filter((x): x is string => !!x && x !== SEM_DETALHE))];
+              const label = parts[0]?.label ?? fallback;
               return (
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  {parts.map((part) => (
-                    <span key={part.label} className={`text-[11px] px-1.5 py-0.5 rounded-full font-medium tabular-nums ${categoriaBadgeClass(part.label)}`}>
-                      {part.label} €{part.total.toFixed(2)}
-                    </span>
-                  ))}
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-medium ${label === "Sem categoria" ? "bg-gray-100 text-gray-400" : categoriaBadgeClass(label)}`}>
+                    {label}
+                  </span>
+                  {subs.length > 0 && <span className="text-[11px] text-gray-400">{subs.join(" · ")}</span>}
                 </div>
               );
             })()}
