@@ -290,7 +290,8 @@ Rules:
   Material = cleaning products, kitchen tools and utensils, disposables (napkins, foil, cups, plates, bags), packaging, batteries, small equipment;
   Decor = flowers, candles, table decoration;
   Vestuario = clothing, aprons, uniforms;
-  Gasolina = fuel, car wash, tolls.
+  Gasolina = fuel, car wash, tolls;
+  Transfer = transport of people or goods: delivery fees ("transporte", "portes"), taxi, Uber, transfers.
 - "subcategoria": only for categories that have subcategories (listed below with their subcategories); "" for every other category. Pick the existing subcategory that fits. Typical meaning:
   Produto › Peixe e marisco = fish, seafood, shellfish; Carne = meat and poultry; Frutas e legumes = fruit, vegetables, fresh herbs, mushrooms;
     Queijos e enchidos = cheese, ham, sausages, cured meats; Padaria e pastelaria = bread, pastries, cakes, biscuits;
@@ -306,6 +307,7 @@ Rules:
   Vestuario › Aventais = aprons; Fardas = uniforms, t-shirts, shirts; Acessórios = hats, badges, other accessories.
   Gasolina › Combustível = fuel; Portagens = tolls; Estacionamento = parking; Lavagem = car wash.
   Only when a line clearly fits none, create a new subcategory with the same rules as for new categories (short, general, never a near-duplicate).
+- Never create catch-all names such as "Outros", "Diversos" or "Vários", as a category or a subcategory: put the line in the category it really belongs to (e.g. a bag of ice bought at a petrol station is Produto › Bebidas, not Gasolina).
 - If the document has no item lines (only a total), return one line with the supplier's category and the grand total.`;
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
@@ -342,7 +344,7 @@ export async function categorizeInvoiceLines(
     .map((l) => {
       const categoria = normalizeCategory(l.categoria, categories) ?? fallback;
       const subList = subs[categoria];
-      const subcategoria = subList ? normalizeCategory(l.subcategoria, subList) ?? undefined : undefined;
+      const subcategoria = subList ? normalizeCategory(l.subcategoria, subList, false) ?? undefined : undefined;
       return {
         descricao: String(l.descricao ?? "").trim(),
         valor: Math.round(Math.abs(Number(l.valor) || 0) * 100) / 100,
@@ -355,11 +357,19 @@ export async function categorizeInvoiceLines(
 
 /** An existing category written another way (case, accents) → the existing name;
  *  otherwise a tidy new name, or null when there is nothing usable. */
-function normalizeCategory(raw: unknown, existing: string[]): string | null {
+/** Names merged into another category by the team (e.g. Transporte → Transfer). */
+const CATEGORY_ALIASES: Record<string, string> = { transporte: "Transfer", transportes: "Transfer", portes: "Transfer" };
+/** Catch-all names are never created: the line falls back to the supplier's category / no subcategory. */
+const CATCH_ALL = new Set(["outros", "outro", "diversos", "varios", "geral", "misc"]);
+
+function normalizeCategory(raw: unknown, existing: string[], useAliases = true): string | null {
   const name = String(raw ?? "").replace(/\s+/g, " ").trim();
   if (!name) return null;
   const match = existing.find((c) => fold(c) === fold(name));
   if (match) return match;
+  const alias = useAliases ? CATEGORY_ALIASES[fold(name)] : undefined;
+  if (alias) return alias;
+  if (CATCH_ALL.has(fold(name))) return null;
   if (name.length > 24 || !/^[\p{L} ]+$/u.test(name)) return null;
   return name.charAt(0).toUpperCase() + name.slice(1);
 }

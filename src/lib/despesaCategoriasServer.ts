@@ -108,7 +108,8 @@ export async function categorizeTransaction(id: string, opts: { force?: boolean 
 
   // The usual mixed categories, plus any created in the app (including ones the AI
   // created on earlier receipts, so they get reused) and the supplier's own.
-  const categories = [...new Set([...CATEGORIAS_MISTAS, ...(await getCustomFornecedorCategorias()), ...(fornecedor?.categoria ? [fornecedor.categoria] : [])])];
+  // Transfer is offered too: delivery fees on a shop's invoice ("Transporte Urbano") go there.
+  const categories = [...new Set([...CATEGORIAS_MISTAS, "Transfer", ...(await getCustomFornecedorCategorias()), ...(fornecedor?.categoria ? [fornecedor.categoria] : [])])];
   const subcategories: Record<string, string[]> = {};
   for (const [cat, fixed] of Object.entries(SUBCATEGORIAS)) {
     subcategories[cat] = [...new Set([...fixed, ...(await getCustomSubcategorias(cat))])];
