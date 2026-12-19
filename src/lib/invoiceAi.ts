@@ -306,6 +306,9 @@ Rules:
     Peças decorativas = vases, trays, ornaments, props; Iluminação = fairy lights, lanterns, lamps.
   Vestuario › Aventais = aprons; Fardas = uniforms, t-shirts, shirts; Acessórios = hats, badges, other accessories.
   Gasolina › Combustível = fuel; Portagens = tolls; Estacionamento = parking; Lavagem = car wash.
+  Restaurante › Comida = food, couvert, starters, mains, desserts; Bebida = every drink (wine, beer, water, soft drinks, coffee, tea, spirits).
+    Service charge, tips or a cover charge not tied to food or drink: spread proportionally over the Comida and Bebida lines. A set menu with drinks included and no separate prices: Comida.
+- When the only existing category is the supplier's (e.g. a restaurant), use it for every line and only choose the subcategory.
   Only when a line clearly fits none, create a new subcategory with the same rules as for new categories (short, general, never a near-duplicate).
 - Never create catch-all names such as "Outros", "Diversos" or "Vários", as a category or a subcategory: put the line in the category it really belongs to (e.g. a bag of ice bought at a petrol station is Produto › Bebidas, not Gasolina).
 - If the document has no item lines (only a total), return one line with the supplier's category and the grand total.`;

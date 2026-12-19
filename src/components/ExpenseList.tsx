@@ -181,14 +181,20 @@ export function ExpenseList({
                   </div>
                 );
               }
-              const subs = [...new Set(custo.map((p) => p.sub).filter((x): x is string => !!x && x !== SEM_DETALHE))];
+              // One category: its name, plus the subcategories read from the invoice
+              // (with their amounts when there are several, e.g. Comida €40 · Bebida €18).
+              const subs = somarPor(custo.filter((p) => p.sub && p.sub !== SEM_DETALHE), (p) => p.sub, (p) => p.amount);
               const label = parts[0]?.label ?? fallback;
               return (
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                   <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-medium ${label === "Sem categoria" ? "bg-gray-100 text-gray-400" : categoriaBadgeClass(label)}`}>
                     {label}
                   </span>
-                  {subs.length > 0 && <span className="text-[11px] text-gray-400">{subs.join(" · ")}</span>}
+                  {subs.length > 0 && (
+                    <span className="text-[11px] text-gray-400 tabular-nums">
+                      {subs.length === 1 ? subs[0].label : subs.map((x) => `${x.label} €${x.total.toFixed(2)}`).join(" · ")}
+                    </span>
+                  )}
                 </div>
               );
             })()}

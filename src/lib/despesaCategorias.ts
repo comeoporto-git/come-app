@@ -23,6 +23,10 @@ export type DespesaCategorias = {
  *  categoria do fornecedor. */
 export const CATEGORIAS_MISTAS = new Set(["Produto", "Material", "Vinho", "Decor", "Vestuario", "Gasolina"]);
 
+/** Categorias de uma só coisa cuja fatura também é lida, mas só para o detalhe:
+ *  todas as linhas ficam na categoria do fornecedor (ex.: Restaurante › Comida / Bebida). */
+export const CATEGORIAS_SO_DETALHE = new Set(["Restaurante"]);
+
 /** Subcategorias fixas por categoria. A IA usa estas e pode criar outras (guardadas
  *  em fornecedor_categorias com parent = categoria). */
 export const SUBCATEGORIAS: Record<string, string[]> = {
@@ -41,6 +45,7 @@ export const SUBCATEGORIAS: Record<string, string[]> = {
   Decor: ["Flores e plantas", "Velas", "Têxteis", "Peças decorativas", "Iluminação"],
   Vestuario: ["Aventais", "Fardas", "Acessórios"],
   Gasolina: ["Combustível", "Portagens", "Estacionamento", "Lavagem"],
+  Restaurante: ["Comida", "Bebida"],
 };
 
 /** Subcategoria mostrada quando a despesa não tem detalhe (fatura não lida). */
@@ -61,7 +66,7 @@ export function podeDividirPorCategoria(opts: {
   paymentMethod: string | null | undefined;
 }): boolean {
   if (!opts.fornecedorId || isMemberFeeMethod(opts.paymentMethod)) return false;
-  return !opts.fornecedorCategoria || CATEGORIAS_MISTAS.has(opts.fornecedorCategoria);
+  return !opts.fornecedorCategoria || CATEGORIAS_MISTAS.has(opts.fornecedorCategoria) || CATEGORIAS_SO_DETALHE.has(opts.fornecedorCategoria);
 }
 
 /** Lê o JSON guardado; devolve null se estiver vazio ou mal formado. */

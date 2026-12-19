@@ -9,6 +9,7 @@ import { categorizeInvoiceLines } from "@/lib/invoiceAi";
 import { isBlobFileUrl } from "@/lib/fileUrl";
 import {
   CATEGORIAS_MISTAS,
+  CATEGORIAS_SO_DETALHE,
   SUBCATEGORIAS,
   SEM_DETALHE,
   mergeLinhas,
@@ -109,18 +110,27 @@ export async function categorizeTransaction(id: string, opts: { force?: boolean 
   // The usual mixed categories, plus any created in the app (including ones the AI
   // created on earlier receipts, so they get reused) and the supplier's own.
   // Transfer is offered too: delivery fees on a shop's invoice ("Transporte Urbano") go there.
-  const categories = [...new Set([...CATEGORIAS_MISTAS, "Transfer", ...(await getCustomFornecedorCategorias()), ...(fornecedor?.categoria ? [fornecedor.categoria] : [])])];
+  // A restaurant's invoice is read only for the detail (Comida / Bebida): every line
+  // stays Restaurante, so a bottle of wine at lunch doesn't turn into "Vinho".
+  const soDetalhe = fornecedor?.categoria && CATEGORIAS_SO_DETALHE.has(fornecedor.categoria) ? fornecedor.categoria : null;
+  const categories = soDetalhe ? [soDetalhe]
+    : [...new Set([...CATEGORIAS_MISTAS, "Transfer", ...(await getCustomFornecedorCategorias()), ...(fornecedor?.categoria ? [fornecedor.categoria] : [])])];
   const subcategories: Record<string, string[]> = {};
   for (const [cat, fixed] of Object.entries(SUBCATEGORIAS)) {
-    subcategories[cat] = [...new Set([...fixed, ...(await getCustomSubcategorias(cat))])];
+    if (soDetalhe && cat !== soDetalhe) continue;
+    subcategories[cat] = soDetalhe ? [...fixed] : [...new Set([...fixed, ...(await getCustomSubcategorias(cat))])];
   }
-  const lines = await categorizeInvoiceLines(base64, mediaType, {
+  const read = await categorizeInvoiceLines(base64, mediaType, {
     supplier: fornecedor?.name ?? String(tx.notion_id ?? ""),
     supplierCategory: fornecedor?.categoria ?? null,
     categories,
     subcategories,
   });
-  if (!lines.length) return "skipped";
+  if (!read.length) return "skipped";
+  // Restaurant: only its own category and its fixed subcategories (no new ones).
+  const lines = soDetalhe
+    ? read.map((l) => ({ ...l, categoria: soDetalhe, subcategoria: subcategories[soDetalhe]?.includes(l.subcategoria ?? "") ? l.subcategoria : undefined }))
+    : read;
 
   // A line that fits none of the existing categories gets a new one: register it
   // so it shows up in the app's category lists and is offered on the next receipts.
