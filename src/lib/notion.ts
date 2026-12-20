@@ -8,6 +8,7 @@ import { createClient } from "@supabase/supabase-js";
 import { assertBlobFileUrl } from "@/lib/fileUrl";
 import { parseDespesaCategorias, type DespesaCategorias } from "@/lib/despesaCategorias";
 import { unstable_cache } from "next/cache";
+import { getMissingStaffRoles } from "@/lib/tourTeam";
 import {
   COST_COLUMNS,
   TIER_COLUMNS,
@@ -314,20 +315,6 @@ function today0(): string {
 
 function in30Days(): string {
   return new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-}
-
-function getMissingStaffRoles(tour: Tour): string[] {
-  const missing: string[] = [];
-  const hasExtra = (role: TeamSlotRole) => tour.extraTeam.some((m) => m.role === role);
-  for (const role of tour.serviceEquipa) {
-    const r = role.toLowerCase();
-    if ((r.includes("guia") || r.includes("guide")) && !tour.guideId && !hasExtra("Guide")) missing.push(role);
-    else if (r.includes("chef") && !tour.chefId && !hasExtra("Chef")) missing.push(role);
-    else if ((r.includes("driver") || r.includes("condutor")) && !tour.driverId && !hasExtra("Driver")) missing.push(role);
-    else if (r.includes("logist") && !tour.logisticsId && !hasExtra("Logistics")) missing.push(role);
-    else if (r.includes("decor") && !tour.decoradorId && !hasExtra("Decorador")) missing.push(role);
-  }
-  return missing;
 }
 
 // ── Team ──────────────────────────────────────────────────────────────────────

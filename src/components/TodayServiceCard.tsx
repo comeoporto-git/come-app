@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Tour, TaskCount } from "@/lib/notion";
 import { roleNames } from "@/lib/tourTeam";
+import { ServiceCardAlerts } from "@/components/ServiceCardAlerts";
 import { useServiceTasks, ServiceTaskBadge, ServiceTaskPanel } from "@/components/ServiceCardTasks";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -87,6 +88,7 @@ export function TodayServiceCard({
                 ].filter(Boolean).join("  ·  ")}
               </p>
             )}
+            <ServiceCardAlerts tour={tour} dark />
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
             <span className="text-xs bg-sage text-white px-2 py-0.5 rounded-full font-semibold">
