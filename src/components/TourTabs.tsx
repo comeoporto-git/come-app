@@ -435,51 +435,6 @@ export function TourTabs({
   const filterCount =
     filters.status.length + filters.team.length + filters.serviceType.length + (showCancelled ? 1 : 0);
 
-  // Wheel effect: cards ride along an arc as they move away from the focus point.
-  const listRef = useRef<HTMLUListElement>(null);
-  useEffect(() => {
-    const list = listRef.current;
-    if (!list || view !== "list") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let frame = 0;
-    function update() {
-      frame = 0;
-      // The focus point sits a little above the middle, where today opens.
-      const focus = window.innerHeight * 0.4;
-      const half = window.innerHeight / 2;
-      for (const el of Array.from(list!.children) as HTMLElement[]) {
-        const r = el.getBoundingClientRect();
-        if (r.bottom < -200 || r.top > window.innerHeight + 200) continue;
-        const d = Math.max(-1, Math.min(1, (r.top + r.height / 2 - focus) / (half + r.height / 2)));
-        const a = Math.abs(d);
-        // Slide left along an arc (no tilt, no resize): every card keeps the same shape.
-        // At most 15px, so it stays inside the page padding and never adds sideways scroll.
-        const angle = d * (Math.PI / 3);
-        el.style.transform = `translateX(${(-30 * (1 - Math.cos(angle))).toFixed(1)}px)`;
-        // filter, not opacity, so it stacks on the dimming of cancelled cards.
-        el.style.filter = `opacity(${(1 - a * a * 0.55).toFixed(3)})`;
-      }
-    }
-    function onScroll() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    const mo = new MutationObserver(onScroll);
-    mo.observe(list, { childList: true, subtree: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      mo.disconnect();
-      for (const el of Array.from(list.children) as HTMLElement[]) {
-        el.style.transform = "";
-        el.style.filter = "";
-      }
-    };
-  }, [view, query, filters, showCancelled]);
-
   // Open on today / the next service whenever the list is shown.
   useEffect(() => {
     if (view !== "list") return;
@@ -693,7 +648,7 @@ export function TourTabs({
           {query || hasActiveFilters ? "Sem resultados" : "Sem serviços"}
         </p>
       ) : (
-        <ul ref={listRef} className="flex flex-col gap-4 pb-20 [&>li]:will-change-transform [&>li]:origin-center">
+        <ul className="flex flex-col gap-4 pb-20">
           {visiblePast.length > 0 ? (
             withMonths(visiblePast, true, null)
           ) : (
