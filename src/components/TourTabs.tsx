@@ -7,6 +7,7 @@ import { roleNames } from "@/lib/tourTeam";
 import { useServiceTasks, ServiceTaskBadge, ServiceTaskPanel } from "@/components/ServiceCardTasks";
 import { ServiceCalendar } from "@/components/ServiceCalendar";
 import { TodayServiceCard } from "@/components/TodayServiceCard";
+import { ServiceCardAlerts } from "@/components/ServiceCardAlerts";
 
 type View = "list" | "calendar";
 
@@ -158,6 +159,7 @@ function TourCard({
                 ].filter(Boolean).join("  ·  ")}
               </p>
             )}
+            {!past && <ServiceCardAlerts tour={tour} />}
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
             {ts && tour.serviceType && (
