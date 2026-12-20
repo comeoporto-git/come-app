@@ -195,7 +195,7 @@ export function ServiceInfoEditor({
           dietaryRestrictions={dietaryRestrictions}
           mobilityRestrictions={mobilityRestrictions}
           emergencyContact={emergencyContact ? <EmergencyContact value={emergencyContact} /> : undefined}
-          schedule={[date, startTime && endTime ? `${startTime} – ${endTime}` : startTime].filter(Boolean).join(" | ") || undefined}
+          schedule={startTime ? [date, endTime ? `${startTime} – ${endTime}` : startTime].filter(Boolean).join(" | ") : ""}
           requestDate={requestDate}
         />
       ) : (

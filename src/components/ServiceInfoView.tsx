@@ -14,9 +14,10 @@ export const STATUS_COLORS: Record<string, string> = {
 
 /**
  * Service info laid out to be read at a glance: notes and restrictions first,
- * in a highlighted box, then the details in two columns. Empty fields are
- * left out, except the few everyone looks for (pax, contact, meeting point).
- * Fields passed as `undefined` are not part of this view at all.
+ * in a highlighted box, then the details in two columns. Essential fields
+ * (estado, pax, serviço, cliente, contacto, horário, ponto de encontro, nomes)
+ * always show, and read "Em falta" in red when empty; other empty fields are
+ * left out. Fields passed as `undefined` are not part of this view at all.
  */
 export function ServiceInfoView({
   status,
@@ -53,6 +54,7 @@ export function ServiceInfoView({
   dietaryRestrictions?: string;
   mobilityRestrictions?: string;
   emergencyContact?: ReactNode;
+  /** Start/end time; "" when the start time is missing (shown as "Em falta"). */
   schedule?: string;
   requestDate?: string | null;
 }) {
@@ -80,34 +82,37 @@ export function ServiceInfoView({
           <Field label="Estado">
             {status ? (
               <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${STATUS_COLORS[status] ?? "bg-gray-100 text-gray-500"}`}>{status}</span>
-            ) : "—"}
+            ) : MISSING}
           </Field>
         )}
-        <Field label="Nº de Pax">{numGuests ? String(numGuests) : "—"}{childrenText ? <span className="block text-xs font-normal text-gray-500">{childrenText}</span> : null}</Field>
-        {serviceName !== undefined && <Field label="Serviço" wide={!serviceType}>{serviceName || "—"}</Field>}
+        <Field label="Nº de Pax">{numGuests ? String(numGuests) : MISSING}{childrenText ? <span className="block text-xs font-normal text-gray-500">{childrenText}</span> : null}</Field>
+        {serviceName !== undefined && <Field label="Serviço" wide={!serviceType}>{serviceName || MISSING}</Field>}
         {serviceType && <Field label="Tipo">{serviceType}</Field>}
         {clientName !== undefined && (
           <Field label="Cliente">
             {clientId && clientName ? (
               <Link href={`/admin/crm/accounts/${clientId}`} className="text-brand hover:underline">{clientName}</Link>
-            ) : clientName || "—"}
+            ) : clientName || MISSING}
           </Field>
         )}
         <Field label="Contacto">
-          {phoneNumber ? <a href={`tel:${phoneNumber}`} className="text-brand hover:underline">{phoneNumber}</a> : "—"}
+          {phoneNumber ? <a href={`tel:${phoneNumber}`} className="text-brand hover:underline">{phoneNumber}</a> : MISSING}
         </Field>
-        {schedule && <Field label="Horário">{schedule}</Field>}
+        {schedule !== undefined && <Field label="Horário">{schedule || MISSING}</Field>}
         {transport && <Field label="Transporte">{transport}</Field>}
         <Field label="Ponto de Encontro" wide>
-          {meetingPoint ? <MapsLink location={meetingPoint} /> : "—"}
+          {meetingPoint ? <MapsLink location={meetingPoint} /> : MISSING}
         </Field>
-        {names && <Field label="Nomes" wide>{names}</Field>}
+        {names !== undefined && <Field label="Nomes" wide>{names || MISSING}</Field>}
         {emergencyContact && <Field label="Contacto de Emergência" wide>{emergencyContact}</Field>}
         {requestDate && <Field label="Data do Pedido">{requestDate}</Field>}
       </dl>
     </div>
   );
 }
+
+/** An essential field with no value. */
+const MISSING = <span className="text-red-600 font-semibold">Em falta</span>;
 
 function Field({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
