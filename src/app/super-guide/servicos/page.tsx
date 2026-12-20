@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { signOut } from "@/lib/auth";
 import { TourTabs } from "@/components/TourTabs";
-import { TodayServiceCard } from "@/components/TodayServiceCard";
 
 function isToday(iso: string | null): boolean {
   return !!iso && new Date(iso).toDateString() === new Date().toDateString();
@@ -59,24 +58,6 @@ export default async function SuperGuideServicosPage() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-8 space-y-8">
-        {todays.length > 0 && (
-          <section>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-ink mb-3">
-              Hoje · {todays.length}
-            </h2>
-            <ul className="flex flex-col gap-4">
-              {todays.map((tour) => (
-                <TodayServiceCard
-                  key={tour.id}
-                  tour={tour}
-                  guideName={teamMap[tour.teamId ?? ""]}
-                  taskCount={taskCounts[tour.id]}
-                  canManageTasks
-                />
-              ))}
-            </ul>
-          </section>
-        )}
 
         <section>
           <TourTabs today={todays} upcoming={upcoming} past={pastTours} teamMap={teamMap} taskCounts={taskCounts} canManageTasks />

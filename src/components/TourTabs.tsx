@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Tour, TaskCount } from "@/lib/notion";
 import { roleNames } from "@/lib/tourTeam";
 import { useServiceTasks, ServiceTaskBadge, ServiceTaskPanel } from "@/components/ServiceCardTasks";
 import { ServiceCalendar } from "@/components/ServiceCalendar";
+import { TodayServiceCard } from "@/components/TodayServiceCard";
 
-type Tab = "upcoming" | "past";
 type View = "list" | "calendar";
 
 const STATUS_COLORS: Record<string, string> = {
@@ -56,6 +56,16 @@ function dateKey(iso: string | null): string {
 /** YYYY-MM-DD in Lisbon time — sortable, unlike dateKey. */
 function lisbonDayKey(iso: string): string {
   return new Date(iso).toLocaleDateString("en-CA", { timeZone: "Europe/Lisbon" });
+}
+
+function monthLabel(iso: string | null): string {
+  if (!iso) return "Sem data";
+  const label = new Date(iso).toLocaleDateString("pt-PT", { month: "long", year: "numeric", timeZone: "Europe/Lisbon" });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+function todayLabel(): string {
+  return new Date().toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Lisbon" });
 }
 
 function getDuplicateDates(tours: Tour[]): Set<string> {
@@ -387,11 +397,13 @@ export function TourTabs({
   /** The viewer's own pay per service id — shown as a badge on their cards. */
   myRates?: Record<string, number>;
 }) {
-  const [tab, setTab]       = useState<Tab>("upcoming");
   const [query, setQuery]   = useState("");
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [showCancelled, setShowCancelled] = useState(false);
   const [view, setView] = useState<View>("list");
+  // The "Hoje" marker between past and future: the list opens scrolled to it.
+  const todayRef = useRef<HTMLLIElement>(null);
+  const [todayOffscreen, setTodayOffscreen] = useState<"above" | "below" | null>(null);
 
   const allTours = [...upcoming, ...past];
   const statusOptions      = uniqueValues(allTours, "status");
@@ -404,47 +416,76 @@ export function TourTabs({
     return hideCancelled ? list.filter((t) => t.status !== "Cancelled" && t.status !== "Canceled") : list;
   }
 
-  const baseUpcoming = excludeCancelledIfHidden(upcoming);
-  const basePast     = excludeCancelledIfHidden(past);
-  const visibleUpcoming = filterTours(baseUpcoming, query, activeFilters, teamMap);
-  const visiblePast     = filterTours(basePast,     query, activeFilters, teamMap);
+  // One timeline, oldest first: past (fetched newest-first, so reversed), today, then upcoming.
+  const visiblePast     = filterTours(excludeCancelledIfHidden(past), query, activeFilters, teamMap).reverse();
+  const visibleToday    = filterTours(excludeCancelledIfHidden(today), query, activeFilters, teamMap);
+  const visibleUpcoming = filterTours(excludeCancelledIfHidden(upcoming), query, activeFilters, teamMap);
 
   const calendarTours = filterTours(excludeCancelledIfHidden([...today, ...upcoming, ...past]), query, activeFilters, teamMap);
 
-  const duplicateUpcoming = getDuplicateDates(baseUpcoming);
-  const duplicatePast     = getDuplicateDates(basePast);
+  const duplicateDates = getDuplicateDates(excludeCancelledIfHidden([...past, ...today, ...upcoming]));
 
   const hasActiveFilters =
     filters.status.length > 0 || filters.team.length > 0 || filters.serviceType.length > 0;
 
+  // Open on today / the next service whenever the list is shown.
+  useEffect(() => {
+    if (view !== "list") return;
+    todayRef.current?.scrollIntoView({ block: "start" });
+  }, [view]);
+
+  // Offer a way back to today once it has scrolled out of view.
+  useEffect(() => {
+    const el = todayRef.current;
+    if (!el || view !== "list") return;
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setTodayOffscreen(null);
+      else setTodayOffscreen(entry.boundingClientRect.top < 0 ? "above" : "below");
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [view]);
+
+  function cardFor(tour: Tour, isPast: boolean) {
+    return (
+      <TourCard
+        key={tour.id}
+        tour={tour}
+        myRate={myRates?.[tour.id]}
+        past={isPast}
+        guideName={teamMap?.[tour.teamId ?? ""]}
+        isMyTour={!!currentUserId && tour.teamId === currentUserId}
+        hasDuplicate={duplicateDates.has(dateKey(tour.date))}
+        taskCount={taskCounts?.[tour.id]}
+        canManageTasks={canManageTasks}
+      />
+    );
+  }
+
+  // Month headings, so you know where you are while scrolling.
+  function withMonths(tours: Tour[], isPast: boolean, startAfter: string | null) {
+    const out: ReactNode[] = [];
+    let last = startAfter;
+    for (const t of tours) {
+      const m = monthLabel(t.date);
+      if (m !== last) {
+        out.push(
+          <li key={`m-${isPast ? "p" : "f"}-${m}`} className="pt-4 first:pt-0 text-xs font-bold uppercase tracking-widest text-ink-muted">
+            {m}
+          </li>,
+        );
+        last = m;
+      }
+      out.push(cardFor(t, isPast));
+    }
+    return out;
+  }
+
+  const currentMonth = monthLabel(new Date().toISOString());
+  const nothingAtAll = visiblePast.length + visibleToday.length + visibleUpcoming.length === 0;
+
   return (
     <div className="space-y-4">
-      {/* Filter buttons */}
-      {view === "list" && (
-      <div className="flex gap-2">
-        <button
-          onClick={() => setTab("upcoming")}
-          className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-colors ${
-            tab === "upcoming"
-              ? "bg-ink text-white"
-              : "bg-white border border-line text-ink-muted hover:bg-gray-50"
-          }`}
-        >
-          Próximas{baseUpcoming.length > 0 ? ` · ${baseUpcoming.length}` : ""}
-        </button>
-        <button
-          onClick={() => setTab("past")}
-          className={`flex-1 py-2 rounded-xl text-sm font-semibold transition-colors ${
-            tab === "past"
-              ? "bg-ink text-white"
-              : "bg-white border border-line text-ink-muted hover:bg-gray-50"
-          }`}
-        >
-          Anteriores{basePast.length > 0 ? ` · ${basePast.length}` : ""}
-        </button>
-      </div>
-      )}
-
       {/* Search box */}
       <div className="relative">
         <svg
@@ -560,47 +601,63 @@ export function TourTabs({
             />
           )}
         />
-      ) : tab === "upcoming" ? (
-        visibleUpcoming.length === 0 ? (
-          <p className="text-sm text-ink-muted text-center py-8">
-            {query ? "Sem resultados" : "Sem serviços futuros"}
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {visibleUpcoming.map((tour) => (
-              <TourCard
-                key={tour.id}
-                tour={tour}
-                myRate={myRates?.[tour.id]}
-                guideName={teamMap?.[tour.teamId ?? ""]}
-                isMyTour={!!currentUserId && tour.teamId === currentUserId}
-                hasDuplicate={duplicateUpcoming.has(dateKey(tour.date))}
-                taskCount={taskCounts?.[tour.id]}
-                canManageTasks={canManageTasks}
-              />
-            ))}
-          </ul>
-        )
-      ) : visiblePast.length === 0 ? (
+      ) : nothingAtAll ? (
         <p className="text-sm text-ink-muted text-center py-8">
-          {query ? "Sem resultados" : "Sem serviços anteriores"}
+          {query || hasActiveFilters ? "Sem resultados" : "Sem serviços"}
         </p>
       ) : (
-        <ul className="flex flex-col gap-4">
-          {visiblePast.map((tour) => (
-            <TourCard
+        <ul className="flex flex-col gap-4 pb-20">
+          {visiblePast.length > 0 ? (
+            withMonths(visiblePast, true, null)
+          ) : (
+            <li className="text-xs text-ink-muted text-center">Sem serviços anteriores</li>
+          )}
+
+          {/* Today marker — the list opens here */}
+          <li ref={todayRef} className="scroll-mt-20 pt-4">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-bold uppercase tracking-widest text-white bg-sage rounded-full px-3 py-1">
+                Hoje
+              </span>
+              <span className="text-xs text-ink-muted first-letter:uppercase">{todayLabel()}</span>
+              <span className="flex-1 h-px bg-sage/40" />
+            </div>
+            {visibleToday.length === 0 && (
+              <p className="text-xs text-ink-muted mt-2">
+                Sem serviços hoje{visibleUpcoming.length > 0 ? " · o próximo está logo abaixo" : ""}
+              </p>
+            )}
+          </li>
+          {visibleToday.map((tour) => (
+            <TodayServiceCard
               key={tour.id}
               tour={tour}
-              myRate={myRates?.[tour.id]}
-              past
               guideName={teamMap?.[tour.teamId ?? ""]}
+              chefName={tour.chefName}
+              driverName={tour.driverName}
+              logisticsName={tour.logisticsName}
               isMyTour={!!currentUserId && tour.teamId === currentUserId}
-              hasDuplicate={duplicatePast.has(dateKey(tour.date))}
               taskCount={taskCounts?.[tour.id]}
               canManageTasks={canManageTasks}
             />
           ))}
+
+          {visibleUpcoming.length > 0 ? (
+            withMonths(visibleUpcoming, false, currentMonth)
+          ) : (
+            <li className="text-xs text-ink-muted text-center">Sem serviços futuros</li>
+          )}
         </ul>
+      )}
+
+      {view === "list" && todayOffscreen && !nothingAtAll && (
+        <button
+          type="button"
+          onClick={() => todayRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-ink text-white text-sm font-semibold rounded-full px-4 py-2.5 shadow-lg"
+        >
+          {todayOffscreen === "above" ? "↑" : "↓"} Hoje
+        </button>
       )}
     </div>
   );

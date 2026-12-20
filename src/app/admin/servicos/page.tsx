@@ -2,7 +2,6 @@ import { auth } from "@/lib/auth";
 import { getAllUpcomingTours, getAllPastTours, getTeamMembers, getTaskCountsForSales } from "@/lib/notion";
 import { redirect } from "next/navigation";
 import { TourTabs } from "@/components/TourTabs";
-import { TodayServiceCard } from "@/components/TodayServiceCard";
 
 function isToday(iso: string | null): boolean {
   return !!iso && new Date(iso).toDateString() === new Date().toDateString();
@@ -32,30 +31,8 @@ export default async function AdminToursPage() {
   return (
     <div className="min-h-screen text-ink">
       <main className="max-w-5xl px-4 md:px-8 py-8 space-y-8">
-        {/* Today */}
-        {todays.length > 0 && (
-          <section>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-ink mb-3">
-              Hoje · {todays.length}
-            </h2>
-            <ul className="flex flex-col gap-4">
-              {todays.map((tour) => (
-                <TodayServiceCard
-                  key={tour.id}
-                  tour={tour}
-                  guideName={teamMap[tour.teamId ?? ""]}
-                  chefName={tour.chefName}
-                  driverName={tour.driverName}
-                  logisticsName={tour.logisticsName}
-                  taskCount={taskCounts[tour.id]}
-                  canManageTasks
-                />
-              ))}
-            </ul>
-          </section>
-        )}
 
-        {/* Tabs: Próximas / Anteriores */}
+        {/* Agenda: past ↑ · today · future ↓ */}
         <section>
           <TourTabs
             today={todays}
