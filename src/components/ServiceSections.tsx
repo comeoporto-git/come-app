@@ -61,6 +61,13 @@ export function ServiceSections({
   const pushed = useRef(false);
   const sectionRef = useRef<HTMLDivElement>(null);
 
+  // Always open at the top. Next.js keeps the previous page's scroll position
+  // when the new page is still in view, so coming from a scrolled-down agenda
+  // would land at the bottom of the service.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, []);
+
   useEffect(() => {
     const sync = () => {
       const id = hashId();
