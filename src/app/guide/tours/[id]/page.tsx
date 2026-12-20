@@ -366,21 +366,21 @@ async function TourPageContent({
       value: `${registrations.length}${tour.numGuests ? `/${tour.numGuests}` : ""}`,
       tone: unpaidRegistrations ? "bad" as const : "default" as const,
     }] : []),
-    ...(steps.length > 0 ? [{
+    {
       id: "passos",
       label: "Passos do serviço",
-      summary: steps.map((st) => st.title).join(" → "),
-      value: String(steps.length),
-    }] : []),
-    ...(restaurants.length > 0 ? [{
+      summary: steps.length ? steps.map((st) => st.title).join(" → ") : "Sem passos definidos",
+      value: steps.length ? String(steps.length) : undefined,
+    },
+    {
       id: "restaurantes",
       label: "Restaurantes",
-      summary: openRestaurants !== null
+      summary: !restaurants.length ? "Sem restaurantes sugeridos" : openRestaurants !== null
         ? `${openRestaurants} aberto${openRestaurants === 1 ? "" : "s"} no dia${restaurants.length - openRestaurants ? `, ${restaurants.length - openRestaurants} fechado${restaurants.length - openRestaurants === 1 ? "" : "s"}` : ""}`
         : restaurants.map((r) => r.name).join(" · "),
-      value: String(restaurants.length),
-      tone: openRestaurants === 0 ? "bad" as const : "default" as const,
-    }] : []),
+      value: restaurants.length ? String(restaurants.length) : undefined,
+      tone: restaurants.length && openRestaurants === 0 ? "bad" : "default",
+    },
   ];
 
   const dinheiro: SectionRow[] = [
@@ -533,8 +533,9 @@ async function TourPageContent({
             )}
       </>
     ) } : {}),
-    ...(steps.length > 0 ? { passos: (
+    passos: (
       <>
+            {steps.length === 0 && <CatalogEmpty title="Passos do Serviço" what="passos" serviceId={tour.service} canEdit={role === "Admin"} />}
             {/* Steps — from the service catalog, visible to everyone */}
             {steps.length > 0 && (
               <section id="passos" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -555,9 +556,10 @@ async function TourPageContent({
               </section>
             )}
       </>
-    ) } : {}),
-    ...(restaurants.length > 0 ? { restaurantes: (
+    ),
+    restaurantes: (
       <>
+            {restaurants.length === 0 && <CatalogEmpty title="Restaurantes Sugeridos" what="restaurantes" serviceId={tour.service} canEdit={role === "Admin"} />}
             {/* Suggested restaurants — from the service catalog, visible to everyone */}
             {restaurants.length > 0 && (
               <section id="restaurantes" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -604,7 +606,7 @@ async function TourPageContent({
               </section>
             )}
       </>
-    ) } : {}),
+    ),
     despesas: (
       <>
             {/* Expenses */}
@@ -871,6 +873,32 @@ async function TourPageContent({
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
+
+/** Steps / restaurants come from the service catalog; say so when it has none. */
+function CatalogEmpty({ title, what, serviceId, canEdit }: { title: string; what: "passos" | "restaurantes"; serviceId: string | null; canEdit: boolean }) {
+  return (
+    <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="px-4 py-3 border-b border-gray-50">
+        <h2 className="text-sm font-semibold text-gray-700">{title}</h2>
+      </div>
+      <div className="px-4 py-5 space-y-3">
+        <p className="text-sm text-gray-500">
+          {serviceId
+            ? `Este serviço ainda não tem ${what === "passos" ? "passos definidos" : "restaurantes sugeridos"} no catálogo.`
+            : "Esta venda não tem um serviço do catálogo associado."}
+        </p>
+        {canEdit && serviceId && (
+          <Link
+            href={`/admin/produtos/${serviceId}#${what}`}
+            className="inline-flex text-sm font-semibold text-white bg-brand hover:bg-brand-hover px-4 py-2 rounded-xl transition-colors"
+          >
+            {what === "passos" ? "Adicionar passos no catálogo" : "Adicionar restaurantes no catálogo"}
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
 
 function KpiCard({ label, value, color }: { label: string; value: string; color: string }) {
   return (
