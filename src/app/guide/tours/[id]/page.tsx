@@ -815,7 +815,7 @@ async function TourPageContent({
   // ── Essentials card: what everyone needs before opening anything ───────────
   const hero = (
     <section className="bg-brand text-white rounded-3xl p-5 shadow-sm">
-      <p className="text-sm text-white/80 truncate">{join(tour.serviceName, tour.clientName) || tour.saleId}</p>
+      <p className="text-sm text-white/80 truncate">{join(tour.serviceName, canEditTeam && tour.clientName) || tour.saleId}</p>
       <p className="mt-1 text-2xl font-bold tracking-tight first-letter:uppercase">{heroDate(tour.date, tour.startTime, tour.endTime)}</p>
       <p className="mt-1 text-[15px]">
         {join(tour.numGuests ? `${tour.numGuests} pax` : null, tour.meetingPoint) || "—"}
