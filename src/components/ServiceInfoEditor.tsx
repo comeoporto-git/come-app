@@ -1,22 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { updateTourServiceInfoAction } from "@/actions/transactions";
-import { MapsLink } from "@/components/MapsLink";
+import { ServiceInfoView } from "@/components/ServiceInfoView";
 import { ChildrenInputs } from "@/components/pricing/ChildrenInputs";
 import { NO_CHILDREN, TRANSPORT_BY_DMC, childrenSummary, type Children } from "@/lib/pricing";
 
 const STATUS_OPTIONS = ["Pending", "Confirmed", "Finalised", "Invoiced", "Paid", "Cancelled"];
-const STATUS_COLORS: Record<string, string> = {
-  Confirmed: "bg-green-100 text-green-700",
-  Pending:   "bg-yellow-100 text-yellow-700",
-  Finalised: "bg-blue-100 text-blue-700",
-  Invoiced:  "bg-purple-100 text-purple-700",
-  Paid:      "bg-emerald-100 text-emerald-700",
-  Cancelled: "bg-red-100 text-red-700",
-  Canceled:  "bg-red-100 text-red-700",
-};
 
 interface Props {
   tourId: string;
@@ -169,8 +159,6 @@ export function ServiceInfoEditor({
     setEditing(false);
   }
 
-  const statusColor = STATUS_COLORS[status] ?? "bg-gray-100 text-gray-500";
-
   return (
     <>
       <div className="px-4 py-3 border-b border-gray-50 flex items-center justify-between gap-2">
@@ -190,66 +178,28 @@ export function ServiceInfoEditor({
           </button>
         )}
       </div>
-      <div className="px-4 py-3 space-y-3">
       {!editing ? (
-        <>
-          <div>
-            <p className="text-xs text-gray-500 mb-1">Estado</p>
-            {status ? (
-              <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColor}`}>{status}</span>
-            ) : (
-              <p className="text-sm text-gray-800 font-medium">—</p>
-            )}
-          </div>
-          {serviceType && <ReadField label="Tipo" value={serviceType} />}
-          <ReadField label="Serviço"  value={serviceName || "—"} />
-          <div>
-            <p className="text-xs text-gray-500 mb-1">Cliente</p>
-            {clientId ? (
-              <Link href={`/admin/crm/accounts/${clientId}`} className="text-sm font-medium text-brand hover:underline">
-                {clientName || "—"}
-              </Link>
-            ) : (
-              <p className="text-sm text-gray-800 font-medium">{clientName || "—"}</p>
-            )}
-          </div>
-          <ReadField label="Nº de Pax" value={numGuests ? String(numGuests) : "—"} />
-          {childrenSummary(children) && <ReadField label="Crianças" value={childrenSummary(children)} />}
-          {(transportVehicle || currentTransportHours) && (
-            <ReadField
-              label="Transporte"
-              value={transportVehicle ? `${transportVehicle}${currentTransportHours ? ` (${currentTransportHours}h)` : ""}` : "Sem transporte"}
-            />
-          )}
-          <ReadField label="Nomes"    value={names || "—"} />
-          <div>
-            <p className="text-xs text-gray-500 mb-1">Contacto</p>
-            {phoneNumber ? (
-              <a href={`tel:${phoneNumber}`} className="text-sm text-brand font-medium hover:underline">{phoneNumber}</a>
-            ) : (
-              <p className="text-sm text-gray-800 font-medium">—</p>
-            )}
-          </div>
-          <div>
-            <p className="text-xs text-gray-500 mb-1">Ponto de Encontro</p>
-            {meetingPoint ? <MapsLink location={meetingPoint} /> : <p className="text-sm text-gray-800 font-medium">—</p>}
-          </div>
-          <div>
-            <p className="text-xs text-gray-500 mb-1">Notas</p>
-            <p className="text-sm font-bold text-red-600 whitespace-pre-line">{notes || "—"}</p>
-          </div>
-          <ReadField label="Restrições Alimentares" value={dietaryRestrictions || "—"} />
-          <ReadField label="Restrições de Mobilidade" value={mobilityRestrictions || "—"} />
-          <div>
-            <p className="text-xs text-gray-500 mb-1">Contacto de Emergência</p>
-            {emergencyContact ? <EmergencyContact value={emergencyContact} /> : <p className="text-sm text-gray-800 font-medium">—</p>}
-          </div>
-          {(date || startTime) && (
-            <ReadField label="Horário" value={[date, startTime && endTime ? `${startTime} – ${endTime}` : startTime].filter(Boolean).join(" | ")} />
-          )}
-          <ReadField label="Data do Pedido" value={requestDate || "—"} />
-        </>
+        <ServiceInfoView
+          status={status}
+          serviceType={serviceType}
+          serviceName={serviceName}
+          clientName={clientName}
+          clientId={clientId}
+          numGuests={numGuests}
+          childrenText={childrenSummary(children) || undefined}
+          transport={transportVehicle ? `${transportVehicle}${currentTransportHours ? ` (${currentTransportHours}h)` : ""}` : currentTransportHours ? "Sem transporte" : undefined}
+          names={names}
+          phoneNumber={phoneNumber}
+          meetingPoint={meetingPoint}
+          notes={notes}
+          dietaryRestrictions={dietaryRestrictions}
+          mobilityRestrictions={mobilityRestrictions}
+          emergencyContact={emergencyContact ? <EmergencyContact value={emergencyContact} /> : undefined}
+          schedule={[date, startTime && endTime ? `${startTime} – ${endTime}` : startTime].filter(Boolean).join(" | ") || undefined}
+          requestDate={requestDate}
+        />
       ) : (
+      <div className="px-4 py-3 space-y-3">
         <>
           {/* Status */}
           <div>
@@ -393,18 +343,9 @@ export function ServiceInfoEditor({
             </button>
           </div>
         </>
-      )}
       </div>
+      )}
     </>
-  );
-}
-
-function ReadField({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <p className="text-sm text-gray-800 font-medium whitespace-pre-line">{value}</p>
-    </div>
   );
 }
 
