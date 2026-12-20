@@ -428,6 +428,48 @@ export function TourTabs({
   const hasActiveFilters =
     filters.status.length > 0 || filters.team.length > 0 || filters.serviceType.length > 0;
 
+  // Wheel effect: cards turn on a drum as they move away from the middle of the screen.
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || view !== "list") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    function update() {
+      frame = 0;
+      // The drum's front face sits a little above the middle, where today opens.
+      const focus = window.innerHeight * 0.4;
+      const half = window.innerHeight / 2;
+      for (const el of Array.from(list!.children) as HTMLElement[]) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > window.innerHeight + 200) continue;
+        const d = Math.max(-1, Math.min(1, (r.top + r.height / 2 - focus) / (half + r.height / 2)));
+        const a = Math.abs(d);
+        el.style.transform = `perspective(900px) rotateX(${(-d * 38).toFixed(2)}deg) scale(${(1 - a * 0.1).toFixed(3)})`;
+        // filter, not opacity, so it stacks on the dimming of cancelled cards.
+        el.style.filter = `opacity(${(1 - a * a * 0.55).toFixed(3)})`;
+      }
+    }
+    function onScroll() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    const mo = new MutationObserver(onScroll);
+    mo.observe(list, { childList: true, subtree: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      mo.disconnect();
+      for (const el of Array.from(list.children) as HTMLElement[]) {
+        el.style.transform = "";
+        el.style.filter = "";
+      }
+    };
+  }, [view, query, filters, showCancelled]);
+
   // Open on today / the next service whenever the list is shown.
   useEffect(() => {
     if (view !== "list") return;
@@ -606,7 +648,7 @@ export function TourTabs({
           {query || hasActiveFilters ? "Sem resultados" : "Sem serviços"}
         </p>
       ) : (
-        <ul className="flex flex-col gap-4 pb-20">
+        <ul ref={listRef} className="flex flex-col gap-4 pb-20 [&>li]:will-change-transform [&>li]:origin-center">
           {visiblePast.length > 0 ? (
             withMonths(visiblePast, true, null)
           ) : (
