@@ -59,6 +59,7 @@ export function ServiceSections({
   const [active, setActive] = useState<string | null>(null);
   // True while the open section was pushed from the index in this visit.
   const pushed = useRef(false);
+  const sectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const sync = () => {
@@ -82,7 +83,15 @@ export function ServiceSections({
       pushed.current = true;
     }
     setActive(id);
-    window.scrollTo({ top: 0 });
+    // Phone: the section replaces the index, start at the top. Wide: the
+    // section sits under the info card, so bring it up under the header.
+    if (window.matchMedia("(min-width: 768px)").matches && sectionRef.current) {
+      const header = document.querySelector("header");
+      const top = sectionRef.current.getBoundingClientRect().top + window.scrollY - (header?.getBoundingClientRect().bottom ?? 0) - 16;
+      window.scrollTo({ top, behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0 });
+    }
   }, [active]);
 
   const backToIndex = useCallback(() => {
@@ -101,12 +110,17 @@ export function ServiceSections({
   const wideId = active ?? (defaultWide in sections ? defaultWide : Object.keys(sections)[0]);
   const title = groups.flatMap((g) => g.rows).find((r) => r.id === active)?.label ?? "";
 
+  const hideOnPhone = active ? "hidden md:flex" : "flex";
+
+  // Phone: one column — hero, info, index — or the open section alone.
+  // Wide: hero + index on the left; info on top of the right pane, the open
+  // section under it. The left wrapper is `display: contents` on a phone so its
+  // children can be ordered around the info card.
   return (
-    <div className="md:grid md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:gap-6 md:items-start">
-      {/* Index: the only view on a phone until a row is opened; always on the left when wide. */}
-      <div className={`${active ? "hidden md:flex" : "flex"} flex-col gap-5`}>
-        {hero}
-        {info}
+    <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:gap-6 md:items-start">
+      <div className="contents md:flex md:flex-col md:gap-5 md:col-start-1 md:row-start-1 md:row-span-2">
+        <div className={`${hideOnPhone} order-1 flex-col`}>{hero}</div>
+        <div className={`${hideOnPhone} order-3 flex-col gap-5`}>
         {groups.map((g) => (
           <div key={g.label}>
             <p className="mb-1.5 ml-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{g.label}</p>
@@ -137,10 +151,13 @@ export function ServiceSections({
           </div>
         ))}
         {footer}
+        </div>
       </div>
 
-      {/* Section: replaces the index on a phone; the right-hand pane when wide. */}
-      <div className={`${active ? "block" : "hidden md:block"} min-w-0 space-y-5`}>
+      {info && <div className={`${hideOnPhone} order-2 flex-col min-w-0 md:col-start-2 md:row-start-1`}>{info}</div>}
+
+      {/* Section: replaces the index on a phone; under the info when wide. */}
+      <div ref={sectionRef} className={`${active ? "block" : "hidden md:block"} order-4 min-w-0 space-y-5 md:col-start-2 md:row-start-2`}>
         <button
           type="button"
           onClick={backToIndex}
