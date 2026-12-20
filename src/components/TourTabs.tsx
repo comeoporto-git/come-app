@@ -384,6 +384,7 @@ export function TourTabs({
   taskCounts,
   canManageTasks = false,
   myRates,
+  stickyTop = "top-0",
 }: {
   /** Today's services — rendered separately above the list, but included in the calendar. */
   today?: Tour[];
@@ -396,6 +397,8 @@ export function TourTabs({
   canManageTasks?: boolean;
   /** The viewer's own pay per service id — shown as a badge on their cards. */
   myRates?: Record<string, number>;
+  /** Tailwind `top-*` classes for the search bar, below the page's own fixed/sticky header. */
+  stickyTop?: string;
 }) {
   const [query, setQuery]   = useState("");
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -403,6 +406,8 @@ export function TourTabs({
   const [view, setView] = useState<View>("list");
   // The "Hoje" marker between past and future: the list opens scrolled to it.
   const todayRef = useRef<HTMLLIElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [todayOffscreen, setTodayOffscreen] = useState<"above" | "below" | null>(null);
 
   const allTours = [...upcoming, ...past];
@@ -427,6 +432,8 @@ export function TourTabs({
 
   const hasActiveFilters =
     filters.status.length > 0 || filters.team.length > 0 || filters.serviceType.length > 0;
+  const filterCount =
+    filters.status.length + filters.team.length + filters.serviceType.length + (showCancelled ? 1 : 0);
 
   // Wheel effect: cards ride along an arc as they move away from the focus point.
   const listRef = useRef<HTMLUListElement>(null);
@@ -476,8 +483,28 @@ export function TourTabs({
   // Open on today / the next service whenever the list is shown.
   useEffect(() => {
     if (view !== "list") return;
-    todayRef.current?.scrollIntoView({ block: "start" });
+    scrollToToday("instant");
   }, [view]);
+
+  // After a search or filter change, bring Hoje back under the bar (results before it are just above).
+  const firstFilterRun = useRef(true);
+  useEffect(() => {
+    if (firstFilterRun.current) {
+      firstFilterRun.current = false;
+      return;
+    }
+    if (view === "list") scrollToToday("instant");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, filters, showCancelled]);
+
+  // Put the Hoje marker just below the search bar, which stays pinned at the top.
+  function scrollToToday(behavior: ScrollBehavior) {
+    const el = todayRef.current;
+    if (!el) return;
+    const bar = barRef.current;
+    const covered = bar ? parseFloat(getComputedStyle(bar).top) + bar.offsetHeight : 0;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - covered - 12, behavior });
+  }
 
   // Offer a way back to today once it has scrolled out of view.
   useEffect(() => {
@@ -531,35 +558,35 @@ export function TourTabs({
 
   return (
     <div className="space-y-4">
-      {/* Search box */}
-      <div className="relative">
-        <svg
-          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none"
-          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-          strokeLinecap="round" strokeLinejoin="round"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.35-4.35" />
-        </svg>
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Pesquisar serviços…"
-          className="w-full bg-bone text-ink placeholder-gray-400 text-sm rounded-xl pl-9 pr-9 py-2.5 focus:outline-none focus:bg-white transition-colors"
-        />
-        {query && (
-          <button
-            onClick={() => setQuery("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
+      {/* Search + filters stay pinned at the top while the list scrolls */}
+      <div ref={barRef} className={`sticky ${stickyTop} z-20 -mx-4 px-4 py-3 bg-paper/95 backdrop-blur border-b border-line-soft space-y-2`}>
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 min-w-0">
+          <svg
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted pointer-events-none"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+            strokeLinecap="round" strokeLinejoin="round"
           >
-            ✕
-          </button>
-        )}
-      </div>
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
+          </svg>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Pesquisar serviços…"
+            className="w-full bg-bone text-ink placeholder-gray-400 text-sm rounded-xl pl-9 pr-9 py-2.5 focus:outline-none focus:bg-white transition-colors"
+          />
+          {query && (
+            <button
+              onClick={() => setQuery("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
+            >
+              ✕
+            </button>
+          )}
+        </div>
 
-      {/* Filters + view toggle */}
-      <div className="flex flex-wrap items-center gap-2">
         <div className="flex bg-bone rounded-xl p-0.5" role="group" aria-label="Vista">
           {([
             ["list", "Lista", <path key="p" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />],
@@ -570,6 +597,7 @@ export function TourTabs({
               type="button"
               onClick={() => setView(value)}
               aria-pressed={view === value}
+              aria-label={label}
               className={`flex items-center gap-1.5 text-sm rounded-[10px] px-3 py-1.5 transition-colors ${
                 view === value ? "bg-ink text-white" : "text-ink hover:text-ink"
               }`}
@@ -577,13 +605,27 @@ export function TourTabs({
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 {icon}
               </svg>
-              {label}
+              <span className="hidden sm:inline">{label}</span>
             </button>
           ))}
         </div>
 
+        {showFilters && (
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((o) => !o)}
+            aria-expanded={filtersOpen}
+            className={`md:hidden shrink-0 text-sm rounded-xl px-3 py-2 transition-colors ${
+              filtersOpen || filterCount > 0 ? "bg-ink text-white" : "bg-bone text-ink"
+            }`}
+          >
+            Filtros{filterCount > 0 ? ` · ${filterCount}` : ""}
+          </button>
+        )}
+      </div>
+
       {showFilters && (
-        <>
+        <div className={`${filtersOpen ? "flex" : "hidden"} md:flex flex-wrap items-center gap-2`}>
           <MultiSelectDropdown
             label="Status"
             options={statusOptions.map((s) => ({ value: s, label: s }))}
@@ -624,7 +666,7 @@ export function TourTabs({
               Limpar filtros
             </button>
           )}
-        </>
+        </div>
       )}
       </div>
 
@@ -659,7 +701,7 @@ export function TourTabs({
           )}
 
           {/* Today marker — the list opens here */}
-          <li ref={todayRef} className="scroll-mt-20 pt-4">
+          <li ref={todayRef} className="pt-4">
             <div className="flex items-center gap-3">
               <span className="text-xs font-bold uppercase tracking-widest text-white bg-sage rounded-full px-3 py-1">
                 Hoje
@@ -698,7 +740,7 @@ export function TourTabs({
       {view === "list" && todayOffscreen && !nothingAtAll && (
         <button
           type="button"
-          onClick={() => todayRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          onClick={() => scrollToToday("smooth")}
           className="fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-ink text-white text-sm font-semibold rounded-full px-4 py-2.5 shadow-lg"
         >
           {todayOffscreen === "above" ? "↑" : "↓"} Hoje

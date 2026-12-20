@@ -60,7 +60,7 @@ export default async function SuperGuideServicosPage() {
       <main className="max-w-5xl mx-auto px-4 py-8 space-y-8">
 
         <section>
-          <TourTabs today={todays} upcoming={upcoming} past={pastTours} teamMap={teamMap} taskCounts={taskCounts} canManageTasks />
+          <TourTabs today={todays} upcoming={upcoming} past={pastTours} teamMap={teamMap} taskCounts={taskCounts} canManageTasks stickyTop="top-[52px]" />
         </section>
       </main>
     </div>
