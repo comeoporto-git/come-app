@@ -28,6 +28,7 @@ import { AddExpenseButton } from "@/components/AddExpenseButton";
 import { TeamPicker } from "@/components/TeamPicker";
 import type { ServicePerson } from "@/components/WhoPaidPicker";
 import { ServiceInfoEditor } from "@/components/ServiceInfoEditor";
+import { ServiceInfoView } from "@/components/ServiceInfoView";
 import { MapsLink } from "@/components/MapsLink";
 import { DeleteSaleButton } from "@/components/DeleteSaleButton";
 import { EarningList } from "@/components/EarningList";
@@ -91,10 +92,6 @@ function computeCategoryBreakdown(
     subs: somarPor(parts.filter((p) => p.label === c.label), (p) => p.sub, (p) => p.amount),
   }));
 }
-
-const STATUS_LABEL: Record<string, string> = {
-  Confirmed: "Confirmado", Pending: "Pendente", Cancelled: "Cancelado",
-};
 
 /** Joins the parts that are set with " · ". */
 function join(...parts: (string | number | null | undefined | false)[]): string {
@@ -337,13 +334,6 @@ async function TourPageContent({
 
   const operacao: SectionRow[] = [
     {
-      id: "info",
-      label: "Info",
-      summary: join(tour.clientName || tour.names, tour.phoneNumber, STATUS_LABEL[tour.status ?? ""] ?? tour.status),
-      value: tour.numGuests ? `${tour.numGuests} pax` : undefined,
-      tone: tour.status === "Cancelled" ? "bad" : "default",
-    },
-    {
       id: "equipa",
       label: "Equipa",
       summary: roster.length
@@ -439,106 +429,6 @@ async function TourPageContent({
   ];
 
   const sections: Record<string, ReactNode> = {
-    info: (
-      <>
-            {/* Service Info */}
-            <section id="info" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-              {canEditTeam ? (
-                <ServiceInfoEditor
-                  tourId={id}
-                  status={tour.status}
-                  serviceType={tour.serviceType}
-                  serviceName={tour.serviceName}
-                  serviceId={tour.service}
-                  clientName={tour.clientName}
-                  clientId={tour.client}
-                  numGuests={tour.numGuests}
-                  names={tour.names}
-                  phoneNumber={tour.phoneNumber}
-                  notes={tour.notes}
-                  meetingPoint={tour.meetingPoint}
-                  dietaryRestrictions={tour.dietaryRestrictions}
-                  mobilityRestrictions={tour.mobilityRestrictions}
-                  emergencyContact={tour.emergencyContact}
-                  notionId={tour.saleId}
-                  date={tour.date}
-                  requestDate={tour.requestDate}
-                  startTime={tour.startTime}
-                  endTime={tour.endTime}
-                  services={servicesList}
-                  clients={clientsList}
-                  transportVehicle={tour.transportVehicle}
-                  children={tour.children}
-                  transportVehicles={transportVehicles}
-                />
-              ) : (
-                <>
-                  <div className="px-4 py-3 border-b border-gray-50">
-                    <h2 className="text-sm font-semibold text-gray-700">Informação do Serviço</h2>
-                  </div>
-                  <div className="px-4 py-3 space-y-3">
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1">Estado</p>
-                      {tour.status ? (
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                          tour.status === "Confirmed" ? "bg-green-100 text-green-700" :
-                          tour.status === "Pending"   ? "bg-yellow-100 text-yellow-700" :
-                          tour.status === "Cancelled" ? "bg-red-100 text-red-700" :
-                          "bg-gray-100 text-gray-500"
-                        }`}>{tour.status}</span>
-                      ) : (
-                        <p className="text-sm text-gray-800 font-medium">—</p>
-                      )}
-                    </div>
-                    {tour.serviceType && <InfoField label="Tipo" value={tour.serviceType} />}
-                    <InfoField label="Serviço" value={tour.serviceName || "—"} />
-                    <InfoField label="Nº de Pax" value={tour.numGuests ? String(tour.numGuests) : "—"} />
-                    <InfoField label="Nomes"    value={tour.names || "—"} />
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1">Contacto</p>
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm text-gray-800 font-medium flex-1">{tour.phoneNumber || "—"}</p>
-                        {tour.phoneNumber && (
-                          <a
-                            href={`tel:${tour.phoneNumber}`}
-                            className="text-brand hover:text-ink transition-colors p-1 flex-shrink-0"
-                            aria-label={`Call ${tour.phoneNumber}`}
-                            title={`Call ${tour.phoneNumber}`}
-                          >
-                            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                            </svg>
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1">Ponto de Encontro</p>
-                      {tour.meetingPoint ? <MapsLink location={tour.meetingPoint} /> : <p className="text-sm text-gray-800 font-medium">—</p>}
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1">Notas</p>
-                      <p className="text-sm font-bold text-red-600 whitespace-pre-line">{tour.notes || "—"}</p>
-                    </div>
-                    <InfoField label="Restrições Alimentares" value={tour.dietaryRestrictions || "—"} />
-                    <InfoField label="Restrições de Mobilidade" value={tour.mobilityRestrictions || "—"} />
-                  </div>
-                </>
-              )}
-            </section>
-            {/* Delete Sale — only admins */}
-            {role === "Admin" && (
-              <DeleteSaleButton
-                action={async () => {
-                  "use server";
-                  await requireRole(["Admin"]);
-                  await deleteSale(id);
-                  redirect("/admin/servicos");
-                }}
-              />
-            )}
-      </>
-    ),
     equipa: (
       <>
             {/* Team */}
@@ -853,12 +743,76 @@ async function TourPageContent({
     ) } : {}),
   };
 
+  // Service info: always on the main view, right under the essentials card.
+  const infoCard = (
+    <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      {canEditTeam ? (
+        <ServiceInfoEditor
+          tourId={id}
+          status={tour.status}
+          serviceType={tour.serviceType}
+          serviceName={tour.serviceName}
+          serviceId={tour.service}
+          clientName={tour.clientName}
+          clientId={tour.client}
+          numGuests={tour.numGuests}
+          names={tour.names}
+          phoneNumber={tour.phoneNumber}
+          notes={tour.notes}
+          meetingPoint={tour.meetingPoint}
+          dietaryRestrictions={tour.dietaryRestrictions}
+          mobilityRestrictions={tour.mobilityRestrictions}
+          emergencyContact={tour.emergencyContact}
+          notionId={tour.saleId}
+          date={tour.date}
+          requestDate={tour.requestDate}
+          startTime={tour.startTime}
+          endTime={tour.endTime}
+          services={servicesList}
+          clients={clientsList}
+          transportVehicle={tour.transportVehicle}
+          children={tour.children}
+          transportVehicles={transportVehicles}
+        />
+      ) : (
+        <>
+          <div className="px-4 py-3 border-b border-gray-50">
+            <h2 className="text-sm font-semibold text-gray-700">Informação do Serviço</h2>
+          </div>
+          <ServiceInfoView
+            status={tour.status}
+            serviceType={tour.serviceType}
+            serviceName={tour.serviceName}
+            numGuests={tour.numGuests}
+            names={tour.names}
+            phoneNumber={tour.phoneNumber}
+            meetingPoint={tour.meetingPoint}
+            notes={tour.notes}
+            dietaryRestrictions={tour.dietaryRestrictions}
+            mobilityRestrictions={tour.mobilityRestrictions}
+          />
+        </>
+      )}
+    </section>
+  );
+
+  const indexFooter = role === "Admin" ? (
+    <>
+      {/* Delete Sale — only admins */}
+      {role === "Admin" && (
+        <DeleteSaleButton
+          action={async () => {
+            "use server";
+            await requireRole(["Admin"]);
+            await deleteSale(id);
+            redirect("/admin/servicos");
+          }}
+        />
+      )}
+    </>
+  ) : null;
+
   // ── Essentials card: what everyone needs before opening anything ───────────
-  const alerts = [
-    tour.notes,
-    tour.dietaryRestrictions && `Alimentar: ${tour.dietaryRestrictions}`,
-    tour.mobilityRestrictions && `Mobilidade: ${tour.mobilityRestrictions}`,
-  ].filter(Boolean).join("\n");
   const hero = (
     <section className="bg-brand text-white rounded-3xl p-5 shadow-sm">
       <p className="text-sm text-white/80 truncate">{join(tour.serviceName, tour.clientName) || tour.saleId}</p>
@@ -866,9 +820,6 @@ async function TourPageContent({
       <p className="mt-1 text-[15px]">
         {join(tour.numGuests ? `${tour.numGuests} pax` : null, tour.meetingPoint) || "—"}
       </p>
-      {alerts && (
-        <p className="mt-3 rounded-xl bg-white/15 px-3 py-2.5 text-sm font-semibold whitespace-pre-line line-clamp-4">{alerts}</p>
-      )}
       {(tour.phoneNumber || tour.meetingPoint) && (
         <div className="mt-3 grid grid-cols-2 gap-2">
           {tour.phoneNumber && (
@@ -913,7 +864,7 @@ async function TourPageContent({
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-5">
-        <ServiceSections hero={hero} groups={groups} sections={sections} defaultWide="despesas" />
+        <ServiceSections hero={hero} info={infoCard} footer={indexFooter} groups={groups} sections={sections} defaultWide="despesas" />
       </main>
     </>
   );
@@ -926,15 +877,6 @@ function KpiCard({ label, value, color }: { label: string; value: string; color:
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
       <p className="text-xs text-gray-500 mb-1">{label}</p>
       <p className={`text-lg font-bold ${color}`}>{value}</p>
-    </div>
-  );
-}
-
-function InfoField({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs text-gray-500 mb-1">{label}</p>
-      <p className="text-sm text-gray-800 font-medium whitespace-pre-line">{value}</p>
     </div>
   );
 }

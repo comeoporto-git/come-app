@@ -33,18 +33,24 @@ function hashId(): string | null {
 }
 
 /**
- * Service page as "essentials + index": the hero card and one row per section,
+ * Service page as "essentials + index": the hero card, the service info and one row per section,
  * each with its key fact. A row opens the full section — on a phone in place of
  * the index (the browser's back button returns to it), on a wide screen beside
  * it. The open section lives in the URL hash so a link or reload keeps it.
  */
 export function ServiceSections({
   hero,
+  info,
+  footer,
   groups,
   sections,
   defaultWide,
 }: {
   hero: ReactNode;
+  /** Service info card, shown in full under the hero (not behind a row). */
+  info?: ReactNode;
+  /** Shown after the index (e.g. the admin's delete button). */
+  footer?: ReactNode;
   groups: SectionGroup[];
   sections: Record<string, ReactNode>;
   /** Section shown beside the index on wide screens when none is chosen. */
@@ -98,8 +104,9 @@ export function ServiceSections({
   return (
     <div className="md:grid md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:gap-6 md:items-start">
       {/* Index: the only view on a phone until a row is opened; always on the left when wide. */}
-      <div className={`${active ? "hidden md:flex" : "flex"} flex-col gap-5 md:sticky md:top-20`}>
+      <div className={`${active ? "hidden md:flex" : "flex"} flex-col gap-5`}>
         {hero}
+        {info}
         {groups.map((g) => (
           <div key={g.label}>
             <p className="mb-1.5 ml-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{g.label}</p>
@@ -129,6 +136,7 @@ export function ServiceSections({
             </nav>
           </div>
         ))}
+        {footer}
       </div>
 
       {/* Section: replaces the index on a phone; the right-hand pane when wide. */}
