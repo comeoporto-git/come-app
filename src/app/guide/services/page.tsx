@@ -12,7 +12,6 @@ import Link from "next/link";
 import { signOut } from "@/lib/auth";
 import Image from "next/image";
 import { TourTabs } from "@/components/TourTabs";
-import { TodayServiceCard } from "@/components/TodayServiceCard";
 import { getMemberPayments } from "@/lib/teamPay";
 
 function isToday(iso: string | null): boolean {
@@ -95,35 +94,15 @@ export default async function GuideDashboard() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-8 space-y-8">
-        {/* Today */}
-        {todays.length > 0 && (
-          <section>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-ink mb-3">
-              Hoje · {todays.length} {todays.length === 1 ? "serviço" : "serviços"}
-            </h2>
-            <ul className="flex flex-col gap-4">
-              {todays.map((tour) => (
-                <TodayServiceCard
-                  key={tour.id}
-                  tour={tour}
-                  guideName={teamMap[tour.teamId ?? ""]}
-                  isMyTour={tour.teamId === currentNotionId}
-                  taskCount={taskCounts[tour.id]}
-                  canManageTasks={canManageTasks}
-                />
-              ))}
-            </ul>
-          </section>
-        )}
 
-        {/* Tabs: Próximas / Anteriores */}
+        {/* Agenda: past ↑ · today · future ↓ */}
         <section>
           <TourTabs
             today={todays}
             upcoming={upcoming}
             past={pastTours}
             teamMap={isSuperGuide ? teamMap : undefined}
-            currentUserId={isSuperGuide ? currentNotionId : undefined}
+            currentUserId={currentNotionId}
             taskCounts={taskCounts}
             canManageTasks={canManageTasks}
             myRates={myRates}
