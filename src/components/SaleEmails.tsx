@@ -1,4 +1,3 @@
-import { FoldSection } from "@/components/FoldSection";
 import type { EmailMessage } from "@/lib/integration";
 
 function formatEmailDate(dateStr: string): string {
@@ -37,13 +36,12 @@ function groupByThread(emails: EmailMessage[]): ThreadGroup[] {
   return [...map.entries()].map(([threadId, messages]) => ({ threadId, messages }));
 }
 
-/** Folds to its header (thread count) when `defaultOpen` is false. */
-export function SaleEmails({ id, emails, threadIds, defaultOpen = true }: { id?: string; emails: EmailMessage[]; threadIds: string[]; defaultOpen?: boolean }) {
+export function SaleEmails({ emails, threadIds }: { emails: EmailMessage[]; threadIds: string[] }) {
   if (threadIds.length === 0) return null;
 
   if (emails.length === 0) {
     return (
-      <section id={id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="px-4 py-3 border-b border-gray-50">
           <h2 className="text-sm font-semibold text-gray-700">Emails</h2>
         </div>
@@ -57,16 +55,13 @@ export function SaleEmails({ id, emails, threadIds, defaultOpen = true }: { id?:
   const threads = groupByThread(emails);
 
   return (
-    <FoldSection
-      id={id}
-      defaultOpen={defaultOpen}
-      title="Emails"
-      aside={
+    <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="px-4 py-3 border-b border-gray-50 flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-gray-700">Emails</h2>
         <span className="text-xs text-gray-400">
           {threads.length} thread{threads.length !== 1 ? "s" : ""}
         </span>
-      }
-    >
+      </div>
       <ul className="divide-y divide-gray-50">
         {threads.map(({ threadId, messages }) => {
           const first = messages[0];
@@ -102,6 +97,6 @@ export function SaleEmails({ id, emails, threadIds, defaultOpen = true }: { id?:
           );
         })}
       </ul>
-    </FoldSection>
+    </section>
   );
 }

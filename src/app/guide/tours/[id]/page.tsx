@@ -21,7 +21,7 @@ import { getOpenStatusForDate, isRowClosed, formatDayHours } from "@/lib/restaur
 import { WEEKDAY_LABELS, EVENT_SERVICE_TYPE } from "@/lib/constants";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { closeTourAction } from "@/actions/transactions";
 import { ExpenseList } from "@/components/ExpenseList";
 import { AddExpenseButton } from "@/components/AddExpenseButton";
@@ -42,9 +42,7 @@ import { getHonorariosForSale, getAgreedRatesForSale, getDefaultRatesForService 
 import { HonorariosPanel, MyPayCard, HONORARIOS_STATUS, euro } from "@/components/HonorariosPanel";
 import { requireRole } from "@/lib/authz";
 import { isMemberOnSale } from "@/lib/notion";
-import { SectionNav } from "@/components/SectionNav";
-import { FoldSection } from "@/components/FoldSection";
-import { ServiceOverview, type OverviewItem } from "@/components/ServiceOverview";
+import { ServiceSections, type SectionGroup, type SectionRow } from "@/components/ServiceSections";
 
 function formatDate(iso: string | null, startTime: string | null): string {
   if (!iso) return "—";
@@ -97,6 +95,23 @@ function computeCategoryBreakdown(
 const STATUS_LABEL: Record<string, string> = {
   Confirmed: "Confirmado", Pending: "Pendente", Cancelled: "Cancelado",
 };
+
+/** Joins the parts that are set with " · ". */
+function join(...parts: (string | number | null | undefined | false)[]): string {
+  return parts.filter((p) => p || p === 0).join(" · ");
+}
+
+function plural(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** "sáb, 14 dez · 10:00–14:00" for the essentials card. */
+function heroDate(iso: string | null, start: string | null, end: string | null): string {
+  const day = iso
+    ? new Date(`${iso}T00:00:00`).toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "")
+    : "Sem data";
+  return join(day, start && (end ? `${start}–${end}` : start));
+}
 
 const TEAM_SLOT_ROLES: ReadonlyArray<TeamSlotRole> = ["Guide", "Chef", "Driver", "Logistics", "Decorador"];
 
@@ -280,24 +295,29 @@ async function TourPageContent({
     : [];
   const maxCategoryTotal = Math.max(0, ...categoryBreakdown.map((c) => c.total));
 
-  // Sticky section menu — same order as the page on mobile (left column, then right).
-  // Pills whose section isn't rendered are hidden by SectionNav itself.
-  const navSections = [
-    { id: "info", label: "Info" },
-    { id: "equipa", label: "Equipa" },
-    { id: "tarefas", label: "Tarefas" },
-    ...(showQuotes ? [{ id: "orcamentos", label: "Orçamentos" }] : []),
-    ...(showRegistrations ? [{ id: "inscricoes", label: "Inscrições" }] : []),
-    ...(steps.length > 0 ? [{ id: "passos", label: "Passos" }] : []),
-    ...(restaurants.length > 0 ? [{ id: "restaurantes", label: "Restaurantes" }] : []),
-    ...(canSeeFinancials ? [{ id: "emails", label: "Emails" }] : []),
-    ...(myPay ? [{ id: "meu-pagamento", label: "O meu pagamento" }] : []),
-    ...(canSeeFinancials ? [{ id: "financas", label: "Finanças" }] : []),
-    { id: "despesas", label: "Despesas" },
-  ];
+  // The quick "+ Adicionar despesa" button (header / bottom of the phone screen).
+  const expenseButtonProps = {
+    tourId: id,
+    fornecedores,
+    userRole: expenseRole,
+    chefName: myName,
+    guideName: myName,
+    driverName: myName,
+    logisticsName: myName,
+    decoradorName: myName,
+    roster,
+    tourTeam: [
+      tour.guideName ? { name: tour.guideName, role: "Guia" } : null,
+      tour.chefName  ? { name: tour.chefName,  role: "Chef" } : null,
+      tour.driverName ? { name: tour.driverName, role: "Motorista" } : null,
+      tour.logisticsName ? { name: tour.logisticsName, role: "Logistics" } : null,
+      tour.decoradorName ? { name: tour.decoradorName, role: "Decorador" } : null,
+      ...extraTeamForExpenses
+    ].filter(Boolean) as { name: string; role: string }[],
+  };
 
-  // Resumo: the key fact of each section up top, so the page reads at a glance
-  // and each tile jumps to (and opens) the full section below.
+
+  // ── Index: one row per section with its key fact ──────────────────────────
   const today = new Date().toISOString().slice(0, 10);
   const topTasks = tasks.filter((t) => !t.parentId);
   const openTasks = topTasks.filter((t) => t.status !== "Done");
@@ -308,125 +328,119 @@ async function TourPageContent({
     : null;
   const unpaidRegistrations = registrations.filter((r) => r.paymentStatus !== "Feito").length;
   const honorariosMissing = honorarios.filter((l) => l.status === "missing" && !l.untracked).length;
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
+  const biggestExpense = transactions.reduce<Transaction | null>(
+    (big, t) => (!big || Math.abs(t.totalCost) > Math.abs(big.totalCost) ? t : big),
+    null,
+  );
+  const showEmails = canSeeFinancials && tour.threadIds.length > 0;
+  const showHonorarios = canSeeFinancials && honorarios.length > 0;
 
-  const overview: OverviewItem[] = [
+  const operacao: SectionRow[] = [
     {
       id: "info",
       label: "Info",
-      value: join(tour.numGuests ? `${tour.numGuests} pax` : null, tour.startTime) || tour.serviceName || "—",
-      detail: join(
-        STATUS_LABEL[tour.status ?? ""] ?? tour.status,
-        tour.meetingPoint,
-        tour.dietaryRestrictions && `Alimentar: ${tour.dietaryRestrictions}`,
-        tour.mobilityRestrictions && `Mobilidade: ${tour.mobilityRestrictions}`,
-      ),
-      tone: tour.status === "Cancelled" ? "bad" : tour.status === "Pending" ? "warn" : "default",
+      summary: join(tour.clientName || tour.names, tour.phoneNumber, STATUS_LABEL[tour.status ?? ""] ?? tour.status),
+      value: tour.numGuests ? `${tour.numGuests} pax` : undefined,
+      tone: tour.status === "Cancelled" ? "bad" : "default",
     },
     {
       id: "equipa",
       label: "Equipa",
-      value: roster.length ? plural(roster.length, "pessoa", "pessoas") : "Sem equipa",
-      detail: roster.map((p) => `${EXTRA_ROLE_LABEL[p.role]}: ${p.name.split(" ")[0]}`).join(" · "),
-      tone: roster.length ? "default" : "warn",
+      summary: roster.length
+        ? roster.map((p) => `${p.name.split(" ")[0]} (${EXPENSE_ROLE_LABEL[p.role].toLowerCase()})`).join(" · ")
+        : "Ninguém atribuído",
+      value: roster.length ? String(roster.length) : undefined,
+      tone: roster.length ? "default" : "bad",
     },
     {
       id: "tarefas",
       label: "Tarefas",
-      value: topTasks.length ? `${topTasks.length - openTasks.length}/${topTasks.length} feitas` : "Sem tarefas",
-      detail: join(
-        overdueTasks.length > 0 && `${overdueTasks.length} em atraso`,
-        openTasks[0] && `Próxima: ${openTasks[0].name}`,
-      ),
+      summary: overdueTasks.length
+        ? `${overdueTasks.length} em atraso: ${overdueTasks[0].name}`
+        : openTasks.length
+          ? `Próxima: ${openTasks[0].name}`
+          : topTasks.length ? "Tudo feito" : "Sem tarefas",
+      value: topTasks.length ? `${topTasks.length - openTasks.length}/${topTasks.length}` : undefined,
       tone: overdueTasks.length ? "bad" : topTasks.length && !openTasks.length ? "good" : "default",
     },
     ...(showQuotes ? [{
       id: "orcamentos",
       label: "Orçamentos",
-      value: saleQuotes.length ? plural(saleQuotes.length, "orçamento", "orçamentos") : "Nenhum",
-      detail: saleQuotes[0]?.name,
+      summary: saleQuotes[0]?.name ?? "Nenhum orçamento",
+      value: saleQuotes.length ? String(saleQuotes.length) : undefined,
     }] : []),
     ...(showRegistrations ? [{
       id: "inscricoes",
       label: "Inscrições",
-      value: `${registrations.length}${tour.numGuests ? `/${tour.numGuests}` : ""} inscritos`,
-      detail: unpaidRegistrations ? `${unpaidRegistrations} por pagar` : registrations.length ? "Todos pagos" : undefined,
-      tone: unpaidRegistrations ? "warn" as const : "default" as const,
+      summary: unpaidRegistrations ? `${unpaidRegistrations} por pagar` : registrations.length ? "Todas pagas" : "Sem inscrições",
+      value: `${registrations.length}${tour.numGuests ? `/${tour.numGuests}` : ""}`,
+      tone: unpaidRegistrations ? "bad" as const : "default" as const,
     }] : []),
     ...(steps.length > 0 ? [{
       id: "passos",
-      label: "Passos",
-      value: plural(steps.length, "passo", "passos"),
-      detail: steps.map((st) => st.title).join(" → "),
+      label: "Passos do serviço",
+      summary: steps.map((st) => st.title).join(" → "),
+      value: String(steps.length),
     }] : []),
     ...(restaurants.length > 0 ? [{
       id: "restaurantes",
       label: "Restaurantes",
-      value: plural(restaurants.length, "sugerido", "sugeridos"),
-      detail: openRestaurants !== null ? `${openRestaurants} aberto${openRestaurants === 1 ? "" : "s"} no dia` : undefined,
-      tone: openRestaurants === 0 ? "warn" as const : "default" as const,
+      summary: openRestaurants !== null
+        ? `${openRestaurants} aberto${openRestaurants === 1 ? "" : "s"} no dia${restaurants.length - openRestaurants ? `, ${restaurants.length - openRestaurants} fechado${restaurants.length - openRestaurants === 1 ? "" : "s"}` : ""}`
+        : restaurants.map((r) => r.name).join(" · "),
+      value: String(restaurants.length),
+      tone: openRestaurants === 0 ? "bad" as const : "default" as const,
     }] : []),
-    ...(canSeeFinancials && tour.threadIds.length > 0 ? [{
-      id: "emails",
-      label: "Emails",
-      value: plural(emailThreads, "thread", "threads"),
-      detail: emails[0]?.subject,
+  ];
+
+  const dinheiro: SectionRow[] = [
+    {
+      id: "despesas",
+      label: "Despesas",
+      summary: join(
+        isClosed && "Fechado",
+        transactions.length ? plural(transactions.length, "despesa", "despesas") : "Ainda sem despesas",
+        biggestExpense && `maior: ${biggestExpense.supplier || "—"} €${Math.abs(biggestExpense.totalCost).toFixed(2)}`,
+      ),
+      value: transactions.length ? `€${Math.abs(totalSpent).toFixed(2)}` : undefined,
+    },
+    ...(canSeeFinancials ? [{
+      id: "financas",
+      label: "Finanças",
+      summary: join(`Faturação €${faturacao.toFixed(2)}`, margem !== null && `margem ${margem.toFixed(1)}%`),
+      value: `€${lucro.toFixed(2)}`,
+      tone: lucro < 0 ? "bad" as const : faturacao > 0 ? "good" as const : "default" as const,
+    }] : []),
+    ...(showHonorarios ? [{
+      id: "honorarios",
+      label: "Honorários",
+      summary: honorariosMissing
+        ? `${plural(honorariosMissing, "fatura", "faturas")} em falta`
+        : join(...honorarios.map((l) => `${l.memberName.split(" ")[0]}: ${HONORARIOS_STATUS[l.status].label.toLowerCase()}`)),
+      value: euro(honorarios.reduce((sum, l) => sum + (l.expected ?? 0), 0)),
+      tone: honorariosMissing ? "bad" as const : "default" as const,
     }] : []),
     ...(myPay ? [{
       id: "meu-pagamento",
       label: "O meu pagamento",
+      summary: HONORARIOS_STATUS[myPay.status].label,
       value: euro(myPay.expected),
-      detail: HONORARIOS_STATUS[myPay.status].label,
-      tone: myPay.status === "paid" ? "good" as const : myPay.status === "missing" ? "bad" as const : myPay.status === "invoiced" ? "warn" as const : "default" as const,
+      tone: myPay.status === "paid" ? "good" as const : myPay.status === "missing" ? "bad" as const : "default" as const,
     }] : []),
-    ...(canSeeFinancials ? [{
-      id: "financas",
-      label: "Finanças",
-      value: `Lucro €${lucro.toFixed(2)}`,
-      detail: join(
-        `Faturação €${faturacao.toFixed(2)}`,
-        margem !== null && `Margem ${margem.toFixed(1)}%`,
-        honorariosMissing > 0 && `${honorariosMissing} honorário${honorariosMissing === 1 ? "" : "s"} em falta`,
-      ),
-      tone: lucro < 0 ? "bad" as const : honorariosMissing > 0 ? "warn" as const : "good" as const,
-    }] : []),
-    {
-      id: "despesas",
-      label: "Despesas",
-      value: `€${Math.abs(totalSpent).toFixed(2)}`,
-      detail: join(plural(transactions.length, "despesa", "despesas"), isClosed && "Fechado"),
-    },
   ];
 
-  return (
-    <>
-      {/* Header */}
-      <header data-sticky-header className={`bg-white border-b border-gray-100 sticky ${headerTop} z-20`}>
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link href={backHref} className="text-gray-400 hover:text-gray-700">←</Link>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-base font-semibold text-gray-900 truncate">{tour.saleId}</h1>
-            <p className="text-xs text-gray-500">{formatDate(tour.date, tour.startTime)}</p>
-          </div>
-          {isClosed && (
-            <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full font-medium">
-              Fechado
-            </span>
-          )}
-        </div>
-        <div className="max-w-6xl mx-auto">
-          <SectionNav sections={navSections} embedded variant="light" />
-        </div>
-      </header>
+  const groups: SectionGroup[] = [
+    { label: "Operação", rows: operacao },
+    { label: "Dinheiro", rows: dinheiro },
+    ...(showEmails ? [{
+      label: "Comunicação",
+      rows: [{ id: "emails", label: "Emails", summary: emails[0]?.subject || "Sem emails carregados", value: String(emailThreads) }],
+    }] : []),
+  ];
 
-      <main className="max-w-6xl mx-auto px-4 py-5">
-        <ServiceOverview items={overview} />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-
-          {/* Left column: Service Info + Emails + Team */}
-          <div className="space-y-5">
+  const sections: Record<string, ReactNode> = {
+    info: (
+      <>
             {/* Service Info */}
             <section id="info" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
               {canEditTeam ? (
@@ -512,7 +526,21 @@ async function TourPageContent({
                 </>
               )}
             </section>
-
+            {/* Delete Sale — only admins */}
+            {role === "Admin" && (
+              <DeleteSaleButton
+                action={async () => {
+                  "use server";
+                  await requireRole(["Admin"]);
+                  await deleteSale(id);
+                  redirect("/admin/servicos");
+                }}
+              />
+            )}
+      </>
+    ),
+    equipa: (
+      <>
             {/* Team */}
             <section id="equipa" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
               <div className="px-4 py-3 border-b border-gray-50">
@@ -581,10 +609,16 @@ async function TourPageContent({
                 )}
               </div>
             </section>
-
+      </>
+    ),
+    tarefas: (
+      <>
             {/* Tasks */}
             <div id="tarefas"><TourTaskList tourId={id} tasks={tasks} canManage={canEditTeam} /></div>
-
+      </>
+    ),
+    ...(showQuotes ? { orcamentos: (
+      <>
             {/* Quotes — event services only, Admin only */}
             {showQuotes && (
               <div id="orcamentos"><SaleQuotes
@@ -594,7 +628,10 @@ async function TourPageContent({
                 templates={quoteTemplates.map((t) => ({ id: t.id, name: t.name, serviceId: t.serviceId, pricePerPax: t.totals.pricePerPax }))}
               /></div>
             )}
-
+      </>
+    ) } : {}),
+    ...(showRegistrations ? { inscricoes: (
+      <>
             {/* Registrations — event services only, Admin only */}
             {showRegistrations && (
               <div id="inscricoes"><EventRegistrations
@@ -604,14 +641,16 @@ async function TourPageContent({
                 numGuests={tour.numGuests}
               /></div>
             )}
-
+      </>
+    ) } : {}),
+    ...(steps.length > 0 ? { passos: (
+      <>
             {/* Steps — from the service catalog, visible to everyone */}
             {steps.length > 0 && (
-              <FoldSection
-                id="passos"
-                title="Passos do Serviço"
-                aside={<span className="text-xs text-gray-400">{steps.length}</span>}
-              >
+              <section id="passos" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="px-4 py-3 border-b border-gray-50">
+                  <h2 className="text-sm font-semibold text-gray-700">Passos do Serviço</h2>
+                </div>
                 <ol className="divide-y divide-gray-50">
                   {steps.map((step, i) => (
                     <li key={step.id} className="px-4 py-3 flex items-start gap-3">
@@ -623,20 +662,18 @@ async function TourPageContent({
                     </li>
                   ))}
                 </ol>
-              </FoldSection>
+              </section>
             )}
-
+      </>
+    ) } : {}),
+    ...(restaurants.length > 0 ? { restaurantes: (
+      <>
             {/* Suggested restaurants — from the service catalog, visible to everyone */}
             {restaurants.length > 0 && (
-              <FoldSection
-                id="restaurantes"
-                title="Restaurantes Sugeridos"
-                aside={
-                  <span className="text-xs text-gray-400">
-                    {openRestaurants !== null ? `${openRestaurants}/${restaurants.length} abertos no dia` : restaurants.length}
-                  </span>
-                }
-              >
+              <section id="restaurantes" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="px-4 py-3 border-b border-gray-50">
+                  <h2 className="text-sm font-semibold text-gray-700">Restaurantes Sugeridos</h2>
+                </div>
                 <ul className="divide-y divide-gray-50">
                   {restaurants.map((r) => {
                     const status = tourDate ? getOpenStatusForDate(r.hours, tourDate) : null;
@@ -674,18 +711,44 @@ async function TourPageContent({
                     );
                   })}
                 </ul>
-              </FoldSection>
+              </section>
             )}
-
-            {/* Emails — Super Guide / Admin only */}
-            {canSeeFinancials && <SaleEmails id="emails" emails={emails} threadIds={tour.threadIds} defaultOpen={false} />}
-          </div>
-
-          {/* Right column: KPIs + Earnings + Expenses + Actions */}
-          <div className="space-y-5">
-            {/* Team member's own pay for this service */}
-            {myPay && <div id="meu-pagamento"><MyPayCard line={myPay} /></div>}
-
+      </>
+    ) } : {}),
+    despesas: (
+      <>
+            {/* Expenses */}
+            <section id="despesas">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-sm font-semibold text-gray-700">
+                  Despesas
+                  <span className="ml-2 text-gray-400 font-normal">
+                    €{totalSpent.toFixed(2)}
+                  </span>
+                </h2>
+              </div>
+              <ExpenseList transactions={transactions} tourId={id} isClosed={isClosed} fornecedores={fornecedores} guideName={tour.guideName} chefName={tour.chefName} driverName={tour.driverName} logisticsName={tour.logisticsName} decoradorName={tour.decoradorName} memberNames={memberNames} extraTeam={extraTeamForExpenses} roster={roster} userRole={role} splits={splits} />
+            </section>
+            {/* Close Tour — only admins */}
+            {!isClosed && role === "Admin" && (
+              <form
+                action={async () => {
+                  "use server";
+                  await closeTourAction(id);
+                }}
+              >
+                <button
+                  type="submit"
+                  className="w-full bg-ink text-white font-semibold py-3.5 rounded-2xl text-sm hover:bg-port transition-colors active:scale-[0.98] tracking-wide"
+                >
+                  Fechar Serviço e Despesas
+                </button>
+              </form>
+            )}
+      </>
+    ),
+    ...(canSeeFinancials ? { financas: (
+      <>
             {/* Finance: KPIs, cost categories, honorários, earnings */}
             <div id="financas" className="space-y-5">
               {/* Financial KPIs — Super Guide / Admin only */}
@@ -708,14 +771,10 @@ async function TourPageContent({
 
               {/* Custos por Categoria — Admin only */}
               {role === "Admin" && categoryBreakdown.length > 0 && (
-                <FoldSection
-                  title="Custos por Categoria"
-                  aside={
-                    <span className="text-xs text-gray-400 truncate max-w-[10rem]">
-                      {categoryBreakdown[0].label} {Math.abs(totalSpent) > 0 ? `${((categoryBreakdown[0].total / Math.abs(totalSpent)) * 100).toFixed(0)}%` : ""}
-                    </span>
-                  }
-                >
+                <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                  <div className="px-4 py-3 border-b border-gray-50">
+                    <h2 className="text-sm font-semibold text-gray-700">Custos por Categoria</h2>
+                  </div>
                   <ul className="divide-y divide-gray-50">
                     {categoryBreakdown.map(({ label, total, subs }) => (
                       <li key={label} className="px-4 py-2.5">
@@ -762,11 +821,9 @@ async function TourPageContent({
                       </li>
                     ))}
                   </ul>
-                </FoldSection>
+                </section>
               )}
 
-              {/* Honorários per team member — Super Guide / Admin only */}
-              {canSeeFinancials && <HonorariosPanel lines={honorarios} />}
 
               {/* Earning transactions — Super Guide / Admin only */}
               {canSeeFinancials && (
@@ -779,72 +836,84 @@ async function TourPageContent({
                 />
               )}
             </div>
+      </>
+    ) } : {}),
+    ...(showHonorarios ? { honorarios: <HonorariosPanel lines={honorarios} /> } : {}),
+    ...(myPay ? { "meu-pagamento": (
+      <>
+            {/* Team member's own pay for this service */}
+            {myPay && <div id="meu-pagamento"><MyPayCard line={myPay} /></div>}
+      </>
+    ) } : {}),
+    ...(showEmails ? { emails: (
+      <>
+            {/* Emails — Super Guide / Admin only */}
+            {canSeeFinancials && <div id="emails"><SaleEmails emails={emails} threadIds={tour.threadIds} /></div>}
+      </>
+    ) } : {}),
+  };
 
-            {/* Expenses */}
-            <section id="despesas">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold text-gray-700">
-                  Despesas
-                  <span className="ml-2 text-gray-400 font-normal">
-                    €{totalSpent.toFixed(2)}
-                  </span>
-                </h2>
-                {!isClosed && (
-                  <AddExpenseButton
-                    tourId={id}
-                    fornecedores={fornecedores}
-                    userRole={expenseRole}
-                    chefName={myName}
-                    guideName={myName}
-                    driverName={myName}
-                    logisticsName={myName}
-                    decoradorName={myName}
-                    roster={roster}
-                    tourTeam={[
-                      tour.guideName ? { name: tour.guideName, role: "Guia" } : null,
-                      tour.chefName  ? { name: tour.chefName,  role: "Chef" } : null,
-                      tour.driverName ? { name: tour.driverName, role: "Motorista" } : null,
-                      tour.logisticsName ? { name: tour.logisticsName, role: "Logistics" } : null,
-                      tour.decoradorName ? { name: tour.decoradorName, role: "Decorador" } : null,
-                      ...extraTeamForExpenses,
-                    ].filter(Boolean) as { name: string; role: string }[]}
-                  />
-                )}
-              </div>
-              <ExpenseList transactions={transactions} tourId={id} isClosed={isClosed} fornecedores={fornecedores} guideName={tour.guideName} chefName={tour.chefName} driverName={tour.driverName} logisticsName={tour.logisticsName} decoradorName={tour.decoradorName} memberNames={memberNames} extraTeam={extraTeamForExpenses} roster={roster} userRole={role} splits={splits} />
-            </section>
-
-            {/* Close Tour — only admins */}
-            {!isClosed && role === "Admin" && (
-              <form
-                action={async () => {
-                  "use server";
-                  await closeTourAction(id);
-                }}
-              >
-                <button
-                  type="submit"
-                  className="w-full bg-ink text-white font-semibold py-3.5 rounded-2xl text-sm hover:bg-port transition-colors active:scale-[0.98] tracking-wide"
-                >
-                  Fechar Serviço e Despesas
-                </button>
-              </form>
-            )}
-
-            {/* Delete Sale — only admins */}
-            {role === "Admin" && (
-              <DeleteSaleButton
-                action={async () => {
-                  "use server";
-                  await requireRole(["Admin"]);
-                  await deleteSale(id);
-                  redirect("/admin/servicos");
-                }}
-              />
-            )}
-          </div>
-
+  // ── Essentials card: what everyone needs before opening anything ───────────
+  const alerts = [
+    tour.notes,
+    tour.dietaryRestrictions && `Alimentar: ${tour.dietaryRestrictions}`,
+    tour.mobilityRestrictions && `Mobilidade: ${tour.mobilityRestrictions}`,
+  ].filter(Boolean).join("\n");
+  const hero = (
+    <section className="bg-brand text-white rounded-3xl p-5 shadow-sm">
+      <p className="text-sm text-white/80 truncate">{join(tour.serviceName, tour.clientName) || tour.saleId}</p>
+      <p className="mt-1 text-2xl font-bold tracking-tight first-letter:uppercase">{heroDate(tour.date, tour.startTime, tour.endTime)}</p>
+      <p className="mt-1 text-[15px]">
+        {join(tour.numGuests ? `${tour.numGuests} pax` : null, tour.meetingPoint) || "—"}
+      </p>
+      {alerts && (
+        <p className="mt-3 rounded-xl bg-white/15 px-3 py-2.5 text-sm font-semibold whitespace-pre-line line-clamp-4">{alerts}</p>
+      )}
+      {(tour.phoneNumber || tour.meetingPoint) && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {tour.phoneNumber && (
+            <a
+              href={`tel:${tour.phoneNumber}`}
+              className="h-11 flex items-center justify-center rounded-xl bg-white text-ink text-sm font-semibold hover:bg-gray-100 transition-colors"
+            >
+              Ligar ao cliente
+            </a>
+          )}
+          {tour.meetingPoint && (
+            <MapsLink
+              location={tour.meetingPoint}
+              className="h-11 flex items-center justify-center rounded-xl bg-white/15 text-white text-sm font-semibold hover:bg-white/25 transition-colors"
+            >
+              Mapa
+            </MapsLink>
+          )}
         </div>
+      )}
+    </section>
+  );
+
+  return (
+    <>
+      {/* Header */}
+      <header className={`bg-white border-b border-gray-100 sticky ${headerTop} z-20`}>
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
+          <Link href={backHref} className="text-gray-400 hover:text-gray-700">←</Link>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-base font-semibold text-gray-900 truncate">{tour.saleId}</h1>
+            <p className="text-xs text-gray-500">{formatDate(tour.date, tour.startTime)}</p>
+          </div>
+          {isClosed ? (
+            <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full font-medium">
+              Fechado
+            </span>
+          ) : (
+            <AddExpenseButton {...expenseButtonProps} variant="page" avoidCorner={role === "Admin"} />
+          )}
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 py-5">
+        <ServiceSections hero={hero} groups={groups} sections={sections} defaultWide="despesas" />
       </main>
     </>
   );

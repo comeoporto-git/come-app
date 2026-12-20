@@ -1,6 +1,6 @@
 "use client";
 
-export function MapsLink({ location }: { location: string }) {
+export function MapsLink({ location, className, children }: { location: string; className?: string; children?: React.ReactNode }) {
   const encoded = encodeURIComponent(location);
   // Fallback href — used by crawlers, right-click → open in tab, JS disabled
   const googleUrl = `https://www.google.com/maps/search/?api=1&query=${encoded}`;
@@ -20,9 +20,9 @@ export function MapsLink({ location }: { location: string }) {
     <a
       href={googleUrl}
       onClick={handleClick}
-      className="text-sm text-brand font-medium hover:underline flex items-center gap-1"
+      className={className ?? "text-sm text-brand font-medium hover:underline flex items-center gap-1"}
     >
-      {location}
+      {children ?? location}
     </a>
   );
 }
