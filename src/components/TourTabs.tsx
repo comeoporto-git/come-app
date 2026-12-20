@@ -428,7 +428,7 @@ export function TourTabs({
   const hasActiveFilters =
     filters.status.length > 0 || filters.team.length > 0 || filters.serviceType.length > 0;
 
-  // Wheel effect: cards turn on a drum as they move away from the middle of the screen.
+  // Wheel effect: cards ride along an arc as they move away from the focus point.
   const listRef = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const list = listRef.current;
@@ -437,7 +437,7 @@ export function TourTabs({
     let frame = 0;
     function update() {
       frame = 0;
-      // The drum's front face sits a little above the middle, where today opens.
+      // The focus point sits a little above the middle, where today opens.
       const focus = window.innerHeight * 0.4;
       const half = window.innerHeight / 2;
       for (const el of Array.from(list!.children) as HTMLElement[]) {
@@ -445,7 +445,10 @@ export function TourTabs({
         if (r.bottom < -200 || r.top > window.innerHeight + 200) continue;
         const d = Math.max(-1, Math.min(1, (r.top + r.height / 2 - focus) / (half + r.height / 2)));
         const a = Math.abs(d);
-        el.style.transform = `perspective(900px) rotateX(${(-d * 38).toFixed(2)}deg) scale(${(1 - a * 0.1).toFixed(3)})`;
+        // Slide left along an arc (no tilt, no resize): every card keeps the same shape.
+        // At most 15px, so it stays inside the page padding and never adds sideways scroll.
+        const angle = d * (Math.PI / 3);
+        el.style.transform = `translateX(${(-30 * (1 - Math.cos(angle))).toFixed(1)}px)`;
         // filter, not opacity, so it stacks on the dimming of cancelled cards.
         el.style.filter = `opacity(${(1 - a * a * 0.55).toFixed(3)})`;
       }
