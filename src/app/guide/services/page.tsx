@@ -106,6 +106,7 @@ export default async function GuideDashboard() {
             taskCounts={taskCounts}
             canManageTasks={canManageTasks}
             myRates={myRates}
+            stickyTop="top-[52px]"
           />
         </section>
       </main>

@@ -40,6 +40,7 @@ export default async function AdminToursPage() {
             past={pastTours}
             teamMap={teamMap}
             showFilters={session.user.role === "Admin"}
+            stickyTop="top-12 md:top-0"
             taskCounts={taskCounts}
             canManageTasks
           />
