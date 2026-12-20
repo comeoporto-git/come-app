@@ -4,6 +4,20 @@ import { useEffect, useRef, useState } from "react";
 
 export type SectionNavItem = { id: string; label: string };
 
+/**
+ * Scrolls to a section, opening it (and any folded <details> around it) first,
+ * so it lands just below the sticky header marked `data-sticky-header`.
+ */
+export function jumpToSection(id: string, offset?: number) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) d.open = true;
+  const header = document.querySelector<HTMLElement>("[data-sticky-header]");
+  const pinned = offset ?? (header ? header.getBoundingClientRect().bottom : 0);
+  const top = el.getBoundingClientRect().top + window.scrollY - pinned - 12;
+  window.scrollTo({ top, behavior: "smooth" });
+}
+
 type Props = {
   sections: SectionNavItem[];
   /**
@@ -84,10 +98,7 @@ export function SectionNav({ sections, topClass = "top-0", embedded = false, var
   }, [active]);
 
   function go(id: string) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const top = el.getBoundingClientRect().top + window.scrollY - pinnedBottom() - 12;
-    window.scrollTo({ top, behavior: "smooth" });
+    jumpToSection(id, pinnedBottom());
     setActive(id);
   }
 

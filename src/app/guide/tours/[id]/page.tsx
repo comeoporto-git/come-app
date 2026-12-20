@@ -39,10 +39,12 @@ import { getSaleEmails } from "@/lib/integration";
 import { getQuoteList } from "@/lib/eventQuotesData";
 import { SaleQuotes } from "@/components/quotes/SaleQuotes";
 import { getHonorariosForSale, getAgreedRatesForSale, getDefaultRatesForService } from "@/lib/teamPay";
-import { HonorariosPanel, MyPayCard } from "@/components/HonorariosPanel";
+import { HonorariosPanel, MyPayCard, HONORARIOS_STATUS, euro } from "@/components/HonorariosPanel";
 import { requireRole } from "@/lib/authz";
 import { isMemberOnSale } from "@/lib/notion";
 import { SectionNav } from "@/components/SectionNav";
+import { FoldSection } from "@/components/FoldSection";
+import { ServiceOverview, type OverviewItem } from "@/components/ServiceOverview";
 
 function formatDate(iso: string | null, startTime: string | null): string {
   if (!iso) return "—";
@@ -91,6 +93,10 @@ function computeCategoryBreakdown(
     subs: somarPor(parts.filter((p) => p.label === c.label), (p) => p.sub, (p) => p.amount),
   }));
 }
+
+const STATUS_LABEL: Record<string, string> = {
+  Confirmed: "Confirmado", Pending: "Pendente", Cancelled: "Cancelado",
+};
 
 const TEAM_SLOT_ROLES: ReadonlyArray<TeamSlotRole> = ["Guide", "Chef", "Driver", "Logistics", "Decorador"];
 
@@ -290,10 +296,113 @@ async function TourPageContent({
     { id: "despesas", label: "Despesas" },
   ];
 
+  // Resumo: the key fact of each section up top, so the page reads at a glance
+  // and each tile jumps to (and opens) the full section below.
+  const today = new Date().toISOString().slice(0, 10);
+  const topTasks = tasks.filter((t) => !t.parentId);
+  const openTasks = topTasks.filter((t) => t.status !== "Done");
+  const overdueTasks = openTasks.filter((t) => t.dueDate && t.dueDate < today);
+  const emailThreads = new Set(emails.map((e) => e.threadId)).size || tour.threadIds.length;
+  const openRestaurants = tourDate
+    ? restaurants.filter((r) => !getOpenStatusForDate(r.hours, tourDate).closed).length
+    : null;
+  const unpaidRegistrations = registrations.filter((r) => r.paymentStatus !== "Feito").length;
+  const honorariosMissing = honorarios.filter((l) => l.status === "missing" && !l.untracked).length;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const join = (...parts: (string | null | undefined | false)[]) => parts.filter(Boolean).join(" · ");
+
+  const overview: OverviewItem[] = [
+    {
+      id: "info",
+      label: "Info",
+      value: join(tour.numGuests ? `${tour.numGuests} pax` : null, tour.startTime) || tour.serviceName || "—",
+      detail: join(
+        STATUS_LABEL[tour.status ?? ""] ?? tour.status,
+        tour.meetingPoint,
+        tour.dietaryRestrictions && `Alimentar: ${tour.dietaryRestrictions}`,
+        tour.mobilityRestrictions && `Mobilidade: ${tour.mobilityRestrictions}`,
+      ),
+      tone: tour.status === "Cancelled" ? "bad" : tour.status === "Pending" ? "warn" : "default",
+    },
+    {
+      id: "equipa",
+      label: "Equipa",
+      value: roster.length ? plural(roster.length, "pessoa", "pessoas") : "Sem equipa",
+      detail: roster.map((p) => `${EXTRA_ROLE_LABEL[p.role]}: ${p.name.split(" ")[0]}`).join(" · "),
+      tone: roster.length ? "default" : "warn",
+    },
+    {
+      id: "tarefas",
+      label: "Tarefas",
+      value: topTasks.length ? `${topTasks.length - openTasks.length}/${topTasks.length} feitas` : "Sem tarefas",
+      detail: join(
+        overdueTasks.length > 0 && `${overdueTasks.length} em atraso`,
+        openTasks[0] && `Próxima: ${openTasks[0].name}`,
+      ),
+      tone: overdueTasks.length ? "bad" : topTasks.length && !openTasks.length ? "good" : "default",
+    },
+    ...(showQuotes ? [{
+      id: "orcamentos",
+      label: "Orçamentos",
+      value: saleQuotes.length ? plural(saleQuotes.length, "orçamento", "orçamentos") : "Nenhum",
+      detail: saleQuotes[0]?.name,
+    }] : []),
+    ...(showRegistrations ? [{
+      id: "inscricoes",
+      label: "Inscrições",
+      value: `${registrations.length}${tour.numGuests ? `/${tour.numGuests}` : ""} inscritos`,
+      detail: unpaidRegistrations ? `${unpaidRegistrations} por pagar` : registrations.length ? "Todos pagos" : undefined,
+      tone: unpaidRegistrations ? "warn" as const : "default" as const,
+    }] : []),
+    ...(steps.length > 0 ? [{
+      id: "passos",
+      label: "Passos",
+      value: plural(steps.length, "passo", "passos"),
+      detail: steps.map((st) => st.title).join(" → "),
+    }] : []),
+    ...(restaurants.length > 0 ? [{
+      id: "restaurantes",
+      label: "Restaurantes",
+      value: plural(restaurants.length, "sugerido", "sugeridos"),
+      detail: openRestaurants !== null ? `${openRestaurants} aberto${openRestaurants === 1 ? "" : "s"} no dia` : undefined,
+      tone: openRestaurants === 0 ? "warn" as const : "default" as const,
+    }] : []),
+    ...(canSeeFinancials && tour.threadIds.length > 0 ? [{
+      id: "emails",
+      label: "Emails",
+      value: plural(emailThreads, "thread", "threads"),
+      detail: emails[0]?.subject,
+    }] : []),
+    ...(myPay ? [{
+      id: "meu-pagamento",
+      label: "O meu pagamento",
+      value: euro(myPay.expected),
+      detail: HONORARIOS_STATUS[myPay.status].label,
+      tone: myPay.status === "paid" ? "good" as const : myPay.status === "missing" ? "bad" as const : myPay.status === "invoiced" ? "warn" as const : "default" as const,
+    }] : []),
+    ...(canSeeFinancials ? [{
+      id: "financas",
+      label: "Finanças",
+      value: `Lucro €${lucro.toFixed(2)}`,
+      detail: join(
+        `Faturação €${faturacao.toFixed(2)}`,
+        margem !== null && `Margem ${margem.toFixed(1)}%`,
+        honorariosMissing > 0 && `${honorariosMissing} honorário${honorariosMissing === 1 ? "" : "s"} em falta`,
+      ),
+      tone: lucro < 0 ? "bad" as const : honorariosMissing > 0 ? "warn" as const : "good" as const,
+    }] : []),
+    {
+      id: "despesas",
+      label: "Despesas",
+      value: `€${Math.abs(totalSpent).toFixed(2)}`,
+      detail: join(plural(transactions.length, "despesa", "despesas"), isClosed && "Fechado"),
+    },
+  ];
+
   return (
     <>
       {/* Header */}
-      <header className={`bg-white border-b border-gray-100 sticky ${headerTop} z-20`}>
+      <header data-sticky-header className={`bg-white border-b border-gray-100 sticky ${headerTop} z-20`}>
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
           <Link href={backHref} className="text-gray-400 hover:text-gray-700">←</Link>
           <div className="flex-1 min-w-0">
@@ -312,6 +421,8 @@ async function TourPageContent({
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-5">
+        <ServiceOverview items={overview} />
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
 
           {/* Left column: Service Info + Emails + Team */}
@@ -496,10 +607,11 @@ async function TourPageContent({
 
             {/* Steps — from the service catalog, visible to everyone */}
             {steps.length > 0 && (
-              <section id="passos" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <div className="px-4 py-3 border-b border-gray-50">
-                  <h2 className="text-sm font-semibold text-gray-700">Passos do Serviço</h2>
-                </div>
+              <FoldSection
+                id="passos"
+                title="Passos do Serviço"
+                aside={<span className="text-xs text-gray-400">{steps.length}</span>}
+              >
                 <ol className="divide-y divide-gray-50">
                   {steps.map((step, i) => (
                     <li key={step.id} className="px-4 py-3 flex items-start gap-3">
@@ -511,15 +623,20 @@ async function TourPageContent({
                     </li>
                   ))}
                 </ol>
-              </section>
+              </FoldSection>
             )}
 
             {/* Suggested restaurants — from the service catalog, visible to everyone */}
             {restaurants.length > 0 && (
-              <section id="restaurantes" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <div className="px-4 py-3 border-b border-gray-50">
-                  <h2 className="text-sm font-semibold text-gray-700">Restaurantes Sugeridos</h2>
-                </div>
+              <FoldSection
+                id="restaurantes"
+                title="Restaurantes Sugeridos"
+                aside={
+                  <span className="text-xs text-gray-400">
+                    {openRestaurants !== null ? `${openRestaurants}/${restaurants.length} abertos no dia` : restaurants.length}
+                  </span>
+                }
+              >
                 <ul className="divide-y divide-gray-50">
                   {restaurants.map((r) => {
                     const status = tourDate ? getOpenStatusForDate(r.hours, tourDate) : null;
@@ -557,11 +674,11 @@ async function TourPageContent({
                     );
                   })}
                 </ul>
-              </section>
+              </FoldSection>
             )}
 
             {/* Emails — Super Guide / Admin only */}
-            {canSeeFinancials && <div id="emails"><SaleEmails emails={emails} threadIds={tour.threadIds} /></div>}
+            {canSeeFinancials && <SaleEmails id="emails" emails={emails} threadIds={tour.threadIds} defaultOpen={false} />}
           </div>
 
           {/* Right column: KPIs + Earnings + Expenses + Actions */}
@@ -591,10 +708,14 @@ async function TourPageContent({
 
               {/* Custos por Categoria — Admin only */}
               {role === "Admin" && categoryBreakdown.length > 0 && (
-                <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                  <div className="px-4 py-3 border-b border-gray-50">
-                    <h2 className="text-sm font-semibold text-gray-700">Custos por Categoria</h2>
-                  </div>
+                <FoldSection
+                  title="Custos por Categoria"
+                  aside={
+                    <span className="text-xs text-gray-400 truncate max-w-[10rem]">
+                      {categoryBreakdown[0].label} {Math.abs(totalSpent) > 0 ? `${((categoryBreakdown[0].total / Math.abs(totalSpent)) * 100).toFixed(0)}%` : ""}
+                    </span>
+                  }
+                >
                   <ul className="divide-y divide-gray-50">
                     {categoryBreakdown.map(({ label, total, subs }) => (
                       <li key={label} className="px-4 py-2.5">
@@ -641,7 +762,7 @@ async function TourPageContent({
                       </li>
                     ))}
                   </ul>
-                </section>
+                </FoldSection>
               )}
 
               {/* Honorários per team member — Super Guide / Admin only */}

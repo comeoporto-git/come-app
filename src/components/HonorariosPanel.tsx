@@ -1,3 +1,4 @@
+import { FoldSection } from "@/components/FoldSection";
 import type { HonorariosLine, HonorariosStatus } from "@/lib/teamPay";
 import { ROLE_LABEL } from "@/lib/teamPay";
 
@@ -27,18 +28,14 @@ export function HonorariosPanel({ lines }: { lines: HonorariosLine[] }) {
   const missing = lines.filter((l) => l.status === "missing" && !l.untracked).length;
   const total = lines.reduce((s, l) => s + (l.expected ?? 0), 0);
   return (
-    <section className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-      <div className="px-4 py-3 border-b border-gray-50 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-gray-700">
-          Honorários da Equipa
-          <span className="ml-2 text-gray-400 font-normal">{euro(total)}</span>
-        </h2>
-        {missing > 0 && (
-          <span className="text-xs bg-red-500 text-white font-bold px-2.5 py-0.5 rounded-full">
-            {missing} em falta
-          </span>
-        )}
-      </div>
+    <FoldSection
+      title={<>Honorários da Equipa<span className="ml-2 text-gray-400 font-normal">{euro(total)}</span></>}
+      aside={missing > 0 && (
+        <span className="text-xs bg-red-500 text-white font-bold px-2.5 py-0.5 rounded-full">
+          {missing} em falta
+        </span>
+      )}
+    >
       <ul className="divide-y divide-gray-50">
         {lines.map((l) => {
           const st = statusOf(l);
@@ -66,7 +63,7 @@ export function HonorariosPanel({ lines }: { lines: HonorariosLine[] }) {
           );
         })}
       </ul>
-    </section>
+    </FoldSection>
   );
 }
 
