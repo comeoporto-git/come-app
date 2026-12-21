@@ -341,7 +341,8 @@ export async function gmailSignature(token: string): Promise<string> {
   }
 }
 
-export async function sendReply(token: string, r: OutgoingReply): Promise<{ id: string; threadId: string }> {
+/** The reply as a raw RFC 2822 message (base64url), with the Gmail signature appended. */
+async function buildReplyRaw(token: string, r: OutgoingReply): Promise<string> {
   const signature = await gmailSignature(token);
   if (signature) r = { ...r, html: `${r.html}\n<br><div class="gmail_signature">${signature}</div>` };
   const boundary = `come_${crypto.randomUUID().replace(/-/g, "")}`;
@@ -368,11 +369,28 @@ export async function sendReply(token: string, r: OutgoingReply): Promise<{ id: 
     wrap76(Buffer.from(r.html, "utf8").toString("base64")),
     `--${boundary}--`,
   ];
-  const raw = Buffer.from(lines.join("\r\n"), "utf8").toString("base64url");
+  return Buffer.from(lines.join("\r\n"), "utf8").toString("base64url");
+}
+
+export async function sendReply(token: string, r: OutgoingReply): Promise<{ id: string; threadId: string }> {
+  const raw = await buildReplyRaw(token, r);
   return gmail<{ id: string; threadId: string }>(token, "/messages/send", {
     method: "POST",
     body: JSON.stringify({ raw, threadId: r.threadId }),
   });
+}
+
+/**
+ * Saves the reply as a Gmail draft in the same thread, to be finished in Gmail
+ * (attachments, last edits) and sent from there. Nothing is sent.
+ */
+export async function createReplyDraft(token: string, r: OutgoingReply): Promise<{ draftId: string; messageId: string; threadId: string }> {
+  const raw = await buildReplyRaw(token, r);
+  const d = await gmail<{ id: string; message: { id: string; threadId: string } }>(token, "/drafts", {
+    method: "POST",
+    body: JSON.stringify({ message: { raw, threadId: r.threadId } }),
+  });
+  return { draftId: d.id, messageId: d.message.id, threadId: d.message.threadId };
 }
 
 /** Mark the thread read once it has been handled in the app. */

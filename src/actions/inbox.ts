@@ -7,7 +7,7 @@ import { auth } from "@/lib/auth";
 import { supabase, createTransaction, findOrCreateFornecedor, isSplitPart, updateTransactionRow } from "@/lib/notion";
 import { categorizeLater } from "@/lib/despesaCategoriasServer";
 import { getGoogleToken, GMAIL_SCOPE } from "@/lib/google-token";
-import { sendReply, markThreadRead, trashThread } from "@/lib/gmail";
+import { sendReply, createReplyDraft, gmailThreadUrl, markThreadRead, trashThread } from "@/lib/gmail";
 import { learnFromDecision, GUIDE_SECTIONS, detectGuideConflicts, resolveGuideConflict } from "@/lib/companyGuide";
 
 /** After any change to the guide, look for contradictions in the background. */
@@ -181,7 +181,8 @@ function stripOldSignature(html: string): string {
     .replace(/(<br\s*\/?>\s*)+<\/p>/gi, "</p>");
 }
 
-async function execReply(p: ReplyPayload, sessionUserId: string, threadRowId: string | null, saleId: string | null, senderName?: string | null) {
+/** Checks the reply and fills in {{NOME}}; throws when it can't go out as it is. */
+function prepareReply(p: ReplyPayload, senderName?: string | null): ReplyPayload {
   if (!p.to?.trim()) throw new Error("Falta o destinatário");
   // Sign with the name of the person approving when the draft didn't know who replies.
   const first = (senderName ?? "").trim();
@@ -193,16 +194,26 @@ async function execReply(p: ReplyPayload, sessionUserId: string, threadRowId: st
   }
   if (!p.body_html?.trim()) throw new Error("A resposta está vazia");
   if (p.body_html.includes("{{TABELA_PRECOS}}")) throw new Error("A resposta ainda tem o marcador {{TABELA_PRECOS}}");
+  return p;
+}
+
+function outgoing(p: ReplyPayload) {
+  return { threadId: p.gmail_thread_id, to: p.to, cc: p.cc, subject: p.subject, html: p.body_html, inReplyTo: p.in_reply_to, references: p.references };
+}
+
+/** Saves the reply as a draft in the Gmail thread, to add attachments and send from Gmail. */
+async function execReplyDraft(p: ReplyPayload, sessionUserId: string, saleId: string | null, senderName?: string | null) {
+  p = prepareReply(p, senderName);
   const token = await gmailToken(sessionUserId);
-  const sent = await sendReply(token, {
-    threadId: p.gmail_thread_id,
-    to: p.to,
-    cc: p.cc,
-    subject: p.subject,
-    html: p.body_html,
-    inReplyTo: p.in_reply_to,
-    references: p.references,
-  });
+  const d = await createReplyDraft(token, outgoing(p));
+  if (saleId) await linkThreadToSale(saleId, p.gmail_thread_id);
+  return { draft: true, gmail_draft_id: d.draftId, gmail_message_id: d.messageId, gmail_url: gmailThreadUrl(d.threadId) };
+}
+
+async function execReply(p: ReplyPayload, sessionUserId: string, threadRowId: string | null, saleId: string | null, senderName?: string | null) {
+  p = prepareReply(p, senderName);
+  const token = await gmailToken(sessionUserId);
+  const sent = await sendReply(token, outgoing(p));
   await markThreadRead(token, p.gmail_thread_id).catch(() => {});
   if (threadRowId) {
     await supabase.from("inbox_threads").update({
@@ -367,6 +378,7 @@ export async function acceptSuggestionAction(
   id: string,
   edited?: unknown,
   feedback?: string,
+  opts?: { asDraft?: boolean },
 ): Promise<Result<{ result: unknown }>> {
   let session;
   try {
@@ -380,10 +392,17 @@ export async function acceptSuggestionAction(
 
   const payload = (edited ?? s.payload) as never;
   const modified = edited !== undefined && stable(edited) !== stable(s.payload);
+  const asDraft = !!opts?.asDraft && s.kind === "reply";
   try {
     let result: unknown;
     switch (s.kind as SuggestionKind) {
       case "reply": {
+        if (asDraft) {
+          // Nothing is sent yet: the thread stays waiting for our reply, and is
+          // read again once the draft is sent from Gmail.
+          result = await execReplyDraft(payload, session.user.id, s.sale_id, session.user.name);
+          break;
+        }
         result = await execReply(payload, session.user.id, s.thread_id, s.sale_id, session.user.name);
         const threadId = (payload as ReplyPayload).gmail_thread_id;
         const uid = await ownerUserId(session.user.id);
@@ -410,7 +429,7 @@ export async function acceptSuggestionAction(
       default: throw new Error(`Tipo desconhecido: ${s.kind}`);
     }
     // Tasks this action did (register the expense, send the guide's name…) are closed.
-    if (s.kind !== "guide_entry") {
+    if (s.kind !== "guide_entry" && !asDraft) {
       try {
         const saleId = s.sale_id ?? ((result as { sale_id?: string } | null)?.sale_id ?? null);
         const closed = await closeTasksDoneByAction({ threadRowId: s.thread_id, saleId, kind: s.kind, title: s.title, payload });
@@ -434,6 +453,9 @@ export async function acceptSuggestionAction(
       const { count } = await supabase.from("inbox_suggestions").select("id", { count: "exact", head: true }).eq("thread_id", s.thread_id).eq("status", "pending");
       if (!count && s.kind !== "reply" && s.kind !== "record_change") {
         await supabase.from("inbox_threads").update({ status: "done" }).eq("id", s.thread_id).eq("status", "awaiting_approval");
+      }
+      if (!count && asDraft) {
+        await supabase.from("inbox_threads").update({ status: "needs_reply" }).eq("id", s.thread_id).eq("status", "awaiting_approval");
       }
     }
 

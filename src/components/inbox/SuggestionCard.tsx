@@ -406,6 +406,12 @@ function RecordChangeView({ p, editing, set, createdId }: { p: AnyPayload; editi
 }
 
 /** Where the result of an accepted proposal lives (the new sale, the expense…). */
+/** For a reply saved as a Gmail draft: the thread in Gmail. */
+function draftResultUrl(s: InboxSuggestion): string | null {
+  const r = (s as unknown as { result?: Record<string, unknown> | null }).result ?? null;
+  return s.kind === "reply" && r?.draft === true && typeof r.gmail_url === "string" ? r.gmail_url : null;
+}
+
 function resultUrl(s: InboxSuggestion): string | null {
   const r = (s as unknown as { result?: Record<string, unknown> | null }).result ?? null;
   const p = ((s.final_payload ?? s.payload) ?? {}) as Record<string, unknown>;
@@ -427,6 +433,7 @@ export function SuggestionCard({ s, saleOptions }: { s: InboxSuggestion; saleOpt
   const [rejecting, setRejecting] = useState(false);
   const [error, setError] = useState<string | null>(s.status === "failed" ? s.error : null);
   const [done, setDone] = useState<string | null>(null);
+  const [draftUrl, setDraftUrl] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -456,6 +463,30 @@ export function SuggestionCard({ s, saleOptions }: { s: InboxSuggestion; saleOpt
     });
   }
 
+  /** Saves the reply as a Gmail draft and opens the thread, to add attachments and send from Gmail. */
+  function saveDraft() {
+    setError(null);
+    const payload = currentPayload();
+    const changed = JSON.stringify(payload) !== JSON.stringify(s.payload);
+    // Opened now, while the click still counts, so the browser doesn't block it.
+    const tab = window.open("about:blank", "_blank");
+    start(async () => {
+      const r = await acceptSuggestionAction(s.id, changed ? payload : undefined, feedback || undefined, { asDraft: true });
+      if ("error" in r && r.error) {
+        tab?.close();
+        setError(r.error);
+        return;
+      }
+      if (!("result" in r)) return;
+      const url = (r.result as { gmail_url?: string } | null)?.gmail_url ?? null;
+      if (url && tab) tab.location.href = url;
+      else tab?.close();
+      setDraftUrl(url);
+      setDone("Rascunho criado no Gmail — acrescenta os anexos e envia a partir de lá.");
+      router.refresh();
+    });
+  }
+
   function reject() {
     setError(null);
     start(async () => {
@@ -472,6 +503,9 @@ export function SuggestionCard({ s, saleOptions }: { s: InboxSuggestion; saleOpt
         {s.source === "chat" && <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">COME AI</span>}
         <p className="text-[13px] font-semibold flex-1 min-w-0 truncate">{s.title}</p>
         {!actionable && <span className="text-[11px] text-gray-400">{STATUS_LABEL[s.status] ?? s.status}</span>}
+        {!actionable && (s.status === "accepted" || s.status === "modified") && draftResultUrl(s) && (
+          <a href={draftResultUrl(s)!} target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-blue-600 hover:underline">Rascunho no Gmail ↗</a>
+        )}
         {!actionable && (s.status === "accepted" || s.status === "modified") && resultUrl(s) && (
           <Link href={resultUrl(s)!} className="text-[11px] font-semibold text-blue-600 hover:underline">Abrir ↗</Link>
         )}
@@ -512,6 +546,16 @@ export function SuggestionCard({ s, saleOptions }: { s: InboxSuggestion; saleOpt
                 <button disabled={pending} onClick={accept} className="text-[13px] font-semibold text-white bg-ink hover:bg-port px-4 py-1.5 rounded-xl disabled:opacity-40">
                   {pending ? "A executar…" : s.kind === "reply" ? (editing ? "Enviar alterado" : "Aceitar e enviar") : s.kind === "record_change" ? (editing ? "Confirmar alterado" : "Confirmar") : editing ? "Guardar e aceitar" : "Aceitar"}
                 </button>
+                {s.kind === "reply" && (
+                  <button
+                    disabled={pending}
+                    onClick={saveDraft}
+                    title="Guarda a resposta como rascunho no Gmail, para editar e juntar anexos antes de enviar"
+                    className="text-[13px] font-semibold text-ink bg-gray-100 hover:bg-gray-200 px-4 py-1.5 rounded-xl"
+                  >
+                    Criar rascunho no Gmail
+                  </button>
+                )}
                 {!editing ? (
                   <button disabled={pending} onClick={() => setEditing(true)} className="text-[13px] font-semibold text-ink bg-gray-100 hover:bg-gray-200 px-4 py-1.5 rounded-xl">
                     Alterar
@@ -536,7 +580,9 @@ export function SuggestionCard({ s, saleOptions }: { s: InboxSuggestion; saleOpt
       {done && (
         <p className="border-t border-gray-50 px-4 py-2.5 text-[12px] text-emerald-700">
           {done}
-          {resultUrl(s) && <> <Link href={resultUrl(s)!} className="font-semibold text-blue-600 hover:underline">Abrir ↗</Link></>}
+          {draftUrl ? (
+            <> <a href={draftUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-600 hover:underline">Abrir no Gmail ↗</a></>
+          ) : resultUrl(s) && <> <Link href={resultUrl(s)!} className="font-semibold text-blue-600 hover:underline">Abrir ↗</Link></>}
         </p>
       )}
     </div>
