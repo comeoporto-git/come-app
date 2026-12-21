@@ -242,6 +242,11 @@ function walk(p: Part | undefined, out: { plain: string[]; html: string[]; atts:
   const mime = (p.mimeType ?? "").toLowerCase();
   if (p.filename && p.body?.attachmentId) {
     out.atts.push({ attachmentId: p.body.attachmentId, filename: p.filename, mimeType: mime, size: p.body.size ?? 0 });
+  } else if (mime.startsWith("image/") && p.body?.attachmentId) {
+    // Images pasted into the email body (e.g. a screenshot of a traveller list)
+    // often have no filename: keep them, named after their Content-ID.
+    const cid = (p.headers ?? []).find((h) => h.name.toLowerCase() === "content-id")?.value.replace(/[<>]/g, "") ?? "";
+    out.atts.push({ attachmentId: p.body.attachmentId, filename: `imagem-${cid || out.atts.length + 1}.${mime.split("/")[1] || "png"}`, mimeType: mime, size: p.body.size ?? 0 });
   } else if (mime === "text/plain" && p.body?.data) {
     out.plain.push(b64urlDecode(p.body.data));
   } else if (mime === "text/html" && p.body?.data) {
