@@ -42,7 +42,7 @@ export const SUBCATEGORIAS: Record<string, string[]> = {
     "Limpeza", "Descartáveis", "Utensílios de cozinha", "Embalagens",
     "Equipamento", "Papelaria e impressão",
   ],
-  Decor: ["Flores e plantas", "Velas", "Têxteis", "Peças decorativas", "Iluminação"],
+  Decor: ["Flores e plantas", "Velas", "Têxteis", "Peças decorativas", "Iluminação", "Lavandaria"],
   Vestuario: ["Aventais", "Fardas", "Acessórios"],
   Gasolina: ["Combustível", "Portagens", "Estacionamento", "Lavagem"],
   Restaurante: ["Comida", "Bebida"],

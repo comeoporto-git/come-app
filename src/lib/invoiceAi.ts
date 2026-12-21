@@ -288,7 +288,7 @@ Rules:
   Produto = food and drink ingredients (fish, meat, vegetables, bread, cheese, water, juice, coffee…);
   Vinho = wine, beer, spirits and other alcoholic drinks;
   Material = cleaning products, kitchen tools and utensils, disposables (napkins, foil, cups, plates, bags), packaging, batteries, small equipment;
-  Decor = flowers, candles, table decoration;
+  Decor = flowers, candles, table decoration, and the laundry / dry cleaning ("lavandaria", "limpeza a seco") of tablecloths, napkins and towels used at the events;
   Vestuario = clothing, aprons, uniforms;
   Gasolina = fuel, car wash, tolls;
   Transfer = transport of people or goods: delivery fees ("transporte", "portes"), taxi, Uber, transfers.
@@ -303,7 +303,8 @@ Rules:
     Utensílios de cozinha = kitchen tools, pans, knives, boards; Embalagens = boxes, containers, bags for packing; Equipamento = appliances and larger equipment, batteries, extension cords;
     Papelaria e impressão = paper, pens, printing, copies.
   Decor › Flores e plantas = flowers, plants, greenery; Velas = candles, tealights, candle holders; Têxteis = tablecloths, cloth napkins, runners;
-    Peças decorativas = vases, trays, ornaments, props; Iluminação = fairy lights, lanterns, lamps.
+    Peças decorativas = vases, trays, ornaments, props; Iluminação = fairy lights, lanterns, lamps;
+    Lavandaria = washing, ironing or dry cleaning of tablecloths, napkins, towels and other event textiles (never Material).
   Vestuario › Aventais = aprons; Fardas = uniforms, t-shirts, shirts; Acessórios = hats, badges, other accessories.
   Gasolina › Combustível = fuel; Portagens = tolls; Estacionamento = parking; Lavagem = car wash.
   Restaurante › Comida = food, couvert, starters, mains, desserts; Bebida = every drink (wine, beer, water, soft drinks, coffee, tea, spirits).
