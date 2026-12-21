@@ -1,4 +1,5 @@
 import { put } from "@vercel/blob";
+import type Anthropic from "@anthropic-ai/sdk";
 import { supabase, getFornecedores, createSaleTask, updateTaskStatus } from "@/lib/notion";
 import { structured, obj, arr, str, int, bool, nullable, TASK_MODEL } from "@/lib/claude";
 import { guidePrompt } from "@/lib/companyGuide";
@@ -469,6 +470,33 @@ function saleIdLine(s: SaleRow): string {
 
 // ── Pass 1: read the thread ───────────────────────────────────────────────────
 
+type EmailImage = { label: string; mediaType: "image/jpeg" | "image/png" | "image/gif" | "image/webp"; data: string };
+
+/**
+ * Images the other side sent in its latest messages (pasted into the body or
+ * attached), e.g. a screenshot of a traveller list with names and phone
+ * numbers. Small images (logos, signature icons) are left out.
+ */
+async function emailImages(token: string, thread: GmailThread, myEmail: string): Promise<EmailImage[]> {
+  const ok = ["image/jpeg", "image/png", "image/gif", "image/webp"] as const;
+  const atts = thread.messages.slice(-3)
+    .filter((m) => m.fromEmail !== myEmail && !m.labelIds.includes("SENT"))
+    .flatMap((m) => m.attachments)
+    .map((a) => ({ ...a, mimeType: a.mimeType === "image/jpg" ? "image/jpeg" : a.mimeType }))
+    .filter((a) => (ok as readonly string[]).includes(a.mimeType) && a.size >= 15_000 && a.size <= 4_500_000)
+    .slice(-4);
+  const out: EmailImage[] = [];
+  for (const a of atts) {
+    try {
+      out.push({ label: `${a.filename} (mensagem ${a.messageId})`, mediaType: a.mimeType as EmailImage["mediaType"], data: await getAttachment(token, a.messageId, a.attachmentId) });
+    } catch (e) {
+      if (isRateLimit(e)) break;
+      console.error("[inbox] image download failed:", e);
+    }
+  }
+  return out;
+}
+
 type Extraction = {
   category: "booking_request" | "booking_change" | "question" | "invoice" | "supplier" | "internal" | "other";
   summary: string;
@@ -571,6 +599,18 @@ const EXTRACTION_SCHEMA = obj({
   })),
 });
 
+/** The prompt text followed by the email's images, each with its name. */
+function withImages(text: string, images: EmailImage[]): string | Anthropic.ContentBlockParam[] {
+  if (!images.length) return text;
+  return [
+    { type: "text", text: `${text}\n\n## Imagens enviadas na conversa (lê-as: podem ter nomes, contactos, restrições…)` },
+    ...images.flatMap((img): Anthropic.ContentBlockParam[] => [
+      { type: "text", text: img.label },
+      { type: "image", source: { type: "base64", media_type: img.mediaType, data: img.data } },
+    ]),
+  ];
+}
+
 /** "" from the model means unknown. */
 function blankToNull<T extends Record<string, string | null>>(o: T): T {
   return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "string" && v.trim() ? v.trim() : null])) as T;
@@ -585,6 +625,7 @@ async function extract(opts: {
   related?: string;
   teamNotes?: string;
   existingTasks?: { key: string; name: string; status: string }[];
+  images?: EmailImage[];
 }): Promise<Extraction> {
   const { cands } = opts;
   const linkedIds = new Set(cands.linked.map((s) => s.id));
@@ -601,7 +642,8 @@ Regras:
 - new_booking: true se é um pedido de reserva/orçamento novo que ainda não existe como venda.
 - requests: cada serviço/data pedido (para orçamento, disponibilidade ou reserva). service_id tem de ser um id da lista de serviços (o mais próximo do pedido) ou null. Datas em yyyy-mm-dd (assume o próximo ano em que a data faz sentido se o ano não for dito). guests = total de pessoas incluindo crianças. chef_unclear: true se o serviço existe com e sem chef na lista (ex.: "Old School to New School" e "Old School to New School + Chef") e o email não diz claramente qual dos dois querem; nesse caso service_id é a versão sem chef (a app orçamenta as duas, numa tabela para cada). Senão false.
 - sale_updates: só para a venda ligada, só campos cujo valor no email é NOVO ou DIFERENTE do que está na venda. Para "notes" dá o texto completo novo (notas atuais + o que acrescentar). status só "Confirmed" ou "Cancelled" quando o cliente confirma/cancela explicitamente — aceitar a nossa proposta ou dizer que podemos avançar com a reserva também é confirmar (se a venda está Pending, propõe "Confirmed"). transport_vehicle: se a outra parte diz que assegura o transporte ou não precisa do nosso, propõe "none" (sem transporte); se pede transporte, o veículo. number_of_guests e crianças como número em texto. date yyyy-mm-dd, horas HH:MM. start_time/end_time só quando o cliente indica ou aceita claramente essa hora; nunca as mudes para a duração standard por iniciativa nossa (se há diferença, a resposta pede uma confirmação clara).
-- booking_info: informação partilhada pelo cliente (nomes, contacto, alergias, mobilidade, contacto de emergência, ponto de encontro, notas) — útil para uma venda nova.
+- booking_info: informação partilhada pelo cliente ou agência, no texto OU nas imagens (ex.: captura de uma "traveller list") — nomes (com idades se dadas), contactos telefónicos (com o nome de cada um), alergias, mobilidade, contacto de emergência, ponto de encontro, notas. Se dizem explicitamente que não há restrições (ou a lista diz N/A/none), escreve "Nenhuma" nesse campo. notes: factos úteis para o guia/equipa ditos nesta mensagem (ex.: "Família de produtores de morangos nos EUA", "Podem terminar um pouco mais tarde") — só o que é novo.
+- Para a venda ligada, toda a informação nova partilhada (incl. booking_info) deve ser proposta para atualizar o serviço: campos vazios vão por booking_info; se o campo já tem valor e a informação nova o completa ou corrige, propõe-no em sale_updates com o texto completo (valor atual + o novo).
 - invoice_attachments: nomes exatos dos ficheiros anexos que são faturas/recibos que a COME tem de pagar ou registar como despesa (fornecedores, restaurantes, transportes, aluguer de material, software como Vercel/Anthropic, seguros, taxas como a do RNAAT…). Notas de crédito/reembolsos também contam (valor negativo). Não incluas faturas emitidas pela COME a clientes.
 - needs_reply: true se a última mensagem é de alguém externo e espera resposta nossa. Também true (resposta curta) para reconfirmações ("Chequeo", "Reconfirmation", "FINAL DETAILS"), comprovativos de pagamento que pedem para confirmar, e informações enviadas por agências (contactos, alergias). false para newsletters, questionários, notificações automáticas, respostas automáticas, spam comercial, recibos/faturas de fornecedores sem pergunta, ou se a última mensagem é nossa.
 - client e booking_info: "" quando a informação não está escrita.
@@ -614,7 +656,7 @@ Regras:
 
 ${opts.guide}`,
     system: `Hoje é ${today()}. O nosso email é ${opts.myEmail}.`,
-    content: `## Serviços (id | nome | tipo | tem tabela de preços)
+    content: withImages(`## Serviços (id | nome | tipo | tem tabela de preços)
 ${opts.services.map((s) => `${s.id} | ${s.name} | ${s.type ?? ""} | ${s.has_price_table ? "sim" : "não"}`).join("\n")}
 
 ## Vendas ligadas a esta conversa
@@ -636,7 +678,7 @@ ${opts.related}` : ""}${opts.teamNotes ? `
 ${opts.teamNotes}` : ""}${opts.existingTasks?.length ? `
 
 ## Tarefas já criadas para esta conversa (key | nome | estado)
-${opts.existingTasks.map((t) => `${t.key} | ${t.name} | ${t.status}`).join("\n")}` : ""}`,
+${opts.existingTasks.map((t) => `${t.key} | ${t.name} | ${t.status}`).join("\n")}` : ""}`, opts.images ?? []),
     schema: EXTRACTION_SCHEMA,
   });
   return {
@@ -1202,7 +1244,8 @@ export async function analyzeThread(opts: {
   const { data: notesRow } = await supabase.from("inbox_threads").select("team_notes").eq("id", opts.threadRowId).maybeSingle();
   const teamNotes = (notesRow?.team_notes as string | null) ?? "";
   const existingTasks = await threadTasks(opts.threadRowId);
-  const extracted = await extract({ thread, myEmail, guide, services, cands, related, teamNotes, existingTasks });
+  const images = await emailImages(opts.token, thread, myEmail);
+  const extracted = await extract({ thread, myEmail, guide, services, cands, related, teamNotes, existingTasks, images });
   const lastFromUs = last.fromEmail === myEmail || last.labelIds.includes("SENT");
   // Our own message was the last one: nothing to answer, but the situation,
   // tasks and sale info still move on.
@@ -1260,8 +1303,13 @@ export async function analyzeThread(opts: {
     }
     // Info the client shared that fills an empty field.
     for (const [k, v] of Object.entries(ex.booking_info) as [SaleField, string | null][]) {
-      if (!v || !blank(sale[k]) || changes.some((c) => c.field === k)) continue;
-      changes.push({ field: k, label: SALE_FIELDS[k], old: sale[k] ?? null, new: v });
+      if (!v || changes.some((c) => c.field === k)) continue;
+      if (blank(sale[k])) {
+        changes.push({ field: k, label: SALE_FIELDS[k], old: sale[k] ?? null, new: v });
+      } else if (k === "notes" && !String(sale.notes).toLowerCase().includes(v.toLowerCase())) {
+        // New facts for the team go after the notes already there.
+        changes.push({ field: k, label: SALE_FIELDS[k], old: sale.notes ?? null, new: `${String(sale.notes).trim()}\n${v}` });
+      }
     }
     saleChanges = changes;
     ({ salePrice, earning } = await priceAfterChanges(sale, changes));
@@ -1382,12 +1430,14 @@ export async function analyzeThread(opts: {
     );
     // The conditions of an existing booking changed (e.g. no transport): the reply carries its new price.
     if (salePrice && !prices.some((l) => l.serviceId === salePrice!.serviceId)) prices.push(salePrice);
-    const missingInfo = sale ? missingClientInfo(sale) : newBooking ? missingClientInfo({ ...newBooking, number_of_guests: newBooking.guests }) : [];
+    // What the client just sent (proposed below as sale changes) isn't asked for again.
+    const saleAfter = sale ? { ...sale, ...Object.fromEntries(saleChanges.map((c) => [c.field, c.new])) } as SaleRow : null;
+    const missingInfo = saleAfter ? missingClientInfo(saleAfter) : newBooking ? missingClientInfo({ ...newBooking, number_of_guests: newBooking.guests }) : [];
     const draft = await draftReply({
       thread, myEmail, guide,
       summary: ex.summary,
       language: ex.language,
-      sale,
+      sale: saleAfter,
       newBooking,
       availability: availability.days,
       calendarChecked: availability.calendarChecked,
