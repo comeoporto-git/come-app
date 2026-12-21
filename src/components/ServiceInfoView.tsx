@@ -13,8 +13,9 @@ export const STATUS_COLORS: Record<string, string> = {
 };
 
 /**
- * Service info laid out to be read at a glance: notes and restrictions first,
- * in a highlighted box, then the details in two columns. Essential fields
+ * Service info laid out to be read at a glance, in three fixed groups
+ * (Reserva, Horário e local, Grupo) of two columns; filled notes and
+ * restrictions stand out in red in their place. Essential fields
  * (estado, pax, serviço, cliente, contacto, horário, ponto de encontro, nomes,
  * restrições alimentares e de mobilidade)
  * read "Em falta" in red when empty; every other field still shows when empty,
@@ -60,26 +61,12 @@ export function ServiceInfoView({
   schedule?: string;
   requestDate?: string | null;
 }) {
-  const alerts: [string, string][] = [
-    ["Notas", notes ?? ""],
-    ["Restrições Alimentares", dietaryRestrictions ?? ""],
-    ["Mobilidade", mobilityRestrictions ?? ""],
-  ].filter(([, v]) => v.trim()) as [string, string][];
+  /** Notes and restrictions, when filled, stand out in red in their own place. */
+  const highlight = (v: string) => <span className="text-red-700 font-semibold">{v}</span>;
 
   return (
-    <div className="px-4 py-3 space-y-3">
-      {alerts.length > 0 && (
-        <div className="rounded-xl bg-red-50 border border-red-100 px-3 py-2.5 space-y-1.5">
-          {alerts.map(([label, value]) => (
-            <p key={label} className="text-sm text-red-700 whitespace-pre-line">
-              <span className="text-xs font-semibold uppercase tracking-wide mr-1.5">{label}</span>
-              <span className="font-semibold">{value}</span>
-            </p>
-          ))}
-        </div>
-      )}
-
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+    <div className="px-4 py-3 space-y-4">
+      <Section title="Reserva">
         {status !== undefined && (
           <Field label="Estado">
             {status ? (
@@ -97,24 +84,38 @@ export function ServiceInfoView({
             ) : clientName || MISSING}
           </Field>
         )}
-        <Field label="Contacto">
-          {phoneNumber ? <a href={`tel:${phoneNumber}`} className="text-brand hover:underline">{phoneNumber}</a> : MISSING}
-        </Field>
+        {requestDate !== undefined && <Field label="Data do Pedido">{requestDate || EMPTY}</Field>}
+      </Section>
+
+      <Section title="Horário e local">
         {schedule !== undefined && <Field label="Horário">{schedule || MISSING}</Field>}
         {transport !== undefined && <Field label="Transporte">{transport || EMPTY}</Field>}
         <Field label="Ponto de Encontro" wide>
           {meetingPoint ? <MapsLink location={meetingPoint} /> : MISSING}
         </Field>
+      </Section>
+
+      <Section title="Grupo">
+        <Field label="Contacto">
+          {phoneNumber ? <a href={`tel:${phoneNumber}`} className="text-brand hover:underline">{phoneNumber}</a> : MISSING}
+        </Field>
+        {emergencyContact !== undefined && <Field label="Contacto de Emergência">{emergencyContact || EMPTY}</Field>}
+        <Field label="Restrições Alimentares">{dietaryRestrictions?.trim() ? highlight(dietaryRestrictions) : MISSING}</Field>
+        <Field label="Mobilidade">{mobilityRestrictions?.trim() ? highlight(mobilityRestrictions) : MISSING}</Field>
         {names !== undefined && <Field label="Nomes" wide>{names || MISSING}</Field>}
-        {/* Notes always have a place too: filled ones sit in the red box above. */}
-        {notes !== undefined && !notes.trim() && <Field label="Notas" wide>{EMPTY}</Field>}
-        {/* Restrictions always have a place: filled ones sit in the red box above. Both are essential ("Em falta"). */}
-        {!dietaryRestrictions?.trim() && <Field label="Restrições Alimentares">{MISSING}</Field>}
-        {!mobilityRestrictions?.trim() && <Field label="Mobilidade">{MISSING}</Field>}
-        {emergencyContact !== undefined && <Field label="Contacto de Emergência" wide>{emergencyContact || EMPTY}</Field>}
-        {requestDate !== undefined && <Field label="Data do Pedido">{requestDate || EMPTY}</Field>}
-      </dl>
+        {notes !== undefined && <Field label="Notas" wide>{notes.trim() ? highlight(notes) : EMPTY}</Field>}
+      </Section>
     </div>
+  );
+}
+
+/** A titled group of fields, in two columns. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2 [&:not(:first-child)]:pt-4 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-gray-100">
+      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{title}</h3>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">{children}</dl>
+    </section>
   );
 }
 
