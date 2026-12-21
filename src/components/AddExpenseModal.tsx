@@ -2,6 +2,7 @@
 
 import { base64ToBlob } from "@/lib/fileBlob";
 import { useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import { analyzeInvoice, submitAiCorrection, type InvoiceData } from "@/actions/invoice";
 import { logExpenseAction, finishPendingExpenseAction, createFornecedorAction } from "@/actions/transactions";
 import type { Transaction, Fornecedor } from "@/lib/notion";
@@ -367,10 +368,10 @@ export function AddExpenseModal({
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end bg-black/50" onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end md:items-center md:justify-center md:p-6 bg-black/50" onClick={onClose}>
       <div
-        className="w-full bg-white rounded-t-3xl max-h-[92vh] overflow-y-auto"
+        className="w-full bg-white rounded-t-3xl md:rounded-3xl md:max-w-lg max-h-[92vh] md:max-h-[85vh] overflow-y-auto shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Handle */}
@@ -784,7 +785,7 @@ export function AddExpenseModal({
         </div>
       </div>
     </div>
-  );
+  , document.body);
 }
 
 function InvoiceForm({
