@@ -60,7 +60,7 @@ export function ServiceInfoView({
 }) {
   const alerts: [string, string][] = [
     ["Notas", notes ?? ""],
-    ["Alimentares", dietaryRestrictions ?? ""],
+    ["Restrições Alimentares", dietaryRestrictions ?? ""],
     ["Mobilidade", mobilityRestrictions ?? ""],
   ].filter(([, v]) => v.trim()) as [string, string][];
 
@@ -104,6 +104,9 @@ export function ServiceInfoView({
           {meetingPoint ? <MapsLink location={meetingPoint} /> : MISSING}
         </Field>
         {names !== undefined && <Field label="Nomes" wide>{names || MISSING}</Field>}
+        {/* Restrictions always have a place: filled ones sit in the red box above, empty ones say so here. */}
+        {!dietaryRestrictions?.trim() && <Field label="Restrições Alimentares">{NONE}</Field>}
+        {!mobilityRestrictions?.trim() && <Field label="Mobilidade">{NONE}</Field>}
         {emergencyContact && <Field label="Contacto de Emergência" wide>{emergencyContact}</Field>}
         {requestDate && <Field label="Data do Pedido">{requestDate}</Field>}
       </dl>
@@ -113,6 +116,7 @@ export function ServiceInfoView({
 
 /** An essential field with no value. */
 const MISSING = <span className="text-red-600 font-semibold">Em falta</span>;
+const NONE = <span className="text-gray-400">Nenhuma indicada</span>;
 
 function Field({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
