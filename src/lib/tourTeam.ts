@@ -23,12 +23,13 @@ export function getMissingStaffRoles(tour: Tour): string[] {
 }
 
 /** Essential service details still empty, by short label (same fields shown as "Em falta" on the service page). */
-export function getMissingDetails(tour: Pick<Tour, "startTime" | "numGuests" | "meetingPoint" | "phoneNumber" | "names">): string[] {
+export function getMissingDetails(tour: Pick<Tour, "startTime" | "numGuests" | "meetingPoint" | "phoneNumber" | "names" | "dietaryRestrictions">): string[] {
   const missing: string[] = [];
   if (!tour.startTime) missing.push("hora");
   if (!(tour.numGuests > 0)) missing.push("pax");
   if (!tour.meetingPoint?.trim()) missing.push("ponto de encontro");
   if (!tour.phoneNumber?.trim()) missing.push("contacto");
   if (!tour.names?.trim()) missing.push("nomes");
+  if (!tour.dietaryRestrictions?.trim()) missing.push("restrições alimentares");
   return missing;
 }
