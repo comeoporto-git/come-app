@@ -187,16 +187,16 @@ export function ServiceInfoEditor({
           clientId={clientId}
           numGuests={numGuests}
           childrenText={childrenSummary(children) || undefined}
-          transport={transportVehicle ? `${transportVehicle}${currentTransportHours ? ` (${currentTransportHours}h)` : ""}` : currentTransportHours ? "Sem transporte" : undefined}
+          transport={transportVehicle ? `${transportVehicle}${currentTransportHours ? ` (${currentTransportHours}h)` : ""}` : currentTransportHours ? "Sem transporte" : ""}
           names={names}
           phoneNumber={phoneNumber}
           meetingPoint={meetingPoint}
           notes={notes}
           dietaryRestrictions={dietaryRestrictions}
           mobilityRestrictions={mobilityRestrictions}
-          emergencyContact={emergencyContact ? <EmergencyContact value={emergencyContact} /> : undefined}
+          emergencyContact={emergencyContact ? <EmergencyContact value={emergencyContact} /> : ""}
           schedule={startTime ? [date, endTime ? `${startTime} – ${endTime}` : startTime].filter(Boolean).join(" | ") : ""}
-          requestDate={requestDate}
+          requestDate={requestDate ?? ""}
         />
       ) : (
       <div className="px-4 py-3 space-y-3">
