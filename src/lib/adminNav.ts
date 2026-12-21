@@ -134,7 +134,7 @@ export const ADMIN_NAV: AdminGroup[] = [
           { label: "Faturar a clientes", href: "/admin/faturas-clientes" },
           { label: "Faturas de fornecedores", href: "/admin/invoices" },
           { label: "Honorários", href: "/admin/honorarios" },
-          { label: "Transferências a guias", href: "/admin/transferencias" },
+          { label: "Transferências", href: "/admin/transferencias" },
         ],
       },
       {

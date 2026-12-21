@@ -309,7 +309,7 @@ export default async function AdminDashboard({
                   )}
                   {guideExpenses.length > 0 && (
                     <Link href="/admin/transferencias" className="flex items-center justify-between px-3 py-2 rounded-xl hover:bg-gray-50 transition-colors group">
-                      <span className="text-sm text-ink group-hover:text-brand">Transferências para guias pendentes</span>
+                      <span className="text-sm text-ink group-hover:text-brand">Transferências pendentes</span>
                       <span className="text-xs font-bold bg-red-100 text-red-600 px-2 py-0.5 rounded-full">{guideExpenses.length}</span>
                     </Link>
                   )}
