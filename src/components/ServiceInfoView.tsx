@@ -15,7 +15,8 @@ export const STATUS_COLORS: Record<string, string> = {
 /**
  * Service info laid out to be read at a glance: notes and restrictions first,
  * in a highlighted box, then the details in two columns. Essential fields
- * (estado, pax, serviço, cliente, contacto, horário, ponto de encontro, nomes)
+ * (estado, pax, serviço, cliente, contacto, horário, ponto de encontro, nomes,
+ * restrições alimentares e de mobilidade)
  * always show, and read "Em falta" in red when empty; other empty fields are
  * left out (notes and restrictions keep a place). Fields passed as `undefined` are not part of this view at all.
  */
@@ -106,9 +107,9 @@ export function ServiceInfoView({
         {names !== undefined && <Field label="Nomes" wide>{names || MISSING}</Field>}
         {/* Notes always have a place too: filled ones sit in the red box above. */}
         {notes !== undefined && !notes.trim() && <Field label="Notas" wide><span className="text-gray-400">Sem notas</span></Field>}
-        {/* Restrictions always have a place: filled ones sit in the red box above. Dietary is essential ("Em falta"); mobility may simply be none. */}
+        {/* Restrictions always have a place: filled ones sit in the red box above. Both are essential ("Em falta"). */}
         {!dietaryRestrictions?.trim() && <Field label="Restrições Alimentares">{MISSING}</Field>}
-        {!mobilityRestrictions?.trim() && <Field label="Mobilidade">{NONE}</Field>}
+        {!mobilityRestrictions?.trim() && <Field label="Mobilidade">{MISSING}</Field>}
         {emergencyContact && <Field label="Contacto de Emergência" wide>{emergencyContact}</Field>}
         {requestDate && <Field label="Data do Pedido">{requestDate}</Field>}
       </dl>
@@ -118,7 +119,6 @@ export function ServiceInfoView({
 
 /** An essential field with no value. */
 const MISSING = <span className="text-red-600 font-semibold">Em falta</span>;
-const NONE = <span className="text-gray-400">Nenhuma indicada</span>;
 
 function Field({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
