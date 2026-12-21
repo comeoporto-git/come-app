@@ -17,7 +17,7 @@ export const STATUS_COLORS: Record<string, string> = {
  * in a highlighted box, then the details in two columns. Essential fields
  * (estado, pax, serviço, cliente, contacto, horário, ponto de encontro, nomes)
  * always show, and read "Em falta" in red when empty; other empty fields are
- * left out. Fields passed as `undefined` are not part of this view at all.
+ * left out (notes and restrictions keep a place). Fields passed as `undefined` are not part of this view at all.
  */
 export function ServiceInfoView({
   status,
@@ -104,6 +104,8 @@ export function ServiceInfoView({
           {meetingPoint ? <MapsLink location={meetingPoint} /> : MISSING}
         </Field>
         {names !== undefined && <Field label="Nomes" wide>{names || MISSING}</Field>}
+        {/* Notes always have a place too: filled ones sit in the red box above. */}
+        {notes !== undefined && !notes.trim() && <Field label="Notas" wide><span className="text-gray-400">Sem notas</span></Field>}
         {/* Restrictions always have a place: filled ones sit in the red box above. Dietary is essential ("Em falta"); mobility may simply be none. */}
         {!dietaryRestrictions?.trim() && <Field label="Restrições Alimentares">{MISSING}</Field>}
         {!mobilityRestrictions?.trim() && <Field label="Mobilidade">{NONE}</Field>}
