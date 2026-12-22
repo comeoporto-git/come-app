@@ -88,7 +88,7 @@ export function TodayServiceCard({
                 ].filter(Boolean).join("  ·  ")}
               </p>
             )}
-            <ServiceCardAlerts tour={tour} dark />
+            <ServiceCardAlerts tour={tour} dark includeEmergencyContact={canManageTasks} />
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
             <span className="text-xs bg-sage text-white px-2 py-0.5 rounded-full font-semibold">

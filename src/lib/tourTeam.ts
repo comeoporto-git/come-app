@@ -22,13 +22,21 @@ export function getMissingStaffRoles(tour: Tour): string[] {
   return missing;
 }
 
-/** Essential service details still empty, by short label (same fields shown as "Em falta" on the service page). */
-export function getMissingDetails(tour: Pick<Tour, "startTime" | "numGuests" | "meetingPoint" | "phoneNumber" | "names" | "dietaryRestrictions">): string[] {
+/**
+ * Essential service details still empty, by short label (same fields shown as
+ * "Em falta" on the service page). The emergency contact is only visible to
+ * Admin and Super Guide, so it is checked only when the viewer may see it.
+ */
+export function getMissingDetails(
+  tour: Pick<Tour, "startTime" | "numGuests" | "meetingPoint" | "phoneNumber" | "emergencyContact" | "names" | "dietaryRestrictions">,
+  { includeEmergencyContact = false }: { includeEmergencyContact?: boolean } = {},
+): string[] {
   const missing: string[] = [];
   if (!tour.startTime) missing.push("hora");
   if (!(tour.numGuests > 0)) missing.push("pax");
   if (!tour.meetingPoint?.trim()) missing.push("ponto de encontro");
   if (!tour.phoneNumber?.trim()) missing.push("contacto");
+  if (includeEmergencyContact && !tour.emergencyContact?.trim()) missing.push("contacto de emergência");
   if (!tour.names?.trim()) missing.push("nomes");
   if (!tour.dietaryRestrictions?.trim()) missing.push("restrições alimentares");
   return missing;
