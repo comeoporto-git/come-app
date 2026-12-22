@@ -644,7 +644,7 @@ Regras:
 - sale_updates: só para a venda ligada, só campos cujo valor no email é NOVO ou DIFERENTE do que está na venda. Para "notes" dá o texto completo novo (notas atuais + o que acrescentar). status só "Confirmed" ou "Cancelled" quando o cliente confirma/cancela explicitamente — aceitar a nossa proposta ou dizer que podemos avançar com a reserva também é confirmar (se a venda está Pending, propõe "Confirmed"). transport_vehicle: se a outra parte diz que assegura o transporte ou não precisa do nosso, propõe "none" (sem transporte); se pede transporte, o veículo. number_of_guests e crianças como número em texto. date yyyy-mm-dd, horas HH:MM. start_time/end_time só quando o cliente indica ou aceita claramente essa hora; nunca as mudes para a duração standard por iniciativa nossa (se há diferença, a resposta pede uma confirmação clara).
 - booking_info: informação partilhada pelo cliente ou agência, no texto OU nas imagens (ex.: captura de uma "traveller list") — nomes (com idades se dadas), contactos telefónicos (com o nome de cada um), alergias, mobilidade, contacto de emergência, ponto de encontro, notas. Se dizem explicitamente que não há restrições (ou a lista diz N/A/none), escreve "Nenhuma" nesse campo. notes: factos úteis para o guia/equipa ditos nesta mensagem (ex.: "Família de produtores de morangos nos EUA", "Podem terminar um pouco mais tarde") — só o que é novo.
 - Para a venda ligada, toda a informação nova partilhada (incl. booking_info) deve ser proposta para atualizar o serviço: campos vazios vão por booking_info; se o campo já tem valor e a informação nova o completa ou corrige, propõe-no em sale_updates com o texto completo (valor atual + o novo).
-- invoice_attachments: nomes exatos dos ficheiros anexos que são faturas/recibos que a COME tem de pagar ou registar como despesa (fornecedores, restaurantes, transportes, aluguer de material, software como Vercel/Anthropic, seguros, taxas como a do RNAAT…). Notas de crédito/reembolsos também contam (valor negativo). Não incluas faturas emitidas pela COME a clientes.
+- invoice_attachments: nomes exatos dos ficheiros anexos que são faturas/recibos que a COME tem de pagar ou registar como despesa (fornecedores, restaurantes, transportes, aluguer de material, software como Vercel/Anthropic, seguros, taxas como a do RNAAT…). Notas de crédito/reembolsos também contam (valor negativo). Uma fatura-recibo é SEMPRE uma despesa a registar, mesmo já paga, por débito direto, ou quando o email diz que "é o comprovativo de pagamento" (ex.: seguro automóvel da Generali Tranquilidade). Só não contam comprovativos de transferência bancária. Não incluas faturas emitidas pela COME a clientes.
 - needs_reply: true se a última mensagem é de alguém externo e espera resposta nossa. Também true (resposta curta) para reconfirmações ("Chequeo", "Reconfirmation", "FINAL DETAILS"), comprovativos de pagamento que pedem para confirmar, e informações enviadas por agências (contactos, alergias). false para newsletters, questionários, notificações automáticas, respostas automáticas, spam comercial, recibos/faturas de fornecedores sem pergunta, ou se a última mensagem é nossa.
 - client e booking_info: "" quando a informação não está escrita.
 - tasks: tarefas internas que esta conversa cria para a equipa — tudo o que alguém da COME tem de FAZER além de responder ao email (a resposta já é tratada à parte). Exemplos: "Enviar fatura MFSP148054", "Pagar taxa RNAAT", "Enviar nome e contacto do guia à TLO", "Reservar transporte para 6 pax", "Registar despesa Vercel", "Preparar proposta para a Ovation (52 pax)", "Confirmar com o Barro a cooking class de 30/09". Não cries tarefas para "responder ao email". key: identificador curto e estável em minúsculas (ex.: "enviar-fatura", "nome-guia", "pagar-rnaat") — usa a MESMA key em análises seguintes da mesma conversa para a mesma tarefa: se a tarefa já está em "Tarefas já criadas para esta conversa", repete essa key exatamente (mesmo que mudes o nome) e não cries outra para o mesmo trabalho. Não cries tarefas para registar/lançar/anexar as faturas que pões em invoice_attachments — a app já cria uma sugestão de despesa para cada uma; para essas faturas só faz sentido uma tarefa de pagamento, e só se não for paga por débito direto/cartão. name: imperativo curto em português, com o cliente/código. description: 1-2 frases com o contexto. due_date: yyyy-mm-dd se houver prazo (ex.: prazo do email, ou 2 semanas antes da tour para o nome do guia, 7 dias após o serviço para faturas), senão "". owner: Bernardo (operação, guias, tours, chefs, fornecedores do serviço), António (faturação, pagamentos, despesas, contabilidade, administração, parcerias) ou Manel (reservas e comunicação com agências e clientes). done: true se a conversa mostra que a tarefa já foi feita (ex.: fatura enviada, pagamento confirmado). Se não houver tarefas, lista vazia.
@@ -890,14 +890,31 @@ function invoiceMime(mimeType: string, filename: string): string {
     : ext === "webp" ? "image/webp" : "";
 }
 
+/**
+ * Attachments named as an invoice/receipt in a supplier's invoice email that the
+ * model left out (e.g. a "fatura-recibo" described as proof of payment).
+ */
+function missedInvoiceFiles(thread: GmailThread, myEmail: string, picked: string[]): string[] {
+  const have = new Set(picked.map((f) => f.trim().toLowerCase()));
+  return thread.messages
+    .filter((m) => m.fromEmail !== myEmail && !m.labelIds.includes("SENT"))
+    .flatMap((m) => m.attachments.map((a) => a.filename))
+    // No \b here: file names join words with "_" (Fatura_Recibo_001.pdf).
+    .filter((f) => /fatura|factura|recibo|invoice|receipt/i.test(f) && !/pr[oó][-_ ]?forma|comprovativo|transfer[eê]ncia/i.test(f))
+    .filter((f) => !have.has(f.trim().toLowerCase()));
+}
+
 async function invoiceSuggestions(opts: {
   token: string;
   thread: GmailThread;
   threadRowId: string;
   filenames: string[];
   saleId: string | null;
+  /** Files picked by name, not by the model: skipped when the COME itself issued them. */
+  byName?: string[];
 }): Promise<number> {
-  const wanted = new Set(opts.filenames.map((f) => f.trim().toLowerCase()));
+  const byName = new Set((opts.byName ?? []).map((f) => f.trim().toLowerCase()));
+  const wanted = new Set([...opts.filenames.map((f) => f.trim().toLowerCase()), ...byName]);
   const atts = opts.thread.messages
     .flatMap((m) => m.attachments)
     .filter((a) => wanted.has(a.filename.trim().toLowerCase()))
@@ -924,6 +941,7 @@ async function invoiceSuggestions(opts: {
       : a.mimeType.includes("png") ? "image/png"
       : a.mimeType.includes("webp") ? "image/webp" : "image/jpeg") as Parameters<typeof analyzeInvoice>[1];
     const data = await analyzeInvoice(b64, mediaType, fornecedores.map((f) => f.name));
+    if (byName.has(a.filename.trim().toLowerCase()) && /come food tours/i.test(data.supplier ?? "")) continue;
     const ext = mediaType === "application/pdf" ? "pdf" : mediaType.split("/")[1];
     const blob = await put(`invoices/email-${Date.now()}.${ext}`, Buffer.from(b64, "base64"), { access: "public", addRandomSuffix: true, contentType: mediaType });
     const sender = opts.thread.messages.find((m) => m.id === a.messageId)?.fromEmail ?? "";
@@ -1376,9 +1394,17 @@ export async function analyzeThread(opts: {
   }
 
   // 3. Expenses from attached invoices.
-  if (ex.invoice_attachments.length) {
+  // Without a linked sale, an invoice email's files are the supplier's, not ours to a client.
+  const missed = ex.category === "invoice" && !sale ? missedInvoiceFiles(thread, myEmail, ex.invoice_attachments) : [];
+  let situation = ex.situation;
+  if (ex.invoice_attachments.length || missed.length) {
     try {
-      count += await invoiceSuggestions({ token: opts.token, thread, threadRowId: opts.threadRowId, filenames: ex.invoice_attachments, saleId: sale?.id ?? null });
+      const added = await invoiceSuggestions({ token: opts.token, thread, threadRowId: opts.threadRowId, filenames: ex.invoice_attachments, byName: missed, saleId: sale?.id ?? null });
+      count += added;
+      // The model saw nothing to do here: the summary must match the suggestion.
+      if (added && missed.length && situation.aguarda === "ninguém") {
+        situation = { ...situation, aguarda: "nós", proximo_passo: "Aprovar a sugestão de despesa da fatura anexa." };
+      }
     } catch (e) {
       console.error("[inbox] invoice scan failed:", e);
     }
@@ -1529,7 +1555,7 @@ export async function analyzeThread(opts: {
     sale_id: sale?.id ?? null,
     client_id: sale?.client_id ?? cands.clients[0]?.id ?? null,
     analysis: ex,
-    situation: ex.situation,
+    situation,
     last_from_us: lastFromUs,
     analyzed_message_id: last.id,
     analyzed_at: new Date().toISOString(),
