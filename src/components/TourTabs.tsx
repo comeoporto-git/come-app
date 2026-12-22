@@ -159,7 +159,7 @@ function TourCard({
                 ].filter(Boolean).join("  ·  ")}
               </p>
             )}
-            {!past && <ServiceCardAlerts tour={tour} />}
+            {!past && <ServiceCardAlerts tour={tour} includeEmergencyContact={canManageTasks} />}
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
             {ts && tour.serviceType && (

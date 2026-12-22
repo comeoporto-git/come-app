@@ -5,10 +5,15 @@ import { getMissingDetails, getMissingStaffRoles } from "@/lib/tourTeam";
  * Alerts on an agenda card: catalog roles nobody fills yet ("Falta equipa") and
  * essential details still empty ("Em falta"). Not shown for cancelled services.
  */
-export function ServiceCardAlerts({ tour, dark = false }: { tour: Tour; dark?: boolean }) {
+export function ServiceCardAlerts({ tour, dark = false, includeEmergencyContact = false }: {
+  tour: Tour;
+  dark?: boolean;
+  /** Only Admin and Super Guide see the emergency contact, so only they are alerted. */
+  includeEmergencyContact?: boolean;
+}) {
   if (tour.status === "Cancelled" || tour.status === "Canceled") return null;
   const roles = getMissingStaffRoles(tour);
-  const details = getMissingDetails(tour);
+  const details = getMissingDetails(tour, { includeEmergencyContact });
   if (roles.length === 0 && details.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-1.5 pt-1.5">

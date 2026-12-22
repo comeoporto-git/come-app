@@ -16,8 +16,8 @@ export const STATUS_COLORS: Record<string, string> = {
  * Service info laid out to be read at a glance, in three fixed groups
  * (Reserva, Horário e local, Grupo) of two columns; filled notes and
  * restrictions stand out in red in their place. Essential fields
- * (estado, pax, serviço, cliente, contacto, horário, ponto de encontro, nomes,
- * restrições alimentares e de mobilidade)
+ * (estado, pax, serviço, cliente, contacto, contacto de
+ * emergência, horário, ponto de encontro, nomes, restrições alimentares e de mobilidade)
  * read "Em falta" in red when empty; every other field still shows when empty,
  * as "Não indicado" in grey. Fields passed as `undefined` are not part of this
  * view at all.
@@ -99,7 +99,7 @@ export function ServiceInfoView({
         <Field label="Contacto">
           {phoneNumber ? <a href={`tel:${phoneNumber}`} className="text-brand hover:underline">{phoneNumber}</a> : MISSING}
         </Field>
-        {emergencyContact !== undefined && <Field label="Contacto de Emergência">{emergencyContact || EMPTY}</Field>}
+        {emergencyContact !== undefined && <Field label="Contacto de Emergência">{emergencyContact || MISSING}</Field>}
         <Field label="Restrições Alimentares">{dietaryRestrictions?.trim() ? highlight(dietaryRestrictions) : MISSING}</Field>
         <Field label="Mobilidade">{mobilityRestrictions?.trim() ? highlight(mobilityRestrictions) : MISSING}</Field>
         {names !== undefined && <Field label="Nomes" wide>{names || MISSING}</Field>}
