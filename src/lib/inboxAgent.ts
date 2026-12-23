@@ -1,7 +1,7 @@
 import { put } from "@vercel/blob";
 import type Anthropic from "@anthropic-ai/sdk";
 import { supabase, getFornecedores, createSaleTask, updateTaskStatus } from "@/lib/notion";
-import { structured, obj, arr, str, int, bool, nullable, TASK_MODEL } from "@/lib/claude";
+import { structured, obj, arr, str, int, bool, nullable, TASK_MODEL, isOutOfCredits, isOutOfCreditsText } from "@/lib/claude";
 import { guidePrompt } from "@/lib/companyGuide";
 import { getAvailability, type DayAvailability } from "@/lib/availability";
 import { priceLines, priceTableHtml, priceLinesText, type PricedLine } from "@/lib/priceTable";
@@ -693,6 +693,9 @@ ${opts.existingTasks.map((t) => `${t.key} | ${t.name} | ${t.status}`).join("\n")
 
 type Draft = { body_html: string; missing_info_requested: string[]; internal_note: string; warnings: string[]; proposed_date: string };
 
+/** What an email reply needs from the guide: everything but the social media rules. */
+const REPLY_GUIDE = { except: ["Marca e redes sociais"] };
+
 export async function draftReply(opts: {
   thread: GmailThread;
   myEmail: string;
@@ -722,13 +725,16 @@ export async function draftReply(opts: {
   return structured<Draft>({
     model: TASK_MODEL.replyDraft,
     effort: "medium",
-    // The guide is the same for every reply: cached, sent first.
-    cachedSystem: `## Guia da empresa\n${opts.guide}`,
-    system: `Escreves rascunhos de resposta de email em nome da COME Porto. O rascunho será revisto e aprovado por um administrador antes de ser enviado.
+    // Not cached: replies are usually more than 5 minutes apart, so the cache
+    // expired unused and only added its 25% surcharge.
+    system: `## Guia da empresa
+${opts.guide}
+
+Escreves rascunhos de resposta de email em nome da COME Porto. O rascunho será revisto e aprovado por um administrador antes de ser enviado.
 Hoje é ${today()}.
 
 Regras:
-- Escreve na língua do cliente (${opts.language}). Segue o tom e as regras do guia e das regras de negócio abaixo.
+- Escreve na língua do cliente (${opts.language}). Tom caloroso e próximo; segue o estilo e as regras do guia e das regras de negócio acima.
 - Usa o estilo das nossas mensagens anteriores nesta conversa, se existirem.
 - Fecho e assinatura: termina com o fecho ("Obrigado,"/"Kind regards,"…) e, na linha seguinte, SÓ o nome de quem responde (nome completo, como no guia) — o nome que assinou as nossas mensagens anteriores nesta conversa; se não houver, escreve exatamente {{NOME}} (a app põe o nome de quem aprova). Nunca escrevas "COME Food Tours", site, telefone, RNAAT nem outra assinatura: a assinatura do Gmail é acrescentada automaticamente no envio.
 - body_html: só o corpo em HTML simples (<p>, <br>, <ul>, <li>, <strong>). Sem <html>/<body>, sem citar a mensagem anterior.
@@ -1406,6 +1412,8 @@ export async function analyzeThread(opts: {
         situation = { ...situation, aguarda: "nós", proximo_passo: "Aprovar a sugestão de despesa da fatura anexa." };
       }
     } catch (e) {
+      // No credits: leave the whole email for later instead of losing its invoice.
+      if (isOutOfCredits(e)) throw e;
       console.error("[inbox] invoice scan failed:", e);
     }
   }
@@ -1460,7 +1468,7 @@ export async function analyzeThread(opts: {
     const saleAfter = sale ? { ...sale, ...Object.fromEntries(saleChanges.map((c) => [c.field, c.new])) } as SaleRow : null;
     const missingInfo = saleAfter ? missingClientInfo(saleAfter) : newBooking ? missingClientInfo({ ...newBooking, number_of_guests: newBooking.guests }) : [];
     const draft = await draftReply({
-      thread, myEmail, guide,
+      thread, myEmail, guide: await guidePrompt(REPLY_GUIDE),
       summary: ex.summary,
       language: ex.language,
       sale: saleAfter,
@@ -1690,6 +1698,30 @@ async function markAnsweredOutsideApp(threadRowId: string, lastMessageId: string
   }).eq("id", threadRowId);
 }
 
+const NO_CREDITS_MESSAGE = "Sem créditos na conta Claude API. Este email é analisado automaticamente quando houver créditos.";
+/** Conversations in these states are looked at again on every run until analysed. */
+const BACKLOG_STATUSES = ["needs_reply", "awaiting_approval", "replied"];
+
+/** Keeps a conversation in the queue while there are no credits, with a clean slate of failed attempts. */
+async function holdForCredits(gmailThreadId: string): Promise<void> {
+  const { data: cur } = await supabase.from("inbox_threads").select("status").eq("gmail_thread_id", gmailThreadId).maybeSingle();
+  if (!cur) return;
+  await supabase.from("inbox_threads").update({
+    error: NO_CREDITS_MESSAGE,
+    error_message_id: null,
+    error_attempts: 0,
+    ...(BACKLOG_STATUSES.includes(cur.status as string) ? {} : { status: "needs_reply" }),
+  }).eq("gmail_thread_id", gmailThreadId);
+}
+
+/**
+ * Failed 3 times: wait for a new message or a manual "Reanalisar". Not when the
+ * failures were only for lack of credits (counted as attempts until Dec 2026).
+ */
+function gaveUp(row: { error_attempts: number | null; error: string | null; status: string | null }): boolean {
+  return (row.error_attempts ?? 0) >= 3 && !(row.status === "needs_reply" && isOutOfCreditsText(row.error));
+}
+
 /** Pull recent inbox threads, analyse new messages, propose follow-ups for missing info. */
 export async function syncInbox(opts: { userId: string; maxAnalyses?: number; threadIds?: string[] }): Promise<SyncResult> {
   const result: SyncResult = { checked: 0, analyzed: 0, suggestions: 0, tasks: 0, archived: 0, followups: 0, errors: [], remaining: 0 };
@@ -1723,15 +1755,15 @@ export async function syncInbox(opts: { userId: string; maxAnalyses?: number; th
     } else {
       const { data: waiting } = await supabase
         .from("inbox_threads")
-        .select("gmail_thread_id, analyzed_message_id, last_message_id, error_attempts, situation")
-        .in("status", ["needs_reply", "awaiting_approval", "replied"])
+        .select("gmail_thread_id, analyzed_message_id, last_message_id, error_attempts, error, status, situation")
+        .in("status", BACKLOG_STATUSES)
         // Rows registered without opening the thread have no date yet.
         .or(`last_message_at.gte.${new Date(Date.now() - 30 * 86400_000).toISOString()},last_message_at.is.null`)
         .order("last_message_at", { ascending: false })
         .limit(100);
       const backlog = (waiting ?? [])
         // Not yet analysed, or analysed before the "ponto de situação" existed.
-        .filter((w) => (w.analyzed_message_id !== w.last_message_id || !w.situation) && (w.error_attempts ?? 0) < 3)
+        .filter((w) => (w.analyzed_message_id !== w.last_message_id || !w.situation) && !gaveUp(w))
         .map((w) => w.gmail_thread_id as string);
       ids = [...new Set([...changed, ...backlog])];
     }
@@ -1785,10 +1817,12 @@ export async function syncInbox(opts: { userId: string; maxAnalyses?: number; th
   }
 
   let rateLimited = false;
+  // No credits left: this run still lists new emails, without asking the AI again.
+  let outOfCredits = false;
   for (const id of ids) {
     result.checked++;
     try {
-      const { data: row } = await supabase.from("inbox_threads").select("id, analyzed_message_id, last_message_id, status, error_message_id, error_attempts, situation, category").eq("gmail_thread_id", id).maybeSingle();
+      const { data: row } = await supabase.from("inbox_threads").select("id, subject, analyzed_message_id, last_message_id, status, error, error_message_id, error_attempts, situation, category").eq("gmail_thread_id", id).maybeSingle();
       let lastMessageId: string | null = null;
       let lastMeta: Awaited<ReturnType<typeof getThreadMeta>> | null = null;
       if (!opts.threadIds) {
@@ -1803,8 +1837,12 @@ export async function syncInbox(opts: { userId: string; maxAnalyses?: number; th
           // have no "ponto de situação", so they count as analysed on their own.
           const analysed = row.analyzed_message_id === meta.lastMessageId && (row.situation || row.category === "notification");
           if (analysed || (row.last_message_id === meta.lastMessageId && row.status === "done")) continue;
-          // Same message failed 3 times: wait for a new message or a manual "Reanalisar".
-          if (row.error_message_id === meta.lastMessageId && (row.error_attempts ?? 0) >= 3) continue;
+          if (row.error_message_id === meta.lastMessageId && gaveUp(row)) continue;
+          // Already listed in the app and waiting for credits: no need to open it again.
+          if (outOfCredits && row.subject !== null && row.last_message_id === meta.lastMessageId) {
+            result.remaining++;
+            continue;
+          }
         }
       }
       // Over this run's limit: remember the conversation (so the next run picks
@@ -1845,6 +1883,11 @@ export async function syncInbox(opts: { userId: string; maxAnalyses?: number; th
         result.archived += rule.important ? 0 : 1;
         continue;
       }
+      if (outOfCredits) {
+        await holdForCredits(id);
+        result.remaining++;
+        continue;
+      }
       const r = await analyzeThread({ token: tok.token, calendarToken: cal, calendarId, myEmail, thread, threadRowId: saved.id, notifications });
       if (r.status === "done") result.archived++;
       result.analyzed++;
@@ -1856,6 +1899,12 @@ export async function syncInbox(opts: { userId: string; maxAnalyses?: number; th
         rateLimited = true;
         result.errors.push(`gmail: ${shortError(e)}`);
         break;
+      }
+      if (isOutOfCredits(e)) {
+        outOfCredits = true;
+        result.errors.push(`${id}: ${NO_CREDITS_MESSAGE}`);
+        await holdForCredits(id);
+        continue;
       }
       const msg = shortError(e);
       result.errors.push(`${id}: ${msg}`);
@@ -1869,7 +1918,7 @@ export async function syncInbox(opts: { userId: string; maxAnalyses?: number; th
     }
   }
 
-  if (!opts.threadIds) {
+  if (!opts.threadIds && !outOfCredits) {
     try {
       result.followups = await proposeMissingInfoFollowups({ token: tok.token, myEmail, limit: 3 });
     } catch (e) {
@@ -1903,7 +1952,7 @@ export async function proposeMissingInfoFollowups(opts: { token: string; myEmail
     .not("thread_ids", "is", null)
     .order("date");
   let n = 0;
-  const guide = await guidePrompt();
+  const guide = await guidePrompt(REPLY_GUIDE);
   for (const sale of (sales ?? []) as SaleRow[]) {
     if (n >= opts.limit) break;
     const missing = missingClientInfo(sale);

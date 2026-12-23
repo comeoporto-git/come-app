@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/notion";
-import { structured, obj, arr, str, nullable, TASK_MODEL } from "@/lib/claude";
+import { structured, obj, arr, str, nullable, TASK_MODEL, isOutOfCredits } from "@/lib/claude";
 
 /**
  * The company guide ("Guia da empresa") — the ONE place for every instruction
@@ -37,14 +37,17 @@ async function conflictedIds(): Promise<Set<string>> {
   return new Set((data ?? []).flatMap((c) => (c.entry_ids as string[]) ?? []));
 }
 
-/** Guide + business rules as prompt text. `sections` limits the guide (e.g. social only needs the brand). */
-export async function guidePrompt(opts: { sections?: string[] } = {}): Promise<string> {
+/**
+ * Guide + business rules as prompt text. `sections` limits the guide (e.g. social
+ * only needs the brand); `except` leaves sections out (e.g. social, for email replies).
+ */
+export async function guidePrompt(opts: { sections?: string[]; except?: string[] } = {}): Promise<string> {
   const [all, { data: rules }, conflicted] = await Promise.all([
     getGuideEntries(),
     supabase.from("business_rules").select("name, value, notes").order("name"),
     conflictedIds(),
   ]);
-  const entries = opts.sections ? all.filter((e) => opts.sections!.includes(e.section)) : all;
+  const entries = all.filter((e) => (!opts.sections || opts.sections.includes(e.section)) && !opts.except?.includes(e.section));
   const bySection = new Map<string, GuideEntry[]>();
   for (const e of entries) bySection.set(e.section, [...(bySection.get(e.section) ?? []), e]);
   const guide = [...bySection.entries()]
@@ -127,8 +130,8 @@ ${opts.final !== undefined ? `Versão final aceite pelo administrador:\n${JSON.s
       written++;
     }
   }
-  // A new lesson may contradict an older rule: flag it for a person to decide.
-  if (written) await detectGuideConflicts().catch((e) => console.error("[guide] conflict check failed:", e));
+  // Contradictions with older rules are looked for once a week (checkGuideIfDue):
+  // that reads the whole guide, too much to pay for after every lesson.
   return written;
 }
 
@@ -222,12 +225,24 @@ export async function resolveGuideConflict(id: string, decision: { kind: "propos
   }).eq("id", id);
 }
 
-/** Runs the conflict check if it never ran or the last one is a week old. */
+/**
+ * Runs the conflict check if it never ran or the last one is a week old. Called
+ * by the inbox job every 2 minutes, so the week is marked as checked BEFORE
+ * asking the AI: a check that keeps failing must not be paid for on every run.
+ */
 export async function checkGuideIfDue(): Promise<void> {
   try {
     const { data } = await supabase.from("inbox_settings").select("guide_checked_at").eq("id", 1).maybeSingle();
     const last = data?.guide_checked_at ? new Date(data.guide_checked_at as string).getTime() : 0;
-    if (Date.now() - last > 7 * 86400_000) await detectGuideConflicts();
+    if (Date.now() - last <= 7 * 86400_000) return;
+    await supabase.from("inbox_settings").update({ guide_checked_at: new Date().toISOString() }).eq("id", 1);
+    try {
+      await detectGuideConflicts();
+    } catch (e) {
+      // Refused for lack of credits (costs nothing): still due, try again later.
+      if (isOutOfCredits(e)) await supabase.from("inbox_settings").update({ guide_checked_at: data?.guide_checked_at ?? null }).eq("id", 1);
+      throw e;
+    }
   } catch (e) {
     console.error("[guide] conflict check failed:", e);
   }
