@@ -49,6 +49,20 @@ export const arr = (items: unknown) => ({ type: "array", items });
 
 export class AiRefusalError extends Error {}
 
+const OUT_OF_CREDITS_RE = /credit balance is too low|reached your specified (API|workspace API) usage limits/i;
+
+/** Same check on an error text stored earlier. */
+export const isOutOfCreditsText = (text: string | null | undefined): boolean => OUT_OF_CREDITS_RE.test(text ?? "");
+
+/**
+ * True when the Claude account has no credits left (or reached its spend limit):
+ * every request fails until someone tops it up, whatever its content. The API
+ * reports it as a plain 400, so only the message tells it apart from a bad request.
+ */
+export function isOutOfCredits(e: unknown): boolean {
+  return e instanceof Anthropic.APIError && (e.status === 402 || (e.status === 400 && isOutOfCreditsText(e.message)));
+}
+
 /** The answer text of a response (skips thinking and tool blocks). */
 export function responseText(response: Anthropic.Message): string {
   return response.content
