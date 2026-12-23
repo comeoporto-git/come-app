@@ -693,6 +693,9 @@ ${opts.existingTasks.map((t) => `${t.key} | ${t.name} | ${t.status}`).join("\n")
 
 type Draft = { body_html: string; missing_info_requested: string[]; internal_note: string; warnings: string[]; proposed_date: string };
 
+/** What an email reply needs from the guide: everything but the social media rules. */
+const REPLY_GUIDE = { except: ["Marca e redes sociais"] };
+
 export async function draftReply(opts: {
   thread: GmailThread;
   myEmail: string;
@@ -722,13 +725,16 @@ export async function draftReply(opts: {
   return structured<Draft>({
     model: TASK_MODEL.replyDraft,
     effort: "medium",
-    // The guide is the same for every reply: cached, sent first.
-    cachedSystem: `## Guia da empresa\n${opts.guide}`,
-    system: `Escreves rascunhos de resposta de email em nome da COME Porto. O rascunho será revisto e aprovado por um administrador antes de ser enviado.
+    // Not cached: replies are usually more than 5 minutes apart, so the cache
+    // expired unused and only added its 25% surcharge.
+    system: `## Guia da empresa
+${opts.guide}
+
+Escreves rascunhos de resposta de email em nome da COME Porto. O rascunho será revisto e aprovado por um administrador antes de ser enviado.
 Hoje é ${today()}.
 
 Regras:
-- Escreve na língua do cliente (${opts.language}). Segue o tom e as regras do guia e das regras de negócio abaixo.
+- Escreve na língua do cliente (${opts.language}). Tom caloroso e próximo; segue o estilo e as regras do guia e das regras de negócio acima.
 - Usa o estilo das nossas mensagens anteriores nesta conversa, se existirem.
 - Fecho e assinatura: termina com o fecho ("Obrigado,"/"Kind regards,"…) e, na linha seguinte, SÓ o nome de quem responde (nome completo, como no guia) — o nome que assinou as nossas mensagens anteriores nesta conversa; se não houver, escreve exatamente {{NOME}} (a app põe o nome de quem aprova). Nunca escrevas "COME Food Tours", site, telefone, RNAAT nem outra assinatura: a assinatura do Gmail é acrescentada automaticamente no envio.
 - body_html: só o corpo em HTML simples (<p>, <br>, <ul>, <li>, <strong>). Sem <html>/<body>, sem citar a mensagem anterior.
@@ -1462,7 +1468,7 @@ export async function analyzeThread(opts: {
     const saleAfter = sale ? { ...sale, ...Object.fromEntries(saleChanges.map((c) => [c.field, c.new])) } as SaleRow : null;
     const missingInfo = saleAfter ? missingClientInfo(saleAfter) : newBooking ? missingClientInfo({ ...newBooking, number_of_guests: newBooking.guests }) : [];
     const draft = await draftReply({
-      thread, myEmail, guide,
+      thread, myEmail, guide: await guidePrompt(REPLY_GUIDE),
       summary: ex.summary,
       language: ex.language,
       sale: saleAfter,
@@ -1946,7 +1952,7 @@ export async function proposeMissingInfoFollowups(opts: { token: string; myEmail
     .not("thread_ids", "is", null)
     .order("date");
   let n = 0;
-  const guide = await guidePrompt();
+  const guide = await guidePrompt(REPLY_GUIDE);
   for (const sale of (sales ?? []) as SaleRow[]) {
     if (n >= opts.limit) break;
     const missing = missingClientInfo(sale);

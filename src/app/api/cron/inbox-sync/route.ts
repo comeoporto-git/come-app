@@ -6,13 +6,15 @@
  * token in inbox_settings.cron_token, or manually with Bearer <CRON_SECRET>.
  * Answers at once and does the work in the background, one run at a time.
  * Then announces ready replies on the admins' phones, and closes the tasks
- * that the work done in the app has completed.
+ * that the work done in the app has completed. Once a week, checks the company
+ * guide for contradictions.
  */
 
 import { NextResponse, after } from "next/server";
 import { runInboxSync } from "@/lib/inboxSyncRunner";
 import { completeTasksFromActivity } from "@/lib/taskAutoComplete";
 import { notifyReadyReplies } from "@/lib/push";
+import { checkGuideIfDue } from "@/lib/companyGuide";
 import { supabase } from "@/lib/notion";
 import { bearerMatches, isCronRequest } from "@/lib/cronAuth";
 
@@ -41,6 +43,8 @@ export async function GET(req: Request) {
     } catch (e) {
       console.error("[tasks] auto-complete run failed:", e);
     }
+    // Once a week: contradictions in the company guide, for a person to decide.
+    await checkGuideIfDue();
   });
   return NextResponse.json({ started: true });
 }
