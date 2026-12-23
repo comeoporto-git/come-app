@@ -18,6 +18,15 @@ function fmtEur(n: number) {
   return n.toLocaleString("pt-PT", { style: "currency", currency: "EUR" });
 }
 
+// A cost linked to a credit was deducted before the money arrived (e.g. Stripe's
+// fee on a payout), so it counts against the invoices instead of adding to them.
+function linkedAmount(m: Transaction, isCredit: boolean) {
+  return isCredit && m.totalCost < 0 ? m.totalCost : Math.abs(m.totalCost);
+}
+function linkedTotal(list: Transaction[], isCredit: boolean) {
+  return list.reduce((s, m) => s + linkedAmount(m, isCredit), 0);
+}
+
 type Filter     = "all" | "matched" | "unmatched" | "partial" | "duplicates";
 type TypeFilter = "all" | "debit" | "credit";
 type DatePreset = "all" | "thisMonth" | "lastMonth" | "30d" | "90d" | "thisYear" | "custom";
@@ -331,7 +340,7 @@ function LedgerRow({
   const linkable   = isCredit ? linkableEarnings : linkableExpenses;
 
   // Sum of all linked Notion records
-  const matchedTotal = matched.reduce((s, t) => s + Math.abs(t.totalCost), 0);
+  const matchedTotal = linkedTotal(matched, isCredit);
   const remaining    = bankAmount - matchedTotal;
   const isMatched    = matched.length > 0;
   const isFullMatch  = isMatched && Math.abs(remaining) <= 0.05;
@@ -354,7 +363,7 @@ function LedgerRow({
         <div key={m.id} className={idx > 0 ? "border-t border-gray-100 pt-2" : ""}>
           <div className="flex items-center gap-1">
             <p className="text-xs font-semibold text-gray-800 truncate flex-1">{m.supplier || "—"}</p>
-            <span className="text-xs font-bold text-gray-700 shrink-0">{fmtEur(Math.abs(m.totalCost))}</span>
+            <span className="text-xs font-bold text-gray-700 shrink-0">{fmtEur(linkedAmount(m, isCredit))}</span>
             <UnlinkButton notionId={m.id} onUnlinked={() => router.refresh()} />
           </div>
           <p className="text-[10px] text-gray-400 truncate">
@@ -710,7 +719,7 @@ function InvoiceDownloadButton({
       const matches = matchedMap[t.transaction_id] ?? [];
       if (matches.length === 0) lines.push([...base, "", "", "", "", "SEM CORRESPONDÊNCIA"].map(csvCell).join(";"));
       for (const m of matches) {
-        lines.push([...base, m.supplier, m.invoiceId, m.date ?? "", Math.abs(m.totalCost).toFixed(2).replace(".", ","),
+        lines.push([...base, m.supplier, m.invoiceId, m.date ?? "", linkedAmount(m, t.credit_debit === "CRDT").toFixed(2).replace(".", ","),
           m.invoiceImageUrl ? (fileByRecord.get(m.id) ?? "") : "SEM FATURA"].map(csvCell).join(";"));
       }
     }
@@ -806,7 +815,7 @@ export function BankLedger({
   function matchStatus(t: StoredTransaction): "full" | "partial" | "none" {
     const list = matchedMap[t.transaction_id] ?? [];
     if (list.length === 0) return "none";
-    const total   = list.reduce((s, m) => s + Math.abs(m.totalCost), 0);
+    const total   = linkedTotal(list, t.credit_debit === "CRDT");
     const bankAmt = Math.abs(t.amount);
     return Math.abs(total - bankAmt) <= 0.05 ? "full" : "partial";
   }
