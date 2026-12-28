@@ -13,6 +13,9 @@ export const QUOTE_CATEGORIES = [
 ] as const;
 export type QuoteCategory = (typeof QUOTE_CATEGORIES)[number];
 
+/** Category of the wines and drinks that go with a menu moment. */
+export const DRINKS_CATEGORY: QuoteCategory = "Bebidas";
+
 export const ITEM_CATEGORIES = [
   "Mobiliário",
   "Loiça",
@@ -66,6 +69,15 @@ export type QuoteLine = {
   course: string | null;
 };
 
+/** Hand-edited steps of the service sheet, with the automatic ones they replaced (to flag menu changes). */
+export type SheetSteps = { steps: string[]; auto: string[] };
+
+/** What the menu says about each moment besides its cost lines, keyed by moment name. */
+export type MenuPlan = {
+  dishes: Record<string, string>;
+  steps: Record<string, SheetSteps>;
+};
+
 export type QuoteHeader = {
   id: string;
   name: string;
@@ -84,6 +96,7 @@ export type QuoteHeader = {
   notes: string | null;
   /** Menu courses in serving order. */
   courses: string[];
+  menuPlan: MenuPlan;
   createdAt: string;
   updatedAt: string;
 };
@@ -188,6 +201,41 @@ export function lineFromItem(item: SupplierItem, qtyMode: QtyMode = "per_pax", q
     vatRate: item.vatRate,
     notes: null,
     course: null,
+  };
+}
+
+const strings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((s): s is string => typeof s === "string").map((s) => s.trim()).filter(Boolean) : [];
+
+/** Reads a stored or submitted plan, dropping anything malformed. With `keys`, only those entries are kept. */
+export function parseMenuPlan(raw: unknown, keys?: string[]): MenuPlan {
+  const plan: MenuPlan = { dishes: {}, steps: {} };
+  const r = (raw && typeof raw === "object" ? raw : {}) as { dishes?: unknown; steps?: unknown };
+  const keep = keys ? new Set(keys) : null;
+  const entries = (v: unknown) => Object.entries(v && typeof v === "object" ? v : {}).filter(([k]) => !keep || keep.has(k));
+  for (const [k, v] of entries(r.dishes)) if (typeof v === "string" && v.trim()) plan.dishes[k] = v.trim();
+  for (const [k, v] of entries(r.steps)) {
+    if (!v || typeof v !== "object" || !Array.isArray(v.steps)) continue;
+    plan.steps[k] = { steps: strings(v.steps), auto: strings(v.auto) };
+  }
+  return plan;
+}
+
+export const DEFAULT_PAX_PER_BOTTLE = 6;
+
+/** A wine served with a moment, counted in bottles: one for every few guests. */
+export function wineLine(name: string, course: string): QuoteLine {
+  return {
+    category: DRINKS_CATEGORY,
+    description: name,
+    supplierItemId: null,
+    fornecedorId: null,
+    qtyMode: "per_pax",
+    quantity: 1 / DEFAULT_PAX_PER_BOTTLE,
+    unitCost: 0,
+    vatRate: 0.23,
+    notes: null,
+    course,
   };
 }
 

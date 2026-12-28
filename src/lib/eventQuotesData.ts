@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/notion";
 import {
+  parseMenuPlan,
   quoteTotals,
   type Quote,
   type QuoteHeader,
@@ -12,7 +13,7 @@ import {
 // ── Row mapping ─────────────────────────────────────────────────────────────
 
 const QUOTE_COLUMNS =
-  "id, name, is_template, status, service_id, client_id, sale_id, template_id, event_date, guests, location, markup_pct, price_per_pax_override, vat_rate, notes, courses, created_at, updated_at";
+  "id, name, is_template, status, service_id, client_id, sale_id, template_id, event_date, guests, location, markup_pct, price_per_pax_override, vat_rate, notes, courses, menu_plan, created_at, updated_at";
 const LINE_COLUMNS =
   "id, quote_id, sort_order, category, description, supplier_item_id, fornecedor_id, qty_mode, quantity, unit_cost, vat_rate, notes, course";
 
@@ -33,6 +34,7 @@ type QuoteRow = {
   vat_rate: number | string;
   notes: string | null;
   courses: string[] | null;
+  menu_plan: unknown;
   created_at: string;
   updated_at: string;
 };
@@ -73,6 +75,7 @@ function mapQuote(r: QuoteRow): QuoteHeader {
     vatRate: Number(r.vat_rate),
     notes: r.notes,
     courses: r.courses ?? [],
+    menuPlan: parseMenuPlan(r.menu_plan),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -221,6 +224,23 @@ export async function getQuote(id: string): Promise<Quote | null> {
   return { ...mapQuote(r as QuoteRow), lines };
 }
 
+/**
+ * The quote whose menu an event follows: the accepted one, or (unless acceptedOnly)
+ * the latest that wasn't refused. Has prices: don't hand it to the team as is.
+ */
+export async function getSaleMenuQuote(saleId: string, acceptedOnly: boolean): Promise<Quote | null> {
+  const { data, error } = await supabase
+    .from("event_quotes")
+    .select("id, status")
+    .eq("sale_id", saleId)
+    .eq("is_template", false)
+    .in("status", acceptedOnly ? ["Aceite"] : ["Aceite", "Enviado", "Rascunho"])
+    .order("updated_at", { ascending: false });
+  if (error) throw new Error(`getSaleMenuQuote: ${error.message}`);
+  const pick = data?.find((q) => q.status === "Aceite") ?? data?.[0];
+  return pick ? getQuote(pick.id) : null;
+}
+
 export type QuoteHeaderInput = Omit<QuoteHeader, "id" | "createdAt" | "updatedAt">;
 
 function headerRow(h: Partial<QuoteHeaderInput>) {
@@ -240,6 +260,7 @@ function headerRow(h: Partial<QuoteHeaderInput>) {
   if (h.vatRate !== undefined) row.vat_rate = h.vatRate;
   if (h.notes !== undefined) row.notes = h.notes;
   if (h.courses !== undefined) row.courses = h.courses;
+  if (h.menuPlan !== undefined) row.menu_plan = h.menuPlan;
   return row;
 }
 
