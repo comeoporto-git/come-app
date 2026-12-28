@@ -89,7 +89,7 @@ export const ENTITIES = {
     order: { column: "created_at", ascending: false },
     canCreate: true, canDelete: true,
     fields: [
-      t("name", "Tarefa"), ta("task_description", "Descrição"), en("status", "Estado", ["To do", "In Progress", "Done"]),
+      t("name", "Tarefa"), ta("task_description", "Descrição"), en("status", "Estado", ["To do", "Done"]),
       t("priority", "Prioridade"), d("due_date", "Prazo"), en("role", "Responsável", ["Bernardo", "António", "Manel", "Admin", "Guide", "Super Guide", "Chef", "Driver", "Logistics", "Decorador"]),
       fk("sale_id", "Venda", "sales"),
     ],
