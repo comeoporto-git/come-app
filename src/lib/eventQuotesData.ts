@@ -264,25 +264,35 @@ function headerRow(h: Partial<QuoteHeaderInput>) {
   return row;
 }
 
+function lineRow(quoteId: string, l: QuoteLine, sortOrder: number) {
+  return {
+    quote_id: quoteId,
+    sort_order: sortOrder,
+    category: l.category,
+    description: l.description,
+    supplier_item_id: l.supplierItemId,
+    fornecedor_id: l.fornecedorId,
+    qty_mode: l.qtyMode,
+    quantity: l.quantity,
+    unit_cost: l.unitCost,
+    vat_rate: l.vatRate,
+    notes: l.notes,
+    course: l.course,
+  };
+}
+
+/** Adds one line at the end of a quote, leaving the others as they are. */
+export async function addQuoteLine(quote: Quote, line: QuoteLine): Promise<void> {
+  const { error } = await supabase.from("event_quote_lines").insert(lineRow(quote.id, line, quote.lines.length + 1));
+  if (error) throw new Error(`addQuoteLine: ${error.message}`);
+}
+
 async function replaceLines(quoteId: string, lines: QuoteLine[]) {
   const { error: delError } = await supabase.from("event_quote_lines").delete().eq("quote_id", quoteId);
   if (delError) throw new Error(`replaceLines (delete): ${delError.message}`);
   if (!lines.length) return;
   const { error } = await supabase.from("event_quote_lines").insert(
-    lines.map((l, i) => ({
-      quote_id: quoteId,
-      sort_order: i + 1,
-      category: l.category,
-      description: l.description,
-      supplier_item_id: l.supplierItemId,
-      fornecedor_id: l.fornecedorId,
-      qty_mode: l.qtyMode,
-      quantity: l.quantity,
-      unit_cost: l.unitCost,
-      vat_rate: l.vatRate,
-      notes: l.notes,
-      course: l.course,
-    })),
+    lines.map((l, i) => lineRow(quoteId, l, i + 1)),
   );
   if (error) throw new Error(`replaceLines: ${error.message}`);
 }
