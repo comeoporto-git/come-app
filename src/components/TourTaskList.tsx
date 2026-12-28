@@ -5,12 +5,10 @@ import type { SaleTask } from "@/lib/notion";
 import { TASK_ROLE_OPTIONS } from "@/lib/constants";
 import { updateTaskStatusAction, addSaleTaskAction, updateSaleTaskAction, deleteSaleTaskAction, reorderSaleTasksAction } from "@/actions/tasks";
 
-const STATUS_ORDER = ["To do", "In Progress", "Done"];
-const STATUS_LABELS: Record<string, string> = { "To do": "Por fazer", "In Progress": "Em curso", "Done": "Concluída" };
+const STATUS_LABELS: Record<string, string> = { "To do": "Por fazer", "Done": "Concluída" };
 const STATUS_COLORS: Record<string, string> = {
-  "To do":       "bg-gray-100 text-gray-500",
-  "In Progress": "bg-blue-100 text-blue-700",
-  "Done":        "bg-emerald-100 text-emerald-700",
+  "To do": "bg-gray-100 text-gray-500",
+  "Done":  "bg-emerald-100 text-emerald-700",
 };
 const PRIORITY_COLORS: Record<string, string> = {
   High:   "bg-red-50 text-red-600 border-red-100",
@@ -38,8 +36,7 @@ function formatDueDate(iso: string | null): string {
 }
 
 function nextStatus(status: string | null): string {
-  const i = STATUS_ORDER.indexOf(status ?? "To do");
-  return STATUS_ORDER[(i + 1) % STATUS_ORDER.length];
+  return status === "Done" ? "To do" : "Done";
 }
 
 /** Ids of the tasks under `parentId` (null = top-level), in list order. */

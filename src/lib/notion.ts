@@ -629,7 +629,7 @@ export type SaleTask = {
   parentId: string | null;
 };
 
-const TASK_STATUS_OPTIONS = ["To do", "In Progress", "Done"] as const;
+const TASK_STATUS_OPTIONS = ["To do", "Done"] as const;
 
 const TASK_COLUMNS = "id, sale_id, name, task_description, status, priority, categoria, due_date, file_url, role, team_member_id, parent_task_id, team(name)";
 type TaskRow = {
@@ -643,7 +643,8 @@ function mapTaskRow(t: TaskRow): SaleTask {
     id: t.id,
     name: t.name,
     description: t.task_description ?? "",
-    status: t.status,
+    // Only two states: anything not done (incl. the old "In Progress") is to do.
+    status: t.status === "Done" ? "Done" : "To do",
     priority: t.priority,
     categoria: t.categoria ?? [],
     dueDate: t.due_date,
