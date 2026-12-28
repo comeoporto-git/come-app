@@ -599,10 +599,10 @@ export function QuoteBuilder({
       {/* Mobile bottom bar */}
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-ink text-white pl-4 pr-20 py-3 flex items-center justify-between gap-3 shadow-2xl">
         <div className="tabular-nums min-w-0">
-          <p className="text-base font-bold">{eur(totals.pricePerPax)}<span className="text-xs font-normal text-ink-muted"> /pax s/ IVA</span></p>
-          <p className="text-xs text-ink-muted truncate">Total {eur(totals.price)} · margem {pct(totals.margin)}</p>
+          <p className="text-base font-bold">{eur(totals.pricePerPax)}<span className="text-xs font-normal text-white/70"> /pax s/ IVA</span></p>
+          <p className="text-xs text-white/70 truncate">Total {eur(totals.price)} · margem {pct(totals.margin)}</p>
         </div>
-        <span className="text-xs text-ink-muted shrink-0" role="status">{saving ? "A guardar…" : dirty ? "…" : "✓ Guardado"}</span>
+        <span className="text-xs text-white/70 shrink-0" role="status">{saving ? "A guardar…" : dirty ? "…" : "✓ Guardado"}</span>
       </div>
 
       {pickerFor && (
@@ -759,24 +759,24 @@ function Summary({
     <aside className="lg:sticky lg:top-4 space-y-4">
       <section className="bg-ink text-white rounded-2xl shadow-lg p-5 space-y-5">
         <div>
-          <p className="text-xs uppercase tracking-wide text-ink-muted">Preço por pessoa</p>
+          <p className="text-xs uppercase tracking-wide text-white/70">Preço por pessoa</p>
           <p className="text-4xl font-bold tabular-nums mt-1">{eur(totals.pricePerPax)}</p>
-          <p className="text-sm text-ink-muted tabular-nums">{eur(totals.pricePerPaxInclVat)} c/ IVA · {totals.guests} pax</p>
+          <p className="text-sm text-white/70 tabular-nums">{eur(totals.pricePerPaxInclVat)} c/ IVA · {totals.guests} pax</p>
         </div>
 
         <div className="space-y-1.5">
           <div className="flex justify-between text-xs">
-            <span className="text-ink-muted">Margem sobre o preço</span>
+            <span className="text-white/70">Margem sobre o preço</span>
             <span className="font-semibold tabular-nums">{pct(totals.margin, 1)} · {eur(totals.profit)}</span>
           </div>
-          <div className="h-2 rounded-full bg-white border border-line-soft overflow-hidden">
+          <div className="h-2 rounded-full bg-white/20 overflow-hidden">
             <div className={`h-full ${marginTone} transition-all`} style={{ width: `${Math.max(0, Math.min(100, totals.margin * 100))}%` }} />
           </div>
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label htmlFor="markup" className="text-xs text-ink-muted">Markup sobre o custo</label>
+            <label htmlFor="markup" className="text-xs text-white/70">Markup sobre o custo</label>
             <span className="text-sm font-semibold tabular-nums">{draft.markupPct}%</span>
           </div>
           <input
@@ -790,16 +790,16 @@ function Summary({
             className="w-full accent-white"
             disabled={draft.pricePerPaxOverride !== null}
           />
-          <p className="text-[11px] text-ink-muted tabular-nums">Sugerido: {eur(totals.suggestedPricePerPax)}/pax · {eur(totals.suggestedPrice)}</p>
+          <p className="text-[11px] text-white/70 tabular-nums">Sugerido: {eur(totals.suggestedPricePerPax)}/pax · {eur(totals.suggestedPrice)}</p>
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs text-ink-muted">Preço final por pessoa (s/ IVA)</p>
+          <p className="text-xs text-white/70">Preço final por pessoa (s/ IVA)</p>
           <div className="flex gap-2 flex-wrap">
             <button
               type="button"
               onClick={() => onOverride(null)}
-              className={`text-xs px-3 py-1.5 rounded-full ${draft.pricePerPaxOverride === null ? "bg-ink text-white font-semibold" : "bg-white border border-line-soft hover:bg-gray-50"}`}
+              className={`text-xs px-3 py-1.5 rounded-full ${draft.pricePerPaxOverride === null ? "bg-white text-ink font-semibold" : "bg-white/10 text-white border border-white/25 hover:bg-white/20"}`}
             >
               Automático
             </button>
@@ -808,7 +808,7 @@ function Summary({
                 key={v}
                 type="button"
                 onClick={() => onOverride(v)}
-                className={`text-xs px-3 py-1.5 rounded-full tabular-nums ${draft.pricePerPaxOverride === v ? "bg-ink text-white font-semibold" : "bg-white border border-line-soft hover:bg-gray-50"}`}
+                className={`text-xs px-3 py-1.5 rounded-full tabular-nums ${draft.pricePerPaxOverride === v ? "bg-white text-ink font-semibold" : "bg-white/10 text-white border border-white/25 hover:bg-white/20"}`}
               >
                 {eur(v)}
               </button>
@@ -821,17 +821,17 @@ function Summary({
                 const n = Number(e.target.value.replace(",", "."));
                 onOverride(e.target.value.trim() && Number.isFinite(n) && n > 0 ? n : null);
               }}
-              className="w-20 text-xs px-3 py-1.5 rounded-full bg-white border border-line-soft placeholder:text-ink focus:bg-white focus:outline-none tabular-nums"
+              className="w-20 text-xs px-3 py-1.5 rounded-full bg-white text-ink placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-white/50 tabular-nums"
             />
           </div>
         </div>
 
-        <dl className="text-sm space-y-1.5 border-t border-line-soft pt-4 tabular-nums">
+        <dl className="text-sm space-y-1.5 border-t border-white/25 pt-4 tabular-nums">
           <Row k="Custo total" v={eur(totals.cost)} sub={`${eur(totals.costPerPax)}/pax`} />
           <Row k="Preço s/ IVA" v={eur(totals.price)} />
           <Row k={`IVA ${Math.round(draft.vatRate * 100)}%`} v={eur(totals.vat)} />
           <Row k="Total c/ IVA" v={eur(totals.priceInclVat)} strong />
-          <Row k="Lucro" v={eur(totals.profit)} strong tone={totals.profit < 0 ? "text-rose-600" : "text-emerald-700"} />
+          <Row k="Lucro" v={eur(totals.profit)} strong tone={totals.profit < 0 ? "text-rose-300" : "text-emerald-300"} />
         </dl>
 
         {totals.missingPrices > 0 && (
@@ -878,10 +878,10 @@ function Summary({
 function Row({ k, v, sub, strong, tone }: { k: string; v: string; sub?: string; strong?: boolean; tone?: string }) {
   return (
     <div className="flex justify-between gap-3">
-      <dt className="text-ink-muted">{k}</dt>
+      <dt className="text-white/70">{k}</dt>
       <dd className={`${strong ? "font-semibold" : ""} ${tone ?? ""} text-right`}>
         {v}
-        {sub && <span className="block text-[11px] text-ink-muted font-normal">{sub}</span>}
+        {sub && <span className="block text-[11px] text-white/70 font-normal">{sub}</span>}
       </dd>
     </div>
   );
