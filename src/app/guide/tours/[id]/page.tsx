@@ -37,7 +37,9 @@ import { EventRegistrations } from "@/components/EventRegistrations";
 import { SaleEmails } from "@/components/SaleEmails";
 import { getTransportOptions } from "@/lib/pricingData";
 import { getSaleEmails } from "@/lib/integration";
-import { getQuoteList } from "@/lib/eventQuotesData";
+import { getQuoteList, getSaleMenuQuote } from "@/lib/eventQuotesData";
+import { AFTER, BEFORE, buildServiceSheet } from "@/lib/serviceSheet";
+import { SaleMenu, ServiceSheet } from "@/components/quotes/SaleMenu";
 import { SaleQuotes } from "@/components/quotes/SaleQuotes";
 import { getHonorariosForSale, getAgreedRatesForSale, getDefaultRatesForService } from "@/lib/teamPay";
 import { HonorariosPanel, MyPayCard, HONORARIOS_STATUS, euro } from "@/components/HonorariosPanel";
@@ -265,6 +267,11 @@ async function TourPageContent({
   const [saleQuotes, quoteTemplates] = showQuotes
     ? await Promise.all([getQuoteList({ saleId: id }), getQuoteList({ templatesOnly: true })])
     : [[], []];
+  // Menu and service sheet come from the event's quote. The team only gets the sheet
+  // (no prices), and only once the quote is accepted.
+  const menuQuote = tour.serviceType === EVENT_SERVICE_TYPE ? await getSaleMenuQuote(id, !showQuotes) : null;
+  const sheet = menuQuote ? buildServiceSheet(menuQuote, menuQuote.lines) : [];
+  const moments = sheet.filter((s) => s.key !== BEFORE && s.key !== AFTER);
   const tourDate = tour.date ? new Date(`${tour.date}T12:00:00`) : null;
 
   // Pay per team member: Admin/Super Guide see everyone (and set it in the team
@@ -358,6 +365,17 @@ async function TourPageContent({
       label: "Orçamentos",
       summary: saleQuotes[0]?.name ?? "Nenhum orçamento",
       value: saleQuotes.length ? String(saleQuotes.length) : undefined,
+    }] : []),
+    ...(showQuotes ? [{
+      id: "menu",
+      label: "Menu",
+      summary: moments.length ? moments.map((m) => m.title).join(" → ") : "Sem momentos definidos",
+      value: moments.length ? String(moments.length) : undefined,
+    }] : []),
+    ...(sheet.length ? [{
+      id: "folha-servico",
+      label: "Folha de serviço",
+      summary: menuQuote?.status === "Aceite" ? "Passos da equipa em cada momento" : "Rascunho: a equipa ainda não vê",
     }] : []),
     ...(showRegistrations ? [{
       id: "inscricoes",
@@ -519,6 +537,25 @@ async function TourPageContent({
               /></div>
             )}
       </>
+    ) } : {}),
+    ...(showQuotes ? { menu: (
+      <SaleMenu
+        saleId={id}
+        quote={menuQuote ? { id: menuQuote.id, name: menuQuote.name, status: menuQuote.status } : null}
+        sections={sheet}
+      />
+    ) } : {}),
+    ...(sheet.length ? { "folha-servico": (
+      <ServiceSheet
+        heading={[
+          join(tour.serviceName, heroDate(tour.date, tour.startTime, tour.endTime), `${menuQuote!.guests} pax`),
+          tour.meetingPoint,
+          tour.dietaryRestrictions && `Restrições: ${tour.dietaryRestrictions}`,
+        ].filter((h): h is string => !!h)}
+        sections={sheet}
+        draft={showQuotes ? menuQuote!.status !== "Aceite" : undefined}
+        bookedGuests={showQuotes && tour.numGuests && tour.numGuests !== menuQuote!.guests ? tour.numGuests : undefined}
+      />
     ) } : {}),
     ...(showRegistrations ? { inscricoes: (
       <>

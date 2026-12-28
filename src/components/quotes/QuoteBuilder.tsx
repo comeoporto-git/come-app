@@ -10,6 +10,7 @@ import {
   saveQuoteAction,
 } from "@/actions/eventQuotes";
 import {
+  DRINKS_CATEGORY,
   QUOTE_CATEGORIES,
   QUOTE_STATUSES,
   cheapestByCompareKey,
@@ -27,6 +28,8 @@ import {
 import type { ClientOption, EventSaleOption, EventService } from "@/lib/eventQuotesData";
 import { CatalogPicker } from "./CatalogPicker";
 import { MenuBuilder } from "./MenuBuilder";
+import { NumberCell, cell } from "./NumberCell";
+import { ServiceSheetEditor } from "./ServiceSheetEditor";
 import { DragHandle, Sortable } from "./useDragReorder";
 
 type Fornecedor = { id: string; name: string };
@@ -35,8 +38,6 @@ type Line = QuoteLine & { key: string };
 
 const field =
   "w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-ink bg-white focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition";
-const cell =
-  "w-full border border-transparent hover:border-gray-200 focus:border-brand rounded-lg px-2 py-1.5 text-sm bg-transparent focus:bg-white focus:outline-none tabular-nums transition";
 
 /** One-click starter lines that aren't rentals from a supplier. */
 const QUICK_LINES: { category: string; description: string; qtyMode: "per_pax" | "fixed"; quantity: number; unitCost: number }[] = [
@@ -357,15 +358,34 @@ export function QuoteBuilder({
           {/* ── Menu: courses and the material each one needs ─────────── */}
           <MenuBuilder
             courses={draft.courses}
+            plan={draft.menuPlan}
             lines={lines}
             items={items}
             guests={totals.guests}
             onCourses={(cs) => update("courses", cs)}
+            onPlan={(fn) => { setDraft((d) => ({ ...d, menuPlan: fn(d.menuPlan) })); markDirty(); }}
             onAddLines={addLines}
             onUpdateLine={updateLine}
             onRemoveLine={removeLine}
             onReplaceLines={(fn) => { setLines((ls) => fn(ls)); markDirty(); }}
           />
+
+          {/* ── Service sheet: the team's steps, from the menu ───────── */}
+          {draft.courses.length > 0 && (
+            <ServiceSheetEditor
+              draft={draft}
+              lines={lines}
+              onSteps={(key, value) => {
+                setDraft((d) => {
+                  const steps = { ...d.menuPlan.steps };
+                  if (value) steps[key] = value;
+                  else delete steps[key];
+                  return { ...d, menuPlan: { ...d.menuPlan, steps } };
+                });
+                markDirty();
+              }}
+            />
+          )}
 
           {/* ── Lines by category ───────────────────────────────────── */}
           {lines.length === 0 && (
@@ -567,6 +587,7 @@ export function QuoteBuilder({
         {/* ── Summary (sticky) ───────────────────────────────────────── */}
         <Summary
           draft={draft}
+          lines={lines}
           totals={totals}
           onMarkup={(v) => update("markupPct", v)}
           onOverride={(v) => update("pricePerPaxOverride", v)}
@@ -651,37 +672,6 @@ function Stepper({ value, onChange }: { value: number; onChange: (v: number) => 
   );
 }
 
-/** Number input that lets the user type freely (commas included) and commits a number. */
-function NumberCell({ value, onChange, label, step, warn }: { value: number; onChange: (v: number) => void; label: string; step?: number; warn?: boolean }) {
-  const [text, setText] = useState(String(value));
-  const [focused, setFocused] = useState(false);
-  const shown = focused ? text : String(value).replace(".", ",");
-  return (
-    <input
-      inputMode="decimal"
-      aria-label={label}
-      value={shown}
-      step={step}
-      onFocus={() => { setFocused(true); setText(String(value).replace(".", ",")); }}
-      onBlur={() => setFocused(false)}
-      onChange={(e) => {
-        setText(e.target.value);
-        const n = Number(e.target.value.replace(",", "."));
-        if (Number.isFinite(n)) onChange(n);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-          e.preventDefault();
-          const n = Math.max(0, Math.round((value + (e.key === "ArrowUp" ? 1 : -1) * (step ?? 1)) * 100) / 100);
-          onChange(n);
-          setText(String(n).replace(".", ","));
-        }
-      }}
-      className={`${cell} text-right ${warn ? "bg-amber-50/60" : ""}`}
-    />
-  );
-}
-
 function ClientInput({ clients, value, onChange }: { clients: ClientOption[]; value: string; onChange: (id: string | null) => void }) {
   const [text, setText] = useState(value);
   return (
@@ -704,8 +694,19 @@ function ClientInput({ clients, value, onChange }: { clients: ClientOption[]; va
   );
 }
 
+/** The menu in the client's summary: one row per moment once dishes or wines are filled in. */
+function menuRows(draft: Draft, lines: QuoteLine[]): [string, string][] {
+  if (!draft.courses.length) return [];
+  const rows = draft.courses.map((c): [string, string] => {
+    const wines = lines.filter((l) => l.course === c && l.category === DRINKS_CATEGORY).map((l) => l.description.trim()).filter(Boolean);
+    return [c, [draft.menuPlan.dishes[c]?.trim(), wines.join(", ")].filter(Boolean).join(" · ")];
+  });
+  return rows.some(([, v]) => v) ? rows.map(([c, v]) => [c, v || "—"]) : [["Menu", draft.courses.join(" · ")]];
+}
+
 function Summary({
   draft,
+  lines,
   totals,
   onMarkup,
   onOverride,
@@ -713,6 +714,7 @@ function Summary({
   clientName,
 }: {
   draft: Draft;
+  lines: QuoteLine[];
   totals: ReturnType<typeof quoteTotals>;
   onMarkup: (v: number) => void;
   onOverride: (v: number | null) => void;
@@ -726,7 +728,7 @@ function Summary({
   async function copyForClient() {
     const rows: [string, string][] = [
       ["Evento", draft.name],
-      ...(draft.courses.length ? [["Menu", draft.courses.join(" · ")] as [string, string]] : []),
+      ...menuRows(draft, lines),
       ...(clientName ? [["Cliente", clientName] as [string, string]] : []),
       ...(draft.eventDate ? [["Data", new Date(`${draft.eventDate}T12:00:00`).toLocaleDateString("pt-PT")] as [string, string]] : []),
       ...(draft.location ? [["Local", draft.location] as [string, string]] : []),

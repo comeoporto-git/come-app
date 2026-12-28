@@ -3,42 +3,57 @@
 import { useMemo, useRef, useState } from "react";
 import {
   COURSE_PRESETS,
+  DRINKS_CATEGORY,
   courseLineFromItem,
   eur,
   itemIcon,
   lineCost,
   lineUnits,
   nextCourseName,
+  wineLine,
+  type MenuPlan,
   type QuoteLine,
   type SupplierItem,
 } from "@/lib/eventQuotes";
+import { NumberCell } from "./NumberCell";
 import { DragHandle, useDragReorder } from "./useDragReorder";
 
 type Line = QuoteLine & { key: string };
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
+function withoutKey<T>(o: Record<string, T>, key: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(o).filter(([k]) => k !== key));
+}
+function renameKey<T>(o: Record<string, T>, from: string, to: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(o).map(([k, v]) => [k === from ? to : k, v]));
+}
+
 /**
- * The menu: courses in serving order, each with the material it needs per guest
- * (Snack 1 → prato de sobremesa + faca e garfo). Material lines carry their course,
- * so they count in the cost and in the supplier orders like any other line.
+ * The menu: moments in serving order, each with its dish, its wines and the material
+ * it needs per guest (Snack 1 → prato de sobremesa + faca e garfo). Wine and material
+ * lines carry their course, so they count in the cost like any other line.
  */
 export function MenuBuilder({
   courses,
+  plan,
   lines,
   items,
   guests,
   onCourses,
+  onPlan,
   onAddLines,
   onUpdateLine,
   onRemoveLine,
   onReplaceLines,
 }: {
   courses: string[];
+  plan: MenuPlan;
   lines: Line[];
   items: SupplierItem[];
   guests: number;
   onCourses: (courses: string[]) => void;
+  onPlan: (fn: (p: MenuPlan) => MenuPlan) => void;
   onAddLines: (lines: QuoteLine[]) => void;
   onUpdateLine: (key: string, patch: Partial<QuoteLine>) => void;
   onRemoveLine: (key: string) => void;
@@ -59,11 +74,14 @@ export function MenuBuilder({
   const menuLines = lines.filter((l) => l.course);
   const menuCost = menuLines.reduce((s, l) => s + lineCost(l, guests), 0);
 
+  /** A general wine line that may already cover the wines of the moments. */
+  const generalDrinks = lines.find((l) => !l.course && l.category === DRINKS_CATEGORY && /vinho/i.test(l.description) && lineCost(l, guests) > 0);
+
   // Total material across courses, merged by item.
   const totals = useMemo(() => {
     const m = new Map<string, { name: string; perPax: number; units: number }>();
     for (const l of lines) {
-      if (!l.course) continue;
+      if (!l.course || l.category === DRINKS_CATEGORY) continue;
       const k = l.supplierItemId ?? norm(l.description);
       const e = m.get(k) ?? { name: l.description, perPax: 0, units: 0 };
       e.perPax += l.qtyMode === "per_pax" ? l.quantity : 0;
@@ -82,16 +100,18 @@ export function MenuBuilder({
     const n = newName.trim();
     if (!n || n === oldName) return;
     if (courses.some((c) => c.toLowerCase() === n.toLowerCase() && c !== oldName)) {
-      setNotice(`Já existe um prato chamado "${n}"`);
+      setNotice(`Já existe um momento chamado "${n}"`);
       return;
     }
     onCourses(courses.map((c) => (c === oldName ? n : c)));
+    onPlan((p) => ({ dishes: renameKey(p.dishes, oldName, n), steps: renameKey(p.steps, oldName, n) }));
     onReplaceLines((ls) => ls.map((l) => (l.course === oldName ? { ...l, course: n } : l)));
   }
   function removeCourse(name: string) {
     const count = lines.filter((l) => l.course === name).length;
-    if (count && !confirm(`Remover "${name}" e o seu material (${count} linhas)?`)) return;
+    if (count && !confirm(`Remover "${name}" com os seus vinhos e material (${count} linhas)?`)) return;
     onCourses(courses.filter((c) => c !== name));
+    onPlan((p) => ({ dishes: withoutKey(p.dishes, name), steps: withoutKey(p.steps, name) }));
     onReplaceLines((ls) => ls.filter((l) => l.course !== name));
   }
   function moveCourse(name: string, dir: -1 | 1) {
@@ -146,11 +166,11 @@ export function MenuBuilder({
   }
 
   return (
-    <section className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <section id="menu" className="scroll-mt-16 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <header className="px-4 py-3 border-b border-gray-50 flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h3 className="text-sm font-semibold">Menu e material</h3>
-          <p className="text-xs text-gray-400">Define os pratos e o material de cada um, por pessoa. Entra no custo e no pedido ao fornecedor.</p>
+          <h3 className="text-sm font-semibold">Menu</h3>
+          <p className="text-xs text-gray-400">Os momentos por ordem, com prato, vinhos e material. Entra no custo e gera a folha de serviço.</p>
         </div>
         {menuLines.length > 0 && (
           <p className="text-xs text-gray-500 tabular-nums">
@@ -184,11 +204,19 @@ export function MenuBuilder({
         </p>
       )}
 
-      <div className="p-4 grid gap-3 md:grid-cols-2">
+      {generalDrinks && lines.some((l) => l.course && l.category === DRINKS_CATEGORY) && (
+        <p className="mx-4 mt-3 text-xs bg-amber-50 text-amber-800 rounded-xl px-3 py-2">
+          Também tens &quot;{generalDrinks.description}&quot; nas Bebidas gerais ({eur(lineCost(generalDrinks, guests))}). Se já inclui os vinhos do menu, remove-a para não contar duas vezes.
+        </p>
+      )}
+
+      <div className="p-4 grid gap-3 grid-cols-1 md:grid-cols-2">
         {courses.map((course, idx) => (
           <CourseCard
             key={course}
             course={course}
+            dish={plan.dishes[course] ?? ""}
+            onDish={(v) => onPlan((p) => ({ ...p, dishes: { ...p.dishes, [course]: v } }))}
             index={idx}
             isLast={idx === courses.length - 1}
             lines={lines.filter((l) => l.course === course)}
@@ -207,7 +235,7 @@ export function MenuBuilder({
         ))}
 
         <div className={`rounded-2xl border-2 border-dashed border-gray-200 p-4 flex flex-col gap-3 ${courses.length === 0 ? "md:col-span-2" : ""}`}>
-          <p className="text-xs font-medium text-gray-500">{courses.length ? "Adicionar prato" : "Começa pelo menu: que pratos vão ser servidos?"}</p>
+          <p className="text-xs font-medium text-gray-500">{courses.length ? "Adicionar momento" : "Começa pelo menu: que momentos vai ter?"}</p>
           <div className="flex flex-wrap gap-1.5">
             {COURSE_PRESETS.map((p) => (
               <button key={p} type="button" onClick={() => addCourse(p)} className="text-xs bg-gray-100 hover:bg-gray-200 rounded-full px-3 py-1.5">
@@ -248,6 +276,8 @@ export function MenuBuilder({
 
 function CourseCard({
   course,
+  dish,
+  onDish,
   index,
   isLast,
   lines,
@@ -264,6 +294,8 @@ function CourseCard({
   onRemoveLine,
 }: {
   course: string;
+  dish: string;
+  onDish: (v: string) => void;
   index: number;
   isLast: boolean;
   lines: Line[];
@@ -282,7 +314,9 @@ function CourseCard({
   const [name, setName] = useState(course);
   const cost = lines.reduce((s, l) => s + lineCost(l, guests), 0);
 
-  const { shown, draggingKey, rowRef, handle } = useDragReorder(lines, onReorder);
+  const wines = lines.filter((l) => l.category === DRINKS_CATEGORY);
+  const material = lines.filter((l) => l.category !== DRINKS_CATEGORY);
+  const { shown, draggingKey, rowRef, handle } = useDragReorder(material, (keys) => onReorder([...keys, ...wines.map((l) => l.key)]));
 
   return (
     <div className="rounded-2xl border border-gray-100 bg-gray-50/60 p-3 flex flex-col gap-2">
@@ -294,18 +328,29 @@ function CourseCard({
           onBlur={() => (name.trim() ? onRename(name) : setName(course))}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
           className="flex-1 min-w-0 text-sm font-semibold bg-transparent border-b border-transparent hover:border-gray-200 focus:border-brand focus:outline-none py-0.5"
-          aria-label="Nome do prato"
+          aria-label="Nome do momento"
         />
         <span className="text-xs text-gray-500 tabular-nums shrink-0">{eur(guests ? cost / guests : 0)}/pax</span>
         <div className="flex shrink-0 text-gray-300">
           <button type="button" onClick={() => onMove(-1)} disabled={index === 0} className="px-1 hover:text-gray-600 disabled:opacity-30" aria-label="Subir">↑</button>
           <button type="button" onClick={() => onMove(1)} disabled={isLast} className="px-1 hover:text-gray-600 disabled:opacity-30" aria-label="Descer">↓</button>
-          <button type="button" onClick={onDuplicate} className="px-1 hover:text-gray-600 text-xs" title="Duplicar prato com o material" aria-label="Duplicar">⧉</button>
-          <button type="button" onClick={onRemove} className="px-1 hover:text-rose-600" aria-label="Remover prato">✕</button>
+          <button type="button" onClick={onDuplicate} className="px-1 hover:text-gray-600 text-xs" title="Duplicar momento com vinhos e material" aria-label="Duplicar">⧉</button>
+          <button type="button" onClick={onRemove} className="px-1 hover:text-rose-600" aria-label="Remover momento">✕</button>
         </div>
       </div>
 
-      {lines.length > 0 && (
+      <input
+        value={dish}
+        onChange={(e) => onDish(e.target.value)}
+        placeholder="O que se serve (ex.: ostra ao natural)"
+        className="w-full border border-gray-200 bg-white rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-brand"
+        aria-label={`O que se serve em ${course}`}
+      />
+
+      <Wines course={course} wines={wines} guests={guests} onAdd={onAdd} onUpdateLine={onUpdateLine} onRemoveLine={onRemoveLine} />
+
+      <p className="text-[11px] font-medium text-gray-500">Material</p>
+      {material.length > 0 && (
         <ul className="space-y-1">
           {shown.map((l) => (
             <li
@@ -348,6 +393,77 @@ function CourseCard({
         notes: null,
         course,
       })} />
+    </div>
+  );
+}
+
+/** The wines of a moment, counted in bottles (one for every N guests). */
+function Wines({
+  course,
+  wines,
+  guests,
+  onAdd,
+  onUpdateLine,
+  onRemoveLine,
+}: {
+  course: string;
+  wines: Line[];
+  guests: number;
+  onAdd: (line: QuoteLine) => void;
+  onUpdateLine: (key: string, patch: Partial<QuoteLine>) => void;
+  onRemoveLine: (key: string) => void;
+}) {
+  const [name, setName] = useState("");
+  return (
+    <div className="space-y-1">
+      <p className="text-[11px] font-medium text-gray-500">Vinhos</p>
+      {wines.map((l) => {
+        const units = lineUnits(l, guests);
+        const perBottle = l.quantity > 0 ? Math.round((1 / l.quantity) * 10) / 10 : 0;
+        return (
+          <div key={l.key} className="bg-white rounded-xl px-2.5 py-1.5">
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true">🍷</span>
+              <input
+                value={l.description}
+                onChange={(e) => onUpdateLine(l.key, { description: e.target.value })}
+                className="flex-1 min-w-0 text-sm bg-transparent focus:outline-none border-b border-transparent hover:border-gray-200 focus:border-brand"
+                aria-label="Nome do vinho"
+              />
+              <button type="button" onClick={() => onRemoveLine(l.key)} className="text-gray-300 hover:text-rose-600 text-sm px-1" aria-label={`Remover ${l.description}`}>✕</button>
+            </div>
+            <div className="flex items-center flex-wrap gap-x-1 text-xs text-gray-500 tabular-nums">
+              {l.qtyMode === "per_pax" && (
+                <>
+                  <span>1 garrafa para</span>
+                  <span className="w-12"><NumberCell value={perBottle} onChange={(v) => v > 0 && onUpdateLine(l.key, { quantity: 1 / v })} label="Pessoas por garrafa" step={1} /></span>
+                  <span>pax ·</span>
+                </>
+              )}
+              <span className="w-16"><NumberCell value={l.unitCost} onChange={(v) => onUpdateLine(l.key, { unitCost: v })} label="Preço por garrafa sem IVA" step={0.5} warn={!(l.unitCost > 0)} /></span>
+              <span>€/garrafa</span>
+              <span className="ml-auto font-semibold text-ink">{String(units).replace(".", ",")} garr. · {eur(lineCost(l, guests))}</span>
+            </div>
+          </div>
+        );
+      })}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (name.trim()) onAdd(wineLine(name.trim(), course));
+          setName("");
+        }}
+        className="flex gap-2"
+      >
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="+ Vinho (ex.: Alvarinho Soalheiro)"
+          className="flex-1 min-w-0 border border-dashed border-gray-300 bg-white rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-solid focus:border-brand"
+          aria-label={`Adicionar vinho a ${course}`}
+        />
+        {name.trim() && <button type="submit" className="text-xs font-semibold bg-ink text-white rounded-xl px-3">Adicionar</button>}
+      </form>
     </div>
   );
 }

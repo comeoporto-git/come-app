@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import Anthropic from "@anthropic-ai/sdk";
 import { TASK_MODEL } from "@/lib/claude";
-import { QUOTE_STATUSES, type QuoteLine } from "@/lib/eventQuotes";
+import { parseMenuPlan, QUOTE_STATUSES, type QuoteLine } from "@/lib/eventQuotes";
 import {
   createEventService,
   createQuote,
@@ -17,6 +17,7 @@ import {
   type QuoteHeaderInput,
   type SupplierItemInput,
 } from "@/lib/eventQuotesData";
+import { AFTER, BEFORE } from "@/lib/serviceSheet";
 
 type Result<T = object> = ({ error?: undefined } & T) | { error: string };
 
@@ -85,6 +86,7 @@ export async function createQuoteAction(opts: {
           vatRate: source.vatRate,
           notes: source.notes,
           courses: source.courses,
+          menuPlan: source.menuPlan,
         }
       : {
           name: opts.name?.trim() || (asTemplate ? "Novo template" : "Novo orçamento"),
@@ -121,7 +123,8 @@ export async function saveQuoteAction(id: string, header: Partial<QuoteHeaderInp
     const clean = cleanLines(lines);
     // Every course a line refers to is kept in the course list, in order.
     const courses = header.courses ? [...new Set([...header.courses.map((c) => c.trim()).filter(Boolean), ...clean.map((l) => l.course).filter((c): c is string => !!c)])] : undefined;
-    await saveQuote(id, { ...header, name: header.name?.trim(), courses }, clean);
+    const menuPlan = header.menuPlan ? parseMenuPlan(header.menuPlan, courses ? [...courses, BEFORE, AFTER] : undefined) : undefined;
+    await saveQuote(id, { ...header, name: header.name?.trim(), courses, menuPlan }, clean);
     revalidateQuotes(id, header.saleId);
     return {};
   } catch (e) {
