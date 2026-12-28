@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { createQuoteAction } from "@/actions/eventQuotes";
-import type { QuoteStatus } from "@/lib/eventQuotes";
+import { addMomentWineAction, createQuoteAction } from "@/actions/eventQuotes";
+import { DEFAULT_PAX_PER_BOTTLE, type QuoteStatus } from "@/lib/eventQuotes";
 import { AFTER, BEFORE, serviceSheetText, type SheetSection } from "@/lib/serviceSheet";
 
 const card = "bg-white rounded-2xl shadow-sm border border-gray-100 text-ink overflow-hidden";
@@ -12,7 +12,7 @@ const fmt = (n: number) => String(n).replace(".", ",");
 
 export type MenuQuote = { id: string; name: string; status: QuoteStatus };
 
-/** The event's menu, moment by moment (Admin). It lives in the quote, so editing opens it there. */
+/** The event's menu, moment by moment (Admin). It lives in the quote: wines can be added here, the rest is edited there. */
 export function SaleMenu({ saleId, quote, sections }: { saleId: string; quote: MenuQuote | null; sections: SheetSection[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -52,16 +52,70 @@ export function SaleMenu({ saleId, quote, sections }: { saleId: string; quote: M
           {moments.map((m, i) => (
             <li key={m.key} className="px-4 py-3 flex items-start gap-3">
               <span className="w-6 h-6 rounded-full bg-brand/10 text-brand text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-gray-800">{m.title}</p>
                 {m.dish && <p className="text-sm text-gray-600">{m.dish}</p>}
-                {m.drinks.length > 0 && <p className="text-sm text-gray-600"><span aria-hidden="true">🍷 </span>{m.drinks.map((d) => d.name).join(" · ")}</p>}
+                {m.drinks.map((d, j) => (
+                  <p key={j} className="text-sm text-gray-600">
+                    <span aria-hidden="true">🍷 </span>{d.name} <span className="text-xs text-gray-500">· {fmt(d.units)} garr.</span>
+                  </p>
+                ))}
+                {quote && <AddWine quoteId={quote.id} moment={m.key} />}
               </div>
             </li>
           ))}
         </ol>
       )}
     </section>
+  );
+}
+
+function AddWine({ quoteId, moment }: { quoteId: string; moment: string }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+
+  function close() {
+    setOpen(false);
+    setName("");
+    setPrice("");
+    setError("");
+  }
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    start(async () => {
+      try {
+        const res = await addMomentWineAction(quoteId, moment, name, Number(price.replace(",", ".")));
+        if (res.error !== undefined) setError(res.error);
+        else close();
+      } catch {
+        setError("Sem ligação — não foi possível guardar");
+      }
+    });
+  }
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-1 py-1 text-xs font-semibold text-brand-hover hover:text-ink" aria-label={`Adicionar vinho a ${moment}`}>
+        + Vinho
+      </button>
+    );
+  }
+  const input = "min-w-0 border border-gray-200 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:border-brand";
+  return (
+    <form onSubmit={submit} className="mt-2 space-y-1.5">
+      <div className="flex flex-wrap gap-2">
+        <input value={name} onChange={(e) => setName(e.target.value)} autoFocus placeholder="Vinho (ex.: Alvarinho Soalheiro)" aria-label="Nome do vinho" className={`${input} flex-1 basis-48`} />
+        <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="€/garrafa" aria-label="Preço por garrafa sem IVA" className={`${input} w-24`} />
+        <button type="submit" disabled={pending || !name.trim()} className="text-xs font-semibold bg-ink text-white rounded-xl px-3 py-2 disabled:opacity-40">{pending ? "A guardar…" : "Adicionar"}</button>
+        <button type="button" onClick={close} className="text-xs text-gray-500 hover:text-ink px-1">Cancelar</button>
+      </div>
+      <p className="text-[11px] text-gray-500">Preço s/ IVA. Conta 1 garrafa para {DEFAULT_PAX_PER_BOTTLE} pessoas; muda-o em Editar menu.</p>
+      {error && <p className="text-xs text-rose-700">{error}</p>}
+    </form>
   );
 }
 

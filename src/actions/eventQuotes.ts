@@ -4,8 +4,9 @@ import { auth } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import Anthropic from "@anthropic-ai/sdk";
 import { TASK_MODEL } from "@/lib/claude";
-import { parseMenuPlan, QUOTE_STATUSES, type QuoteLine } from "@/lib/eventQuotes";
+import { parseMenuPlan, QUOTE_STATUSES, wineLine, type QuoteLine } from "@/lib/eventQuotes";
 import {
+  addQuoteLine,
   createEventService,
   createQuote,
   deleteQuote,
@@ -126,6 +127,24 @@ export async function saveQuoteAction(id: string, header: Partial<QuoteHeaderInp
     const menuPlan = header.menuPlan ? parseMenuPlan(header.menuPlan, courses ? [...courses, BEFORE, AFTER] : undefined) : undefined;
     await saveQuote(id, { ...header, name: header.name?.trim(), courses, menuPlan }, clean);
     revalidateQuotes(id, header.saleId);
+    return {};
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Adds a wine to a menu moment from the event page; it becomes a cost line of the quote. */
+export async function addMomentWineAction(quoteId: string, course: string, name: string, bottlePrice: number): Promise<Result> {
+  try {
+    await requireAdmin();
+    if (!name.trim()) return { error: "Escreve o nome do vinho" };
+    if (!(bottlePrice >= 0)) return { error: "Preço inválido" };
+    const quote = await getQuote(quoteId);
+    if (!quote) return { error: "Orçamento não encontrado" };
+    if (!quote.courses.includes(course)) return { error: "Este momento já não existe no menu. Atualiza a página." };
+    const [line] = cleanLines([{ ...wineLine(name, course), unitCost: bottlePrice }]);
+    await addQuoteLine(quote, line);
+    revalidateQuotes(quoteId, quote.saleId);
     return {};
   } catch (e) {
     return fail(e);
