@@ -18,6 +18,7 @@ import type { Fornecedor, TeamSlotRole, Transaction } from "@/lib/notion";
 import { categoriaBadgeClass } from "@/lib/fornecedor-categories";
 import { custoPorCategoria, somarPor, type CustoParte } from "@/lib/despesaCategorias";
 import { getOpenStatusForDate, isRowClosed, formatDayHours } from "@/lib/restaurantOpenStatus";
+import { getGoogleStatusForDay } from "@/lib/googlePlaces";
 import { WEEKDAY_LABELS, EVENT_SERVICE_TYPE } from "@/lib/constants";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
@@ -273,6 +274,10 @@ async function TourPageContent({
   const sheet = menuQuote ? buildServiceSheet(menuQuote, menuQuote.lines) : [];
   const moments = sheet.filter((s) => s.key !== BEFORE && s.key !== AFTER);
   const tourDate = tour.date ? new Date(`${tour.date}T12:00:00`) : null;
+  // Google's live hours win over the weekly schedule: they include holidays and closures.
+  const googleStatus = tour.date
+    ? await getGoogleStatusForDay(restaurants.map((r) => r.id), tour.date.slice(0, 10))
+    : new Map<string, { closed: boolean; label: string }>();
 
   // Pay per team member: Admin/Super Guide see everyone (and set it in the team
   // editor); a team member sees their own value and invoice status.
@@ -328,7 +333,7 @@ async function TourPageContent({
   const overdueTasks = openTasks.filter((t) => t.dueDate && t.dueDate < today);
   const emailThreads = new Set(emails.map((e) => e.threadId)).size || tour.threadIds.length;
   const openRestaurants = tourDate
-    ? restaurants.filter((r) => !getOpenStatusForDate(r.hours, tourDate).closed).length
+    ? restaurants.filter((r) => !(googleStatus.get(r.id) ?? getOpenStatusForDate(r.hours, tourDate)).closed).length
     : null;
   const unpaidRegistrations = registrations.filter((r) => r.paymentStatus !== "Feito").length;
   const honorariosMissing = honorarios.filter((l) => l.status === "missing" && !l.untracked).length;
@@ -605,7 +610,8 @@ async function TourPageContent({
                 </div>
                 <ul className="divide-y divide-gray-50">
                   {restaurants.map((r) => {
-                    const status = tourDate ? getOpenStatusForDate(r.hours, tourDate) : null;
+                    const google = googleStatus.get(r.id);
+                    const status = google ?? (tourDate ? getOpenStatusForDate(r.hours, tourDate) : null);
                     return (
                       <li key={r.id} className="px-4 py-3">
                         <div className="flex items-start justify-between gap-3">
@@ -619,7 +625,7 @@ async function TourPageContent({
                             </span>
                           )}
                         </div>
-                        {status && <p className="text-xs text-gray-400 mt-1">{status.label} — dia do tour</p>}
+                        {status && <p className="text-xs text-gray-400 mt-1">{status.label} — dia do tour{google ? " · Google Maps" : ""}</p>}
                         <div className="flex flex-wrap gap-1 mt-2">
                           {WEEKDAY_LABELS.map((label, i) => {
                             const row = r.hours.find((h) => h.dayOfWeek === i);
