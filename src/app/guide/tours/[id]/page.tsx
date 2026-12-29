@@ -18,6 +18,8 @@ import type { Fornecedor, TeamSlotRole, Transaction } from "@/lib/notion";
 import { categoriaBadgeClass } from "@/lib/fornecedor-categories";
 import { custoPorCategoria, somarPor, type CustoParte } from "@/lib/despesaCategorias";
 import { getOpenStatusForDate, isRowClosed, formatDayHours } from "@/lib/restaurantOpenStatus";
+import { getGoogleStatusForDay, lisbonToday } from "@/lib/googlePlaces";
+import { ClosedRestaurantsBanner } from "@/components/ClosedRestaurantsBanner";
 import { WEEKDAY_LABELS, EVENT_SERVICE_TYPE } from "@/lib/constants";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
@@ -273,6 +275,10 @@ async function TourPageContent({
   const sheet = menuQuote ? buildServiceSheet(menuQuote, menuQuote.lines) : [];
   const moments = sheet.filter((s) => s.key !== BEFORE && s.key !== AFTER);
   const tourDate = tour.date ? new Date(`${tour.date}T12:00:00`) : null;
+  // Google's live hours win over the weekly schedule: they include holidays and closures.
+  const googleStatus = tour.date
+    ? await getGoogleStatusForDay(restaurants.map((r) => r.id), tour.date.slice(0, 10))
+    : new Map<string, { closed: boolean; label: string }>();
 
   // Pay per team member: Admin/Super Guide see everyone (and set it in the team
   // editor); a team member sees their own value and invoice status.
@@ -327,9 +333,15 @@ async function TourPageContent({
   const openTasks = topTasks.filter((t) => t.status !== "Done");
   const overdueTasks = openTasks.filter((t) => t.dueDate && t.dueDate < today);
   const emailThreads = new Set(emails.map((e) => e.threadId)).size || tour.threadIds.length;
-  const openRestaurants = tourDate
-    ? restaurants.filter((r) => !getOpenStatusForDate(r.hours, tourDate).closed).length
-    : null;
+  // A restaurant without a filled-in schedule is unknown, not closed, so it raises no warning.
+  const dayStatus = tourDate
+    ? restaurants
+        .filter((r) => googleStatus.has(r.id) || r.hours.some((h) => !isRowClosed(h)))
+        .map((r) => ({ id: r.id, name: r.name, live: googleStatus.has(r.id), ...(googleStatus.get(r.id) ?? getOpenStatusForDate(r.hours, tourDate)) }))
+    : [];
+  const closedOnDay = dayStatus.filter((r) => r.closed);
+  const openOnDay = dayStatus.filter((r) => !r.closed);
+  const showClosedWarning = closedOnDay.length > 0 && !!tour.date && tour.date.slice(0, 10) >= lisbonToday();
   const unpaidRegistrations = registrations.filter((r) => r.paymentStatus !== "Feito").length;
   const honorariosMissing = honorarios.filter((l) => l.status === "missing" && !l.untracked).length;
   const biggestExpense = transactions.reduce<Transaction | null>(
@@ -393,11 +405,12 @@ async function TourPageContent({
     {
       id: "restaurantes",
       label: "Restaurantes",
-      summary: !restaurants.length ? "Sem restaurantes sugeridos" : openRestaurants !== null
-        ? `${openRestaurants} aberto${openRestaurants === 1 ? "" : "s"} no dia${restaurants.length - openRestaurants ? `, ${restaurants.length - openRestaurants} fechado${restaurants.length - openRestaurants === 1 ? "" : "s"}` : ""}`
+      summary: !restaurants.length ? "Sem restaurantes sugeridos"
+        : closedOnDay.length ? `Fechado no dia: ${closedOnDay.map((r) => r.name.trim()).join(", ")}`
+        : dayStatus.length ? `${openOnDay.length} aberto${openOnDay.length === 1 ? "" : "s"} no dia`
         : restaurants.map((r) => r.name).join(" · "),
       value: restaurants.length ? String(restaurants.length) : undefined,
-      tone: restaurants.length && openRestaurants === 0 ? "bad" : "default",
+      tone: showClosedWarning ? "bad" : "default",
     },
   ];
 
@@ -605,9 +618,10 @@ async function TourPageContent({
                 </div>
                 <ul className="divide-y divide-gray-50">
                   {restaurants.map((r) => {
-                    const status = tourDate ? getOpenStatusForDate(r.hours, tourDate) : null;
+                    const google = googleStatus.get(r.id);
+                    const status = google ?? (tourDate ? getOpenStatusForDate(r.hours, tourDate) : null);
                     return (
-                      <li key={r.id} className="px-4 py-3">
+                      <li key={r.id} className={`px-4 py-3 ${status?.closed ? "bg-red-50" : ""}`}>
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-semibold text-gray-800">{r.name}</p>
@@ -619,7 +633,7 @@ async function TourPageContent({
                             </span>
                           )}
                         </div>
-                        {status && <p className="text-xs text-gray-400 mt-1">{status.label} — dia do tour</p>}
+                        {status && <p className="text-xs text-gray-400 mt-1">{status.label} — dia do tour{google ? " · Google Maps" : ""}</p>}
                         <div className="flex flex-wrap gap-1 mt-2">
                           {WEEKDAY_LABELS.map((label, i) => {
                             const row = r.hours.find((h) => h.dayOfWeek === i);
@@ -903,6 +917,7 @@ async function TourPageContent({
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-5">
+        {showClosedWarning && <ClosedRestaurantsBanner closed={closedOnDay} open={openOnDay} />}
         <ServiceSections hero={hero} info={infoCard} footer={indexFooter} groups={groups} sections={sections} defaultWide="despesas" />
       </main>
     </>
