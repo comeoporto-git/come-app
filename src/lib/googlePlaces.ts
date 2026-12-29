@@ -85,7 +85,12 @@ async function placesFetch<T>(path: string, fieldMask: string, body?: object): P
     cache: "no-store",
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!res.ok) throw new Error(`Places API ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) {
+    // The reason (API_KEY_SERVICE_BLOCKED, SERVICE_DISABLED, BILLING_DISABLED…) says what to fix in Google Cloud.
+    const { error } = (await res.json().catch(() => ({}))) as { error?: { message?: string; details?: { reason?: string }[] } };
+    const reason = error?.details?.find((d) => d.reason)?.reason;
+    throw new Error(`Places API ${res.status}${reason ? ` ${reason}` : ""}: ${error?.message ?? "no details"}`);
+  }
   return res.json() as Promise<T>;
 }
 
