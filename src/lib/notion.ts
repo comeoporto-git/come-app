@@ -1928,6 +1928,77 @@ export async function getMatchedTransactionMap(): Promise<Record<string, Transac
   }
 }
 
+/** The fields the reconciliation ledger shows; the rest is not sent to the browser. */
+export type LedgerTransaction = Pick<Transaction,
+  "id" | "supplier" | "date" | "invoiceId" | "taxFree" | "iva6" | "iva13" | "iva23" |
+  "ivaForeign" | "ivaForeignRate" | "ivaCountry" | "totalCost" | "paymentMethod" |
+  "tourId" | "tourName" | "invoiceImageUrl" | "paidByName" | "splitPartCount">;
+
+function toLedgerTransaction(t: Transaction): LedgerTransaction {
+  return {
+    id: t.id, supplier: t.supplier, date: t.date, invoiceId: t.invoiceId,
+    taxFree: t.taxFree, iva6: t.iva6, iva13: t.iva13, iva23: t.iva23,
+    ivaForeign: t.ivaForeign, ivaForeignRate: t.ivaForeignRate, ivaCountry: t.ivaCountry,
+    totalCost: t.totalCost, paymentMethod: t.paymentMethod,
+    tourId: t.tourId, tourName: t.tourName, invoiceImageUrl: t.invoiceImageUrl,
+    paidByName: t.paidByName, splitPartCount: t.splitPartCount,
+  };
+}
+
+/**
+ * Read-only data for the reconciliation page: what getMatchedTransactionMap and
+ * getLinkableTransactions return, from one read whose pages load in parallel.
+ * Throws when any page fails: a partial list would show linked movements as
+ * unlinked and invite linking them twice.
+ */
+export async function getReconciliationTransactions(): Promise<{
+  matchedMap: Record<string, LedgerTransaction[]>;
+  expenses: LedgerTransaction[];
+  earnings: LedgerTransaction[];
+}> {
+  const PAGE = 500;
+  const readPage = async (from: number) => {
+    const { data, count, error } = await supabase.from("transactions")
+      .select(TX_SELECT, from === 0 ? { count: "exact" } : undefined)
+      .order("data", { ascending: false })
+      .order("id",   { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(`transactions: ${error.message}`);
+    return { data: data ?? [], count: count ?? 0 };
+  };
+
+  const [first, resolvePaidByName] = await Promise.all([readPage(0), buildPaidByNameResolver()]);
+  const offsets: number[] = [];
+  for (let from = PAGE; from < first.count; from += PAGE) offsets.push(from);
+  const rest = await Promise.all(offsets.map(readPage));
+
+  const linked: Transaction[] = [];
+  const openExpenses: Transaction[] = [];
+  const earnings: Transaction[] = [];
+  const seen = new Set<string>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const row of [first, ...rest].flatMap((p) => p.data) as any[]) {
+    // A row inserted between two page reads can appear in both.
+    if (seen.has(row.id)) continue;
+    seen.add(row.id);
+    const t = mapTransactionRow(row);
+    if (t.status === "Unmatched Bank Entry") continue;
+    if (t.bankReference) linked.push({ ...t, paidByName: resolvePaidByName(t, row.sales as SaleRef) });
+    else if (t.status === "Cancelled") continue;
+    else if (t.supplier.startsWith("IN -")) earnings.push(t);
+    else openExpenses.push(t);
+  }
+
+  const [matched, expenses] = await Promise.all([collapseSplitParts(linked), collapseSplitParts(openExpenses)]);
+  const matchedMap: Record<string, LedgerTransaction[]> = {};
+  for (const t of matched) (matchedMap[t.bankReference] ??= []).push(toLedgerTransaction(t));
+  return {
+    matchedMap,
+    expenses: expenses.map(toLedgerTransaction),
+    earnings: earnings.map(toLedgerTransaction),
+  };
+}
+
 export async function getUnmatchedBankTransactions(): Promise<Transaction[]> {
   try {
     const { data } = await supabase.from("transactions")

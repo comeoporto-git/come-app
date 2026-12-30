@@ -1,12 +1,12 @@
 "use client";
 
 import { foreignVatLabel } from "@/lib/foreignVat";
-import { useState, useTransition, useMemo, useRef, useEffect } from "react";
+import { useState, useTransition, useMemo, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { linkBankTransactionAction, dismissUnmatchedAction, runManualMatchAction, unlinkBankTransactionAction, deleteBankTransactionAction, deleteBankTransactionsAction, addBankTransactionCommentAction, deleteBankTransactionCommentAction } from "@/actions/banking";
 import type { StoredTransaction, BankTransactionComment } from "@/lib/enablebanking";
-import type { Transaction } from "@/lib/notion";
+import type { LedgerTransaction as Transaction } from "@/lib/notion";
 import { buildZip, type ZipEntry } from "@/lib/zip";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
@@ -754,6 +754,10 @@ function InvoiceDownloadButton({
   );
 }
 
+// Rows drawn at first and added each time the end of the list comes into view.
+// Counts, totals, search, selection and downloads always use every row.
+const ROWS_STEP = 50;
+
 // ── Main component ────────────────────────────────────────────────────────────
 
 export function BankLedger({
@@ -779,7 +783,19 @@ export function BankLedger({
   const [selectedIds,    setSelectedIds]    = useState<Set<string>>(new Set());
   const [bulkConfirm,    setBulkConfirm]    = useState(false);
   const [bulkPending,    startBulkTransition] = useTransition();
+  const [visibleCount,   setVisibleCount]   = useState(ROWS_STEP);
   const router = useRouter();
+
+  // Grow the list as its end approaches the viewport. A callback ref, because the
+  // sentinel comes and goes with the filters.
+  const moreRef = useCallback((el: HTMLButtonElement | null) => {
+    if (!el) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setVisibleCount((n) => n + ROWS_STEP);
+    }, { rootMargin: "600px" });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   function pickPreset(p: DatePreset) {
     setDatePreset(p);
@@ -1089,7 +1105,7 @@ export function BankLedger({
         {rows.length === 0 ? (
           <p className="text-sm text-gray-400 text-center py-10">Sem transações para mostrar</p>
         ) : (
-          rows.map((t) => (
+          rows.slice(0, visibleCount).map((t) => (
             <LedgerRow
               key={t.transaction_id}
               bankTxn={t}
@@ -1105,6 +1121,17 @@ export function BankLedger({
               isAdmin={isAdmin}
             />
           ))
+        )}
+        {rows.length > visibleCount && (
+          // Keyed so that it is observed again after each step, even if still in view.
+          <button
+            key={visibleCount}
+            ref={moreRef}
+            onClick={() => setVisibleCount((n) => n + ROWS_STEP)}
+            className="w-full py-3 text-xs font-semibold text-gray-500 hover:text-gray-700"
+          >
+            Mostrar mais ({rows.length - visibleCount})
+          </button>
         )}
       </div>
 

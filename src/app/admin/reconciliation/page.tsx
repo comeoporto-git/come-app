@@ -2,8 +2,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import {
   getUnmatchedBankTransactions,
-  getMatchedTransactionMap,
-  getLinkableTransactions,
+  getReconciliationTransactions,
 } from "@/lib/notion";
 import { getStoredTransactions, getBankTransactionComments } from "@/lib/enablebanking";
 import { BankLedger } from "@/components/BankLedger";
@@ -12,18 +11,15 @@ export default async function ReconciliationPage() {
   const session = await auth();
   if (!session || (session.user.role !== "Admin" && session.user.role !== "Accountant")) redirect("/");
 
-  // Fetch all data in parallel — individual failures return empty defaults
-  // getLinkableTransactions() makes a SINGLE Notion query instead of two,
-  // halving the API calls and preventing timeout on large datasets.
-  const [bankTxns, matchedMap, unmatchedPlaceholders, linkable, commentsMap] = await Promise.all([
-    getStoredTransactions(0).catch((e) => { console.error("[reconciliation] bankTxns:", e); return []; }),
-    getMatchedTransactionMap().catch((e) => { console.error("[reconciliation] matchedMap:", e); return {} as Record<string, import("@/lib/notion").Transaction[]>; }),
-    getUnmatchedBankTransactions().catch((e) => { console.error("[reconciliation] unmatched:", e); return []; }),
-    getLinkableTransactions().catch((e) => { console.error("[reconciliation] linkable:", e); return { expenses: [], earnings: [] }; }),
+  // Movements and invoice links must both load in full: with either missing, linked
+  // movements would look unlinked, so a failure goes to error.tsx ("Tentar novamente").
+  const [bankTxns, reconciliation, unmatchedPlaceholders, commentsMap] = await Promise.all([
+    getStoredTransactions(0),
+    getReconciliationTransactions(),
+    getUnmatchedBankTransactions(),
     getBankTransactionComments(),
   ]);
-  const linkableExpenses = linkable.expenses;
-  const linkableEarnings = linkable.earnings;
+  const { matchedMap, expenses: linkableExpenses, earnings: linkableEarnings } = reconciliation;
 
   // Build a map: bankRef → Notion placeholder ID (for archiving on manual link)
   const unmatchedPlaceholderMap: Record<string, string> = {};
