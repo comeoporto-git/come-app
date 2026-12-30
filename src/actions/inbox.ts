@@ -29,6 +29,10 @@ import {
  * teach the company guide (in the background, after the response).
  */
 
+/** The statuses a person can set by hand ("awaiting_approval" and "deleted" are set by the app). */
+const MANUAL_THREAD_STATUSES = ["done", "replied", "no_reply", "needs_reply", "attention"] as const;
+type ManualThreadStatus = (typeof MANUAL_THREAD_STATUSES)[number];
+
 type Result<T = object> = ({ error?: undefined } & T) | { error: string };
 
 async function requireAdmin() {
@@ -91,18 +95,39 @@ export async function reanalyzeThreadAction(threadRowId: string): Promise<Result
   }
 }
 
-export async function setThreadStatusAction(threadRowId: string, status: "done" | "needs_reply" | "no_reply"): Promise<Result> {
+export async function setThreadStatusAction(threadRowId: string, status: ManualThreadStatus): Promise<Result> {
+  return setThreadsStatusAction([threadRowId], status);
+}
+
+/** Changes the status of one or more conversations at once (only the status: no new AI analysis). */
+export async function setThreadsStatusAction(threadRowIds: string[], status: ManualThreadStatus): Promise<Result> {
   try {
     const session = await requireAdmin();
-    const { data: row } = await supabase.from("inbox_threads")
-      .update({ status, ...(status === "done" ? { unread: false } : {}), updated_at: new Date().toISOString() })
-      .eq("id", threadRowId).select("gmail_thread_id").maybeSingle();
-    // "Tratado" = read, nothing to do: also read in Gmail.
-    if (status === "done" && row?.gmail_thread_id) {
-      try { await markThreadRead(await gmailToken(session.user.id), row.gmail_thread_id); } catch (e) { console.error("[inbox] mark read failed:", e); }
-    }
-    if (status !== "needs_reply") {
-      await supabase.from("inbox_suggestions").update({ status: "superseded" }).eq("thread_id", threadRowId).eq("status", "pending");
+    if (!MANUAL_THREAD_STATUSES.includes(status)) return { error: "Estado inválido" };
+    const ids = [...new Set(threadRowIds)];
+    if (!ids.length) return { error: "Nenhuma conversa selecionada" };
+    if (ids.length > 100) return { error: "Máximo de 100 conversas de cada vez" };
+    // Closed = nothing to do: no longer unread, and pending suggestions are dropped.
+    const closed = status === "done" || status === "replied" || status === "no_reply";
+    const { data: rows, error } = await supabase.from("inbox_threads")
+      .update({ status, ...(closed ? { unread: false } : {}), updated_at: new Date().toISOString() })
+      .in("id", ids).neq("status", "deleted").select("id, gmail_thread_id");
+    if (error) return { error: error.message };
+    if (!rows?.length) return { error: "Conversa não encontrada" };
+    if (closed) {
+      const { error: suggError } = await supabase.from("inbox_suggestions").update({ status: "superseded" })
+        .in("thread_id", rows.map((r) => r.id)).eq("status", "pending");
+      if (suggError) console.error("[inbox] dropping suggestions failed:", suggError.message);
+      // Also read in Gmail, a few at a time to stay under its rate limit.
+      try {
+        const token = await gmailToken(session.user.id);
+        for (let i = 0; i < rows.length; i += 10) {
+          const results = await Promise.allSettled(rows.slice(i, i + 10).map((r) => markThreadRead(token, r.gmail_thread_id)));
+          for (const r of results) if (r.status === "rejected") console.error("[inbox] mark read failed:", r.reason);
+        }
+      } catch (e) {
+        console.error("[inbox] mark read failed:", e);
+      }
     }
     revalidateInbox();
     return {};

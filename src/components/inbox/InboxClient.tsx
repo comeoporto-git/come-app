@@ -5,7 +5,7 @@ import EmailBody from "./EmailBody";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import {
-  syncInboxAction, reanalyzeThreadAction, setThreadStatusAction, linkThreadToSaleAction, saveInboxSettingsAction,
+  syncInboxAction, reanalyzeThreadAction, setThreadStatusAction, setThreadsStatusAction, linkThreadToSaleAction, saveInboxSettingsAction,
   requeueThreadAction, trashThreadAction,
 } from "@/actions/inbox";
 import { SuggestionCard } from "./SuggestionCard";
@@ -76,6 +76,10 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   no_reply: { label: "Sem resposta necessária", cls: "border border-line text-ink-muted" },
 };
 
+/** Statuses that can be set by hand on several conversations at once. */
+const BULK_STATUSES = ["done", "replied", "no_reply", "needs_reply", "attention"] as const;
+type BulkStatus = (typeof BULK_STATUSES)[number];
+
 function fmt(d: string | null): string {
   if (!d) return "";
   const date = new Date(d);
@@ -143,7 +147,46 @@ export function InboxClient(props: {
   // Rows swiped away disappear at once; the server catches up on refresh.
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const hide = (id: string) => setHidden((h) => new Set(h).add(id));
+  // A fresh list from the server already reflects those changes: stop hiding,
+  // so the conversations show up in the other tabs (or if they come back).
+  const [seenThreads, setSeenThreads] = useState(props.threads);
+  if (!pending && seenThreads !== props.threads) {
+    setSeenThreads(props.threads);
+    if (hidden.size) setHidden(new Set());
+  }
   const isTreated = (status: string) => status === "done" || status === "replied" || status === "no_reply";
+
+  // Selecting several conversations to change their status together.
+  const [selecting, setSelecting] = useState(false);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const visible = props.threads.filter((t) => !hidden.has(t.id));
+  // Only what is on screen counts: a conversation that left the list is never changed.
+  const checkedIds = visible.filter((t) => checked.has(t.id)).map((t) => t.id);
+  const allChecked = visible.length > 0 && checkedIds.length === visible.length;
+  const stopSelecting = () => { setSelecting(false); setChecked(new Set()); };
+  const toggle = (id: string) => setChecked((c) => {
+    const n = new Set(c);
+    if (!n.delete(id)) n.add(id);
+    return n;
+  });
+
+  function bulkStatus(status: BulkStatus) {
+    const ids = checkedIds;
+    if (!ids.length) return;
+    const leaves = props.filter === "pendentes" ? isTreated(status) : props.filter === "tratados" && !isTreated(status);
+    if (leaves) setHidden((h) => new Set([...h, ...ids]));
+    start(async () => {
+      const r = await setThreadsStatusAction(ids, status);
+      if (r.error) {
+        setMsg(`Erro: ${r.error}`);
+        setHidden((h) => new Set([...h].filter((id) => !ids.includes(id))));
+      } else {
+        setMsg(`${ids.length} ${ids.length === 1 ? "conversa marcada" : "conversas marcadas"} como "${STATUS[status].label}".`);
+        stopSelecting();
+      }
+      router.refresh();
+    });
+  }
 
   function swipe(t: InboxThread, kind: "done" | "requeue" | "trash") {
     if (props.filter !== "todos" || kind === "trash") hide(t.id);
@@ -204,7 +247,7 @@ export function InboxClient(props: {
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex bg-bone/70 rounded-lg p-0.5">
           {["pendentes", "todos", "tratados"].map((f) => (
-            <Link key={f} href={`/admin/inbox?f=${f}`} className={`text-[13px] px-3 py-1.5 rounded-md capitalize transition-colors ${props.filter === f ? "bg-white text-ink font-medium shadow-sm" : "text-ink-muted hover:text-ink"}`}>
+            <Link key={f} href={`/admin/inbox?f=${f}`} onClick={stopSelecting} className={`text-[13px] px-3 py-1.5 rounded-md capitalize transition-colors ${props.filter === f ? "bg-white text-ink font-medium shadow-sm" : "text-ink-muted hover:text-ink"}`}>
               {f}
             </Link>
           ))}
@@ -268,16 +311,92 @@ export function InboxClient(props: {
         <div className={`bg-white border border-line-soft rounded-2xl shadow-sm overflow-hidden ${sel ? "hidden lg:block" : ""}`}>
           <div className="px-4 py-3 border-b border-line-soft flex items-baseline justify-between">
             <p className="eyebrow">Conversas</p>
-            <span className="text-[12px] text-ink-muted tabular-nums">{props.threads.length}</span>
+            <div className="flex items-baseline gap-3">
+              {(selecting || visible.length > 0) && (
+                <button type="button" onClick={() => (selecting ? stopSelecting() : setSelecting(true))} className="text-[12.5px] font-medium text-ink-muted hover:text-ink">
+                  {selecting ? "Cancelar" : "Selecionar"}
+                </button>
+              )}
+              <span className="text-[12px] text-ink-muted tabular-nums">{visible.length}</span>
+            </div>
           </div>
-          {props.threads.length === 0 ? (
+          {selecting && (
+            <div className="px-4 py-2.5 border-b border-line-soft bg-gray-50 flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 text-[12.5px] text-ink mr-auto cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 accent-ink"
+                  checked={allChecked}
+                  ref={(el) => { if (el) el.indeterminate = checkedIds.length > 0 && !allChecked; }}
+                  onChange={() => setChecked(allChecked ? new Set() : new Set(visible.map((t) => t.id)))}
+                />
+                {checkedIds.length ? `${checkedIds.length} ${checkedIds.length === 1 ? "selecionada" : "selecionadas"}` : "Selecionar todas"}
+              </label>
+              <button
+                type="button"
+                disabled={pending || !checkedIds.length}
+                onClick={() => bulkStatus("done")}
+                className="text-[12.5px] font-medium bg-ink text-white hover:bg-ink/85 rounded-lg px-3 py-1.5 transition-colors disabled:opacity-40"
+              >
+                {pending ? "…" : "✓ Tratado"}
+              </button>
+              <select
+                aria-label="Marcar as conversas selecionadas com outro estado"
+                className="w-32 text-[12.5px] bg-white border border-line rounded-lg px-2 py-1.5 disabled:opacity-40"
+                value=""
+                disabled={pending || !checkedIds.length}
+                onChange={(e) => bulkStatus(e.target.value as BulkStatus)}
+              >
+                <option value="" disabled>Outro estado…</option>
+                {BULK_STATUSES.filter((s) => s !== "done").map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
+              </select>
+            </div>
+          )}
+          {visible.length === 0 ? (
             <p className="p-6 text-sm text-gray-400">Nada por aqui. Carrega em &quot;Ler novos emails&quot;.</p>
           ) : (
             <>
-            <p className="px-4 pt-2.5 pb-1.5 text-[11px] text-gray-400 border-b border-line-soft">Arrasta uma conversa para a esquerda para ver as opções: {props.filter === "tratados" ? "voltar à fila" : "tratado"} ou eliminar</p>
+            <p className="px-4 pt-2.5 pb-1.5 text-[11px] text-gray-400 border-b border-line-soft">
+              {selecting
+                ? "Toca nas conversas para as selecionar e escolhe o estado"
+                : <>Arrasta uma conversa para a esquerda para ver as opções: {props.filter === "tratados" ? "voltar à fila" : "tratado"} ou eliminar</>}
+            </p>
             <ul className="divide-y divide-line-soft max-h-[75vh] overflow-y-auto">
-              {props.threads.filter((t) => !hidden.has(t.id)).map((t) => {
+              {visible.map((t) => {
                 const st = STATUS[t.status] ?? { label: t.status, cls: "border border-line text-ink-muted" };
+                const row = (
+                  <>
+                  <div className="flex items-baseline gap-2">
+                    {t.unread && <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0 self-center" title="Por ler no Gmail" />}
+                    <p className={`text-[13.5px] truncate flex-1 ${t.unread ? "font-semibold text-ink" : "font-medium text-ink"}`}>{t.fromName || t.fromEmail}</p>
+                    <span className="text-[11px] text-gray-400 shrink-0">{fmt(t.lastMessageAt)}</span>
+                  </div>
+                  <p className="text-[13px] text-ink truncate mt-0.5">{t.subject || "(sem assunto)"}</p>
+                  <p className="text-[12px] text-gray-400 truncate">{t.situation?.estado || t.summary || t.snippet}</p>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    <WaitingBadge hours={waitingHours(t)} />
+                    {t.situation?.aguarda && t.situation.aguarda !== "ninguém" && (
+                      <span className={`text-[11px] px-2 py-0.5 rounded-full ${t.situation.aguarda === "nós" ? "border border-orange-300 text-orange-700" : "border border-line text-ink-muted"}`}>
+                        {t.situation.aguarda === "nós" ? "Bola do nosso lado" : "À espera do cliente"}
+                      </span>
+                    )}
+                    <TourBadge sale={t.sale} />
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full ${st.cls}`}>{st.label}</span>
+                    {t.pendingCount > 0 && <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand text-white font-medium tabular-nums" title="Sugestões por aprovar">{t.pendingCount}</span>}
+                    {t.error && <span className="text-[11px] px-2 py-0.5 rounded-full border border-red-300 text-red-600">erro</span>}
+                  </div>
+                  </>
+                );
+                if (selecting) {
+                  return (
+                    <li key={t.id}>
+                      <label className={`flex items-start gap-3 px-4 py-3.5 cursor-pointer transition-colors ${checked.has(t.id) ? "bg-gray-50" : "hover:bg-gray-50"}`}>
+                        <input type="checkbox" className="w-4 h-4 mt-0.5 shrink-0 accent-ink" checked={checked.has(t.id)} onChange={() => toggle(t.id)} />
+                        <div className="min-w-0 flex-1">{row}</div>
+                      </label>
+                    </li>
+                  );
+                }
                 return (
                   <li key={t.id}>
                     <SwipeRow
@@ -289,25 +408,7 @@ export function InboxClient(props: {
                       ]}
                     >
                     <Link href={qs(t.id)} className={`relative block px-4 py-3.5 transition-colors ${sel?.id === t.id ? "bg-gray-50 before:absolute before:left-0 before:inset-y-2 before:w-[3px] before:rounded-full before:bg-brand" : "hover:bg-gray-50"}`}>
-                      <div className="flex items-baseline gap-2">
-                        {t.unread && <span className="w-1.5 h-1.5 rounded-full bg-brand shrink-0 self-center" title="Por ler no Gmail" />}
-                        <p className={`text-[13.5px] truncate flex-1 ${t.unread ? "font-semibold text-ink" : "font-medium text-ink"}`}>{t.fromName || t.fromEmail}</p>
-                        <span className="text-[11px] text-gray-400 shrink-0">{fmt(t.lastMessageAt)}</span>
-                      </div>
-                      <p className="text-[13px] text-ink truncate mt-0.5">{t.subject || "(sem assunto)"}</p>
-                      <p className="text-[12px] text-gray-400 truncate">{t.situation?.estado || t.summary || t.snippet}</p>
-                      <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                        <WaitingBadge hours={waitingHours(t)} />
-                        {t.situation?.aguarda && t.situation.aguarda !== "ninguém" && (
-                          <span className={`text-[11px] px-2 py-0.5 rounded-full ${t.situation.aguarda === "nós" ? "border border-orange-300 text-orange-700" : "border border-line text-ink-muted"}`}>
-                            {t.situation.aguarda === "nós" ? "Bola do nosso lado" : "À espera do cliente"}
-                          </span>
-                        )}
-                        <TourBadge sale={t.sale} />
-                        <span className={`text-[11px] px-2 py-0.5 rounded-full ${st.cls}`}>{st.label}</span>
-                        {t.pendingCount > 0 && <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand text-white font-medium tabular-nums" title="Sugestões por aprovar">{t.pendingCount}</span>}
-                        {t.error && <span className="text-[11px] px-2 py-0.5 rounded-full border border-red-300 text-red-600">erro</span>}
-                      </div>
+                      {row}
                     </Link>
                     </SwipeRow>
                   </li>
